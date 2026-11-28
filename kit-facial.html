@@ -122,6 +122,19 @@
         .descripcion-box { margin: 14px 0; }
         .descripcion-box label { display: block; font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
         .descripcion-box textarea { width: 100%; min-height: 92px; padding: 12px; border: 1.5px solid #c9d6cd; border-radius: 12px; font-size: 16px; color: var(--ink); background: #fff; resize: vertical; outline: none; }
+        #registroKitScreen { display: none; max-width: 440px; margin: 0 auto; padding: 4px 0; }
+        #registroKitScreen .verif-title, #registroKitScreen .verif-sub { text-align: center; }
+        .rk-campo { margin-bottom: 12px; }
+        .rk-campo label { display: block; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
+        .rk-campo input { width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #c9d6cd; border-radius: 12px; font-size: 16px; color: var(--ink); background: #fff; outline: none; font-family: inherit; }
+        .rk-campo input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47, 122, 87, .15); }
+        .rk-campo input.rk-error { border-color: #b4463b; box-shadow: 0 0 0 3px rgba(180, 70, 59, .12); }
+        .rk-campo small { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+        .rk-fecha { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
+        .rk-fecha select { min-height: 48px; padding: 10px; border: 1.5px solid #c9d6cd; border-radius: 12px; font-size: 16px; color: var(--ink); background: #fff; font-family: inherit; min-width: 0; }
+        .rk-fecha select.rk-error { border-color: #b4463b; }
+        .rk-priv { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 0 0; }
+        .nota-req label { display: block; font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
         .nota-opc summary { cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; color: var(--green); padding: 6px 0; min-height: 32px; }
         .nota-opc summary::-webkit-details-marker { display: none; }
         .nota-opc[open] summary { margin-bottom: 6px; }
@@ -166,9 +179,9 @@
     <div id="modalSinRegistro" role="dialog" aria-modal="true" aria-labelledby="modalSinRegistroTitulo" style="display:none;position:fixed;inset:0;z-index:9900;background:rgba(17,33,26,.55);align-items:center;justify-content:center;padding:20px;">
         <div style="width:100%;max-width:420px;background:#fff;border-radius:20px;padding:28px 22px;box-shadow:0 24px 60px rgba(0,0,0,.25);text-align:center;">
             <p id="modalSinRegistroTitulo" style="font-family:'Cormorant Garamond',serif;font-size:26px;color:#1d2b24;margin:0 0 10px;font-weight:600;font-style:italic;">¡Hola! Aún no te conocemos</p>
-            <p style="font-size:14px;color:#3c4d44;line-height:1.6;margin:0 0 8px;">El kit domiciliario está pensado para quienes ya son parte de nuestra comunidad de pacientes.</p>
-            <p style="font-size:13px;color:#6a7a71;line-height:1.6;margin:0 0 18px;">¿Agendamos tu <strong>consulta inicial</strong>? Así Gimena puede recomendarte lo mejor para tu piel.</p>
-            <a href="/fecha.html" class="btn" style="margin-bottom:10px;">Agendar mi consulta inicial</a>
+            <p style="font-size:14px;color:#3c4d44;line-height:1.6;margin:0 0 18px;">Podés pedir tu kit igual: completá tus datos y contanos cómo está tu piel. También podés agendar tu <strong>consulta inicial</strong> para que Gimena te recomiende lo mejor.</p>
+            <button type="button" id="btnPedirSinSerPaciente" class="btn" style="margin-bottom:10px;">Pedir mi kit sin ser paciente</button>
+            <a href="/fecha.html" class="btn sec" style="margin-bottom:10px;">Agendar mi consulta inicial</a>
             <a href="https://wa.me/5493757512496?text=Hola%2C%20quisiera%20ser%20paciente%20de%20Espacio%20Mimar%20T%20para%20acceder%20al%20kit%20facial" target="_blank" rel="noopener noreferrer" class="btn sec" style="margin-bottom:10px;">Prefiero escribir por WhatsApp</a>
             <button id="btnCerrarModalSinRegistro" type="button" class="btn sec" style="border-color:#e1e8e2;color:#6a7a71;">Volver</button>
         </div>
@@ -186,6 +199,26 @@
                 <button id="kitDniBtn" onclick="window._verificarDNIKit()" class="btn">Continuar</button>
             </div>
 
+            <!-- Datos para pedir el kit sin ser paciente -->
+            <form id="registroKitScreen" novalidate>
+                <p class="verif-title">Tus datos</p>
+                <p class="verif-sub">Son los mismos que pedimos para ser paciente. Los usamos para preparar tu kit y avisarte cuando esté listo.</p>
+                <div class="rk-campo"><label for="rkNombre">Nombre y apellido</label><input id="rkNombre" autocomplete="name" placeholder="Ej: Ana Pérez" required></div>
+                <div class="rk-campo"><label for="rkDni">DNI</label><input id="rkDni" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Sin puntos" required></div>
+                <div class="rk-campo"><label for="rkEmail">Email</label><input id="rkEmail" type="email" inputmode="email" autocomplete="email" placeholder="tu@email.com" required></div>
+                <div class="rk-campo"><label id="rkNacLbl">Fecha de nacimiento</label>
+                    <div class="rk-fecha" role="group" aria-labelledby="rkNacLbl">
+                        <select id="rkDia" aria-label="Día"><option value="">Día</option></select>
+                        <select id="rkMes" aria-label="Mes"><option value="">Mes</option></select>
+                        <select id="rkAnio" aria-label="Año"><option value="">Año</option></select>
+                    </div>
+                </div>
+                <div class="rk-campo"><label for="rkTel">WhatsApp</label><input id="rkTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej: 3757 123456" required><small>Para avisarte cuando tu kit esté listo.</small></div>
+                <button type="submit" class="btn" id="rkBtn">Continuar a mi kit</button>
+                <button type="button" class="btn sec" id="rkVolver" style="margin-top:10px;">Volver</button>
+                <p class="rk-priv">Tus datos quedan guardados solo para Espacio MimarT.</p>
+            </form>
+
             <div id="feedbackMessage" class="feedback-message" style="display:none;"></div>
 
             <div id="contenidoKit" style="display:none;">
@@ -201,6 +234,10 @@
                     <aside class="kf-resumen" id="tuPedido" aria-labelledby="tTuPedido">
                         <h2 id="tTuPedido">Tu pedido</h2>
                         <div id="resumenPedido" aria-live="polite"></div>
+                        <div class="descripcion-box nota-req" id="notaReq" hidden>
+                            <label for="descripcionPielReq">Contanos brevemente cómo está tu piel</label>
+                            <textarea id="descripcionPielReq" placeholder="Ej: piel mixta, con algunas manchas por el sol y necesito hidratación..."></textarea>
+                        </div>
                         <details class="descripcion-box nota-opc">
                             <summary>+ Agregar una nota para Gimena (opcional)</summary>
                             <textarea id="descripcionPiel" aria-label="Nota para Gimena (opcional)" placeholder="Si querés, contale algo: una duda, cómo sentís tu piel…"></textarea>
@@ -376,7 +413,81 @@
         setInterval(revisarPromo, 20000);
         document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarPromo(); });
 
+        // ── Pedido sin ser paciente ──
+        // Los datos quedan en el navegador mientras arma el pedido y se guardan
+        // en Firestore junto con el pedido (pedidosKit). Desde el panel, Gimena
+        // los puede pasar a una ficha de paciente con un botón.
+        const CLAVE_INVITADO = "kitInvitado";
+        const leerInvitado = () => { try { const v = JSON.parse(localStorage.getItem(CLAVE_INVITADO) || "null"); return v && v.dni ? v : null; } catch (_) { return null; } };
+        const guardarInvitado = (v) => { try { v ? localStorage.setItem(CLAVE_INVITADO, JSON.stringify(v)) : localStorage.removeItem(CLAVE_INVITADO); } catch (_) {} };
+        const esInvitado = () => !window.MimarSesion.obtener() && !!leerInvitado();
+        const MESES_RK = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+        (() => {
+            const d = document.getElementById("rkDia"), m = document.getElementById("rkMes"), a = document.getElementById("rkAnio");
+            for (let i = 1; i <= 31; i++) d.add(new Option(String(i), String(i).padStart(2, "0")));
+            MESES_RK.forEach((n, i) => m.add(new Option(n, String(i + 1).padStart(2, "0"))));
+            const y = new Date().getFullYear();
+            for (let i = y - 12; i >= y - 100; i--) a.add(new Option(String(i), String(i)));
+        })();
+        const _mostrarRegistro = (dniInicial) => {
+            cerrarModalSinRegistro();
+            document.getElementById("verificDNIScreen").style.display = "none";
+            document.getElementById("contenidoKit").style.display = "none";
+            document.getElementById("successScreen").style.display = "none";
+            document.getElementById("feedbackMessage").style.display = "none";
+            document.getElementById("registroKitScreen").style.display = "block";
+            const dni = document.getElementById("rkDni");
+            if (dniInicial) dni.value = dniInicial;
+            (document.getElementById("rkNombre").value ? dni : document.getElementById("rkNombre")).focus();
+        };
+        const _errorCampo = (id, msg) => {
+            const el = document.getElementById(id);
+            el.classList.add("rk-error");
+            el.addEventListener("input", () => el.classList.remove("rk-error"), { once: true });
+            el.addEventListener("change", () => el.classList.remove("rk-error"), { once: true });
+            showFeedback(msg, "error");
+            el.focus();
+            return false;
+        };
+        const _validarRegistro = () => {
+            const nombre = document.getElementById("rkNombre").value.trim().replace(/\s+/g, " ");
+            const dni = window.MimarSesion.normalizarDni(document.getElementById("rkDni").value);
+            const email = document.getElementById("rkEmail").value.trim();
+            const dia = document.getElementById("rkDia").value, mes = document.getElementById("rkMes").value, anio = document.getElementById("rkAnio").value;
+            const tel = document.getElementById("rkTel").value.trim();
+            if (nombre.split(" ").filter(w => w.length > 1).length < 2) return _errorCampo("rkNombre", "Escribí tu nombre y apellido.");
+            if (!window.MimarSesion.dniValido(dni)) return _errorCampo("rkDni", "El DNI debe tener 7 u 8 números.");
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return _errorCampo("rkEmail", "Revisá tu email: tiene que tener @ y dominio.");
+            if (!dia) return _errorCampo("rkDia", "Elegí el día de tu fecha de nacimiento.");
+            if (!mes) return _errorCampo("rkMes", "Elegí el mes de tu fecha de nacimiento.");
+            if (!anio) return _errorCampo("rkAnio", "Elegí el año de tu fecha de nacimiento.");
+            const fecha = `${anio}-${mes}-${dia}`;
+            const dt = new Date(fecha + "T12:00:00Z");
+            if (isNaN(dt) || dt.toISOString().slice(0, 10) !== fecha) return _errorCampo("rkDia", "Esa fecha no existe, revisá el día.");
+            const digTel = tel.replace(/\D/g, "");
+            if (digTel.length < 8 || digTel.length > 15) return _errorCampo("rkTel", "Revisá tu número de WhatsApp.");
+            return { fullName: nombre, dni, email, fechaNacimiento: fecha, telefono: tel };
+        };
+        document.getElementById("btnPedirSinSerPaciente").addEventListener("click", () => _mostrarRegistro(window.MimarSesion.normalizarDni(document.getElementById("kitDniInput").value)));
+        document.getElementById("rkVolver").addEventListener("click", () => { document.getElementById("registroKitScreen").style.display = "none"; _mostrarVerif(); });
+        document.getElementById("registroKitScreen").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const datos = _validarRegistro();
+            if (!datos) return;
+            const btn = document.getElementById("rkBtn");
+            btn.disabled = true; btn.textContent = "Verificando...";
+            // Si ese DNI ya es paciente, entra como paciente (no se duplica).
+            const r = await window.MimarSesion.ingresar(datos.dni).catch(() => ({ ok: false, motivo: "conexion" }));
+            btn.disabled = false; btn.textContent = "Continuar a mi kit";
+            if (r.ok) { guardarInvitado(null); document.getElementById("registroKitScreen").style.display = "none"; return; }
+            guardarInvitado({ ...datos, registradoAt: new Date().toISOString() });
+            document.getElementById("registroKitScreen").style.display = "none";
+            _mostrarCatalogo();
+        });
+
         const _mostrarVerif = () => {
+            if (esInvitado()) { _mostrarCatalogo(); return; }
+            document.getElementById("registroKitScreen").style.display = "none";
             document.getElementById("verificDNIScreen").style.display = "block";
             document.getElementById("contenidoKit").style.display = "none";
             document.getElementById("successScreen").style.display = "none";
@@ -408,11 +519,32 @@
 
         const actualizarPacienteActivo = () => {
             const el = document.getElementById('pacienteActivo');
+            const inv = esInvitado() ? leerInvitado() : null;
+            document.getElementById("notaReq").hidden = !inv;
+            document.querySelector(".nota-opc").hidden = !!inv;
+            if (inv) {
+                el.innerHTML = `<span>Pedido para <strong>${escapeHtml(inv.fullName)}</strong> · DNI ${escapeHtml(inv.dni)}</span><button type="button" onclick="window.cambiarPacienteKit()">Cambiar datos</button>`;
+                return;
+            }
             const { dni, nombre } = getUserData();
             if (!dni) { el.textContent = ''; return; }
             el.innerHTML = `<span>Pedido para <strong>${escapeHtml(nombre || 'paciente sin nombre registrado')}</strong> · DNI ${escapeHtml(dni)}</span><button type="button" onclick="window.cambiarPacienteKit()">Cambiar paciente</button>`;
         };
-        window.cambiarPacienteKit = () => { window.MimarSesion.cerrar(); };
+        window.cambiarPacienteKit = () => {
+            const inv = esInvitado() ? leerInvitado() : null;
+            if (inv) {
+                // Vuelve al formulario con lo que ya cargó, para corregir.
+                document.getElementById("rkNombre").value = inv.fullName; document.getElementById("rkDni").value = inv.dni;
+                document.getElementById("rkEmail").value = inv.email; document.getElementById("rkTel").value = inv.telefono;
+                const [a, m, d] = inv.fechaNacimiento.split("-");
+                document.getElementById("rkAnio").value = a; document.getElementById("rkMes").value = m; document.getElementById("rkDia").value = d;
+                guardarInvitado(null);
+                document.getElementById("kfBarra").classList.remove("on");
+                _mostrarRegistro();
+                return;
+            }
+            window.MimarSesion.cerrar();
+        };
 
         const _mostrarCatalogo = () => {
             document.getElementById("verificDNIScreen").style.display = "none";
@@ -425,6 +557,7 @@
         const checkAuthAndLoad = async () => {
             const sesion = window.MimarSesion.obtener();
             if (!sesion) { _mostrarVerif(); return; }
+            guardarInvitado(null); // con sesión de paciente, manda la ficha
             _mostrarCatalogo();
             try {
                 if (!(await window.MimarSesion.buscarPaciente(sesion.dni))) window.MimarSesion.cerrar();
@@ -463,7 +596,8 @@
         };
 
         const submitKitRequest = async () => {
-            const { dni } = getUserData();
+            const invitado = esInvitado() ? leerInvitado() : null;
+            const dni = invitado ? invitado.dni : getUserData().dni;
             if (!dni) { showFeedback("Ingresá tu DNI para pedir tu kit.", "error"); return; }
 
             // Si la promo cambió mientras el carrito estaba abierto, se
@@ -475,13 +609,19 @@
             const cot = cotizarKit(itemsElegidos(), promoMostrada);
             if (!cot.productos.length) { showFeedback("Agregá al menos un producto.", "error"); return; }
 
-            const descripcionPiel = document.getElementById("descripcionPiel").value.trim(); // opcional
+            // Pacientes: nota opcional. Sin ser paciente: hay que contar cómo está la piel.
+            const descripcionPiel = (invitado ? document.getElementById("descripcionPielReq") : document.getElementById("descripcionPiel")).value.trim();
+            if (invitado && descripcionPiel.length < 10) {
+                showFeedback("Contanos un poco más sobre tu piel (mínimo 10 caracteres).", "error");
+                document.getElementById("descripcionPielReq").focus();
+                return;
+            }
 
             const btn = document.getElementById("btnSolicitarKit");
             btn.disabled = true;
             btn.textContent = "Enviando...";
             try {
-                const datosCliente = await getClienteData(dni);
+                const datosCliente = invitado ? { fullName: invitado.fullName, phone: invitado.telefono } : await getClienteData(dni);
                 const nombre = datosCliente?.fullName || datosCliente?.nombre || localStorage.getItem('clienteNombre') || '';
                 const ahora = new Date().toISOString();
                 const pedidoData = {
@@ -498,7 +638,9 @@
                     telefono: datosCliente?.phone || datosCliente?.telefono || "",
                     dni,
                     estado: "pendiente",
-                    createdAt: ahora
+                    createdAt: ahora,
+                    esPaciente: !invitado,
+                    ...(invitado ? { registroKit: { fullName: invitado.fullName, dni: invitado.dni, email: invitado.email, fechaNacimiento: invitado.fechaNacimiento, telefono: invitado.telefono, registradoAt: invitado.registradoAt || ahora } } : {})
                 };
                 await vueloKit({
                     items: cot.productosDetalle,
@@ -511,6 +653,7 @@
 
                 cantKit = productosKit.map(() => 0);
                 document.getElementById("descripcionPiel").value = "";
+                document.getElementById("descripcionPielReq").value = "";
                 document.querySelector(".nota-opc").open = false;
                 renderizarProductos();
 

@@ -14391,6 +14391,18 @@
                             '<div><strong>DNI:</strong> ' + escapeHtml(p.dni || '-') + '</div>' +
                             '<div><strong>Fecha solicitud:</strong> ' + formatFecha(fechaStr) + '</div>' +
                         '</div>' +
+                        (p.registroKit ? (function() {
+                            const rk = p.registroKit;
+                            const yaTieneFicha = (todasLosPacientes || []).some(function(c) { return normalizarDNI(c.dni) === normalizarDNI(rk.dni); });
+                            const nac = String(rk.fechaNacimiento || '').split('-').reverse().join('/');
+                            return '<div class="kit-no-paciente" style="font-size:12px;line-height:1.7;background:rgba(201,161,74,0.12);border:1px solid rgba(201,161,74,0.40);border-radius:10px;padding:9px 11px;margin-bottom:8px;">' +
+                                '<div style="font-weight:800;color:#7a5a17;margin-bottom:2px;">' + (yaTieneFicha ? '✓ Pidió sin ser paciente · ya tiene ficha' : '✦ Pidió sin ser paciente') + '</div>' +
+                                '<div><strong>Email:</strong> ' + escapeHtml(rk.email || '-') + '</div>' +
+                                '<div><strong>Nacimiento:</strong> ' + escapeHtml(nac || '-') + '</div>' +
+                                '<div><strong>WhatsApp:</strong> ' + escapeHtml(rk.telefono || '-') + '</div>' +
+                                (yaTieneFicha ? '' : '<button onclick="crearFichaDesdeKit(\'' + escapeHtml(p.id || '') + '\')" style="margin-top:6px;background:#fff;color:#7a5a17;border:1.5px solid #c9a14a;padding:7px 12px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;">➕ Crear ficha de paciente</button>') +
+                            '</div>';
+                        })() : '') +
                         '<div style="font-size:12px;background:rgba(53,122,92,0.10);border-radius:10px;padding:10px;margin-bottom:8px;">' +
                             '<div style="font-weight:700;color:rgba(22,61,50,0.90);margin-bottom:6px;">Productos solicitados</div>' +
                             productosList +
@@ -14695,6 +14707,36 @@
                 finally { mostrarLoader(false); }
             };
             montoEl.focus();
+        };
+
+        // Pedido de alguien que todavía no es paciente: sus datos (los mismos
+        // que pide la consulta inicial) vienen en pedido.registroKit. Crea la
+        // ficha en "clients" sin pisar una que ya exista.
+        window.crearFichaDesdeKit = async function(pedidoId) {
+            try {
+                const sn = await getDoc(doc(db, 'pedidosKit', pedidoId));
+                if (!sn.exists() || !sn.data().registroKit) { mostrarAviso('Pedido sin datos de registro'); return; }
+                const rk = sn.data().registroKit;
+                const dni = normalizarDNI(rk.dni);
+                if (!dni) { mostrarAviso('DNI inválido'); return; }
+                const ref = doc(db, 'clients', dni);
+                if ((await getDoc(ref)).exists()) { mostrarAviso('Ese DNI ya tiene ficha'); await cargarPedidosKit(); return; }
+                if (!confirm('Crear la ficha de paciente de ' + rk.fullName + ' (DNI ' + dni + ')?')) return;
+                mostrarLoader(true);
+                await setDoc(ref, {
+                    dni, fullName: rk.fullName, nombre: rk.fullName,
+                    email: rk.email || null, phone: rk.telefono || '', telefono: rk.telefono || '',
+                    fechaNacimiento: rk.fechaNacimiento || null,
+                    membershipActive: false, membresia: false, origen: 'kit-facial',
+                    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+                });
+                // La lista de pacientes se actualiza sola (onSnapshot); se suma
+                // ya para que la tarjeta muestre "ya tiene ficha" sin esperar.
+                if (!todasLosPacientes.some(function(c) { return normalizarDNI(c.dni) === dni; })) todasLosPacientes.push({ dni, fullName: rk.fullName, phone: rk.telefono || '', email: rk.email || null, membershipActive: false });
+                mostrarAviso('Ficha creada ✓');
+                await cargarPedidosKit();
+            } catch (e) { console.error(e); mostrarAviso('No se pudo crear la ficha'); }
+            finally { mostrarLoader(false); }
         };
 
         // Pedido hecho a precio habitual mientras hay una promo vigente (ej.: los
