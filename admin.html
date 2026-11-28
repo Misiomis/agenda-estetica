@@ -3574,6 +3574,7 @@
                     </select>
                     <button class="btn-mini" onclick="limpiarFiltrosClientes()">Limpiar filtros</button>
                     <button class="btn-mini" id="btn-dup" onclick="dupToggle()" title="Detecta fichas repetidas por nombre (sin tildes ni orden), DNI o teléfono">👥 Nombres duplicados</button>
+                    <button class="btn-mini" onclick="exportarListaPacientes()" title="Nombre y período activo de los pacientes que muestra la búsqueda/filtros">📋 Exportar lista</button>
                 </div>
                 <div id="resumenClientes" class="result-summary"></div>
                 <!-- Detector de duplicados (se muestra con "👥 Nombres duplicados") -->
@@ -9326,6 +9327,7 @@
                 const clasif = _clasificarPaciente(p.dni, _clasifIndices, hoyISO);
                 return clasif.estado === actividad;
             }).sort((a, b) => (a.fullName || "").localeCompare(b.fullName || "", 'es'));
+            window._dirFiltrados = filtrados;
 
             if (resumen) {
                 let resumenTxt = `${filtrados.length} paciente(s) · ${filtrados.filter(c => c.membershipActive).length} con membresía activa`;
@@ -9382,6 +9384,92 @@
         };
 
         window.filtrarListadoClientesInput = debounce(() => window.filtrarListadoClientes(), 180);
+
+        // ─── Exportar la lista filtrada: nombre + período activo ───────────────
+        // "Activo/a desde <mes>": inicio de la racha actual de atenciones, sin
+        // cortes de más de MESES_ACTIVIDAD_PACIENTE meses entre una y otra (la
+        // misma regla que define activo/inactivo). NUEVA = su primera atención
+        // de toda la historia fue hace 30 días o menos (o todavía es a futuro).
+        const _MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+        function _mesTxtExport(iso, hoyISO) {
+            const [y, m] = iso.split('-').map(Number);
+            return _MESES_ES[m - 1] + (String(y) !== hoyISO.slice(0, 4) ? ' ' + y : '');
+        }
+        function _nombreCortoExport(full) {
+            const w = String(full || '').trim().split(/\s+/).filter(Boolean);
+            if (!w.length) return 'Sin nombre';
+            const ini = w.slice(1).find(x => /[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(x));
+            return w[0].charAt(0).toUpperCase() + w[0].slice(1) + (ini ? ' ' + ini.charAt(0).toUpperCase() : '');
+        }
+        function periodoActivoPaciente(dni, indices, hoyISO) {
+            const clasif = _clasificarPaciente(dni, indices, hoyISO);
+            const fechas = [...new Set((indices.atencionesPorDni.get(dni) || []).filter(Boolean))].sort();
+            const pasadas = fechas.filter(f => f <= hoyISO);
+            const futuras = fechas.filter(f => f > hoyISO);
+            const hace30 = (() => { const d = new Date(hoyISO + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 30); return d.toISOString().slice(0, 10); })();
+            if (clasif.estado === 'activo') {
+                let desde;
+                if (pasadas.length) {
+                    let i = pasadas.length - 1;
+                    while (i > 0 && pasadas[i - 1] >= _restarMesesCalendarioISO(pasadas[i], MESES_ACTIVIDAD_PACIENTE)) i--;
+                    desde = pasadas[i];
+                } else desde = futuras[0];
+                const nueva = fechas.length && fechas[0] >= hace30;
+                return { orden: 0, desde, texto: `Activo/a desde ${_mesTxtExport(desde, hoyISO)}` + (pasadas.length ? '' : ' (primer turno ' + desde.slice(8, 10) + '/' + desde.slice(5, 7) + ')') + (nueva ? ' (NUEVO/A)' : '') };
+            }
+            if (clasif.estado === 'cursos') return { orden: 2, desde: '', texto: 'Solo cursos' };
+            if (!pasadas.length) return { orden: 3, desde: '', texto: 'Sin turnos registrados' };
+            const ult = pasadas[pasadas.length - 1];
+            return { orden: 1, desde: ult, texto: `Inactivo/a · última sesión en ${_mesTxtExport(ult, hoyISO)}` };
+        }
+
+        window.exportarListaPacientes = () => {
+            if (!_clasifIndices) {
+                if (!_clasifError) _cargarClasificacionPacientes();
+                mostrarAviso(_clasifError ? 'No se pudo calcular la actividad: ' + _clasifError : 'Calculando actividad, probá de nuevo en unos segundos');
+                return;
+            }
+            const lista = window._dirFiltrados || [];
+            if (!lista.length) { mostrarAviso('No hay pacientes en la lista filtrada'); return; }
+            const hoyISO = _hoyISOZona(ZONA_HORARIA_NEGOCIO);
+            const filas = lista.map(p => ({ nombre: _nombreCortoExport(p.fullName), full: p.fullName || '', ...periodoActivoPaciente(p.dni, _clasifIndices, hoyISO) }));
+            // Activos por antigüedad (más antiguos primero), luego inactivos
+            // (los más recientes primero), cursos y sin turnos; empate por nombre.
+            filas.sort((a, b) => a.orden - b.orden
+                || (a.orden === 0 ? a.desde.localeCompare(b.desde) : b.desde.localeCompare(a.desde))
+                || a.full.localeCompare(b.full, 'es'));
+            const nAct = filas.filter(f => f.orden === 0).length;
+            const nNuevas = filas.filter(f => f.texto.includes('(NUEVO/A)')).length;
+            const [y, m, d] = hoyISO.split('-');
+            const texto = `Pacientes — ${d}/${m}/${y}\n${filas.length} en la lista · ${nAct} activos/as · ${nNuevas} nuevos/as\n\n`
+                + filas.map(f => `${f.nombre} — ${f.texto}`).join('\n');
+            let ov = document.getElementById('exportPacOv');
+            if (!ov) {
+                ov = document.createElement('div');
+                ov.id = 'exportPacOv';
+                ov.style.cssText = 'position:fixed;inset:0;background:rgba(20,30,25,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+                ov.innerHTML = `<div style="background:var(--surface,#fff);border-radius:16px;max-width:560px;width:100%;max-height:90vh;display:flex;flex-direction:column;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;"><b style="font-size:16px;">Exportar lista de pacientes</b><button class="btn-mini" onclick="document.getElementById('exportPacOv').remove()">Cerrar</button></div>
+                    <textarea id="exportPacTxt" readonly style="flex:1;min-height:300px;width:100%;box-sizing:border-box;font:13px/1.5 ui-monospace,Consolas,monospace;padding:10px;border:1px solid var(--border,#ddd);border-radius:10px;resize:vertical;"></textarea>
+                    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="p360-btn pri" id="exportPacCopiar">📋 Copiar</button><button class="btn-secondary btn-sm" id="exportPacBajar">⬇ Descargar .txt</button></div>
+                </div>`;
+                ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+                document.body.appendChild(ov);
+            }
+            const ta = document.getElementById('exportPacTxt');
+            ta.value = texto;
+            document.getElementById('exportPacCopiar').onclick = async () => {
+                try { await navigator.clipboard.writeText(texto); } catch (_) { ta.select(); document.execCommand('copy'); }
+                mostrarAviso('Lista copiada');
+            };
+            document.getElementById('exportPacBajar').onclick = () => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob(['﻿' + texto], { type: 'text/plain;charset=utf-8' }));
+                a.download = `pacientes-${hoyISO}.txt`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            };
+        };
 
         // Indicadores rápidos de seguimiento en cada tarjeta del directorio.
         // Estado principal (un solo badge) + datos como grilla de metadatos.
