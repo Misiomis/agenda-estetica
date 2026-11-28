@@ -7,11 +7,13 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) falla
 ok(!promoVigente('2026-11-26T23:59:59-03:00', [PROMO_BLACK_FRIDAY]), 'jueves 23:59 AR: sin promo');
 ok(promoVigente('2026-11-27T00:00:00-03:00', [PROMO_BLACK_FRIDAY]) === PROMO_BLACK_FRIDAY, 'viernes 00:00 AR: con promo');
 ok(promoVigente('2026-11-27T23:59:59-03:00', [PROMO_BLACK_FRIDAY]), 'viernes 23:59 AR: con promo');
-ok(!promoVigente('2026-11-28T00:00:00-03:00', [PROMO_BLACK_FRIDAY]), 'sábado 00:00 AR: terminó');
+ok(promoVigente('2026-11-28T00:00:00-03:00', [PROMO_BLACK_FRIDAY]), 'sábado 00:00 AR: extendido, con promo');
+ok(promoVigente('2026-11-28T23:59:59-03:00', [PROMO_BLACK_FRIDAY]), 'sábado 23:59 AR: último minuto');
+ok(!promoVigente('2026-11-29T00:00:00-03:00', [PROMO_BLACK_FRIDAY]), 'domingo 00:00 AR: terminó');
 ok(promoVigente('2026-11-28T02:30:00Z', [PROMO_BLACK_FRIDAY]), 'viernes 23:30 AR expresado en UTC (sábado 02:30Z): con promo');
-ok(diaEnPromo('2026-11-27', PROMO_BLACK_FRIDAY) && !diaEnPromo('2026-11-28', PROMO_BLACK_FRIDAY), 'día de pago manual 27 sí, 28 no');
+ok(diaEnPromo('2026-11-27', PROMO_BLACK_FRIDAY) && diaEnPromo('2026-11-28', PROMO_BLACK_FRIDAY) && !diaEnPromo('2026-11-29', PROMO_BLACK_FRIDAY), 'día de pago manual 27 y 28 sí, 29 no');
 
-ok(!promoVigente('2026-11-27T12:00:00-03:00') && !promoVigente(), 'Black Friday desactivado: ya no se aplica ninguna promo');
+ok(promoVigente('2026-11-28T12:00:00-03:00') === PROMO_BLACK_FRIDAY && !promoVigente('2026-11-29T12:00:00-03:00'), 'activo el sábado 28, nada el domingo');
 // Ejemplo: Leche ×1 + Crema ×2 a $20.000 → $51.000
 const items = [{ nombre: 'Leche de limpieza', precio: 20000, cantidad: 1 }, { nombre: 'Crema hidratante', precio: 20000, cantidad: 2 }];
 const c = cotizarKit(items, PROMO_BLACK_FRIDAY);
@@ -41,8 +43,9 @@ ok(!evaluarPago(pedido, '2026-11-30').pierdePromo, 'ya pagado completo el vierne
 
 // Pedido del viernes pagado el sábado → precio habitual antes de cobrar
 const impago = { ...c, pagos: [] };
-const ev = evaluarPago(impago, '2026-11-28');
-ok(ev.pierdePromo && ev.totalAplicable === 60000, 'pedido del viernes pagado el sábado: total habitual 60.000');
+ok(!evaluarPago(impago, '2026-11-28').pierdePromo, 'pagado el sábado 28 (extendido): mantiene 51.000');
+const ev = evaluarPago(impago, '2026-11-29');
+ok(ev.pierdePromo && ev.totalAplicable === 60000, 'pedido pagado el domingo: total habitual 60.000');
 ok(!evaluarPago(impago, '2026-11-27').pierdePromo, 'pagado el viernes: mantiene 51.000');
 
 // Pedido a precio habitual: lista todo y total

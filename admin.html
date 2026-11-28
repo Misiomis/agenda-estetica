@@ -14408,6 +14408,10 @@
                                 ? '<button class="kit-btn-pago" onclick="registrarPagoKit(\'' + escapeHtml(p.id || '') + '\')" ' +
                                   'style="background:#fff;color:#23603f;border:1.5px solid #2f7a57;padding:9px 14px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;flex:1;">$ Registrar pago</button>'
                                 : '') +
+                            (!_promoP && promoKitVigente() && !_faltan.length && Array.isArray(p.productosDetalle) && p.productosDetalle.length && _abonado < totalPedido - 0.001
+                                ? '<button class="kit-btn-promo" onclick="aplicarPromoKit(\'' + escapeHtml(p.id || '') + '\')" ' +
+                                  'style="background:#0f1d17;color:#d9b45c;border:1.5px solid #c9a14a;padding:9px 14px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;flex:1;">🏷 Aplicar ' + escapeHtml(promoKitVigente().nombre) + ' (' + promoKitVigente().pct + '%)</button>'
+                                : '') +
                             (p.estado !== 'entregado'
                                 ? '<button onclick="marcarEntregadoKit(\'' + escapeHtml(p.id || '') + '\')" ' +
                                   'style="background:linear-gradient(135deg,#3f8f6f,#2a6e52);color:#fff;border:none;padding:9px 14px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;flex:1;">✓ Entregado</button>'
@@ -14691,6 +14695,26 @@
                 finally { mostrarLoader(false); }
             };
             montoEl.focus();
+        };
+
+        // Pedido hecho a precio habitual mientras hay una promo vigente (ej.: los
+        // pedidos del sábado 28 antes de extender el Black Friday): lo recotiza
+        // con la promo, desde sus precios habituales guardados.
+        window.aplicarPromoKit = async function(pedidoId) {
+            const promo = promoKitVigente();
+            if (!pedidoId || !promo) { mostrarAviso('No hay ninguna promo vigente'); return; }
+            try {
+                const sn = await getDoc(doc(db, 'pedidosKit', pedidoId));
+                if (!sn.exists()) { mostrarAviso('Pedido no encontrado'); return; }
+                const pedido = sn.data();
+                const r = recotizarPedidoKit(pedido, promo);
+                if (!confirm('Aplicar ' + promo.nombre + ' (' + promo.pct + '%) a este pedido.\nTotal: ' + pesosKit(pedido.totalPedido) + ' → ' + pesosKit(r.total) + '\n¿Confirmás?')) return;
+                mostrarLoader(true);
+                await updateDoc(doc(db, 'pedidosKit', pedidoId), { productos: r.productos, productosDetalle: r.productosDetalle, cantidadTotal: r.cantidadTotal, subtotalHabitual: r.subtotalHabitual, descuento: r.descuento, total: r.total, totalPedido: r.total, promo: r.promo, promoPerdida: null });
+                mostrarAviso(promo.nombre + ' aplicado ✓');
+                await cargarPedidosKit();
+            } catch (e) { console.error(e); mostrarAviso('No se pudo aplicar la promo'); }
+            finally { mostrarLoader(false); }
         };
 
         window.marcarEntregadoKit = async function(pedidoId) {

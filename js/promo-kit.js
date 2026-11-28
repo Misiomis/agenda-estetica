@@ -8,17 +8,17 @@
 
 import { normalizarCantidad } from './kit-cantidades.js';
 
-// Viernes 27/11/2026 completo, hora de Argentina (UTC−3, sin horario de verano).
+// Viernes 27 y sábado 28/11/2026 (extendido), hora de Argentina (UTC−3).
 export const PROMO_BLACK_FRIDAY = {
   id: 'black-friday-2026',
   nombre: 'Black Friday',
   pct: 15,
   desde: '2026-11-27T00:00:00-03:00',
-  hasta: '2026-11-28T00:00:00-03:00',
+  hasta: '2026-11-29T00:00:00-03:00', // extendido: el sábado 28 es el último día
 };
 
-// Promos que se pueden aplicar hoy (vacío: Black Friday ya terminó).
-export const PROMOS_KIT = [];
+// Promos que se pueden aplicar hoy.
+export const PROMOS_KIT = [PROMO_BLACK_FRIDAY];
 // Todas las que existieron: para reconocer pedidos ya guardados.
 const PROMOS_HISTORICAS = [PROMO_BLACK_FRIDAY];
 
