@@ -3575,6 +3575,7 @@
                     <button class="btn-mini" onclick="limpiarFiltrosClientes()">Limpiar filtros</button>
                     <button class="btn-mini" id="btn-dup" onclick="dupToggle()" title="Detecta fichas repetidas por nombre (sin tildes ni orden), DNI o teléfono">👥 Nombres duplicados</button>
                     <button class="btn-mini" onclick="exportarListaPacientes()" title="Nombre y período activo de los pacientes que muestra la búsqueda/filtros">📋 Exportar lista</button>
+                    <button class="btn-mini" onclick="pdfActivosPeriodo()" title="PDF con los nombres (3 columnas, orden alfabético) de quienes tuvieron turno en los meses elegidos">📄 PDF activos por meses</button>
                 </div>
                 <div id="resumenClientes" class="result-summary"></div>
                 <!-- Detector de duplicados (se muestra con "👥 Nombres duplicados") -->
@@ -9422,6 +9423,108 @@
             const ult = pasadas[pasadas.length - 1];
             return { orden: 1, desde: ult, texto: `Inactivo/a · última sesión en ${_mesTxtExport(ult, hoyISO)}` };
         }
+
+        // ─── PDF: pacientes activos en un rango de meses ──────────────────────
+        // "Activo en el mes" = tuvo al menos un turno o consulta (no cancelado)
+        // con fecha dentro de esos meses. Solo nombres completos, orden
+        // alfabético, en 3 columnas para que entren muchos por hoja.
+        function _pacientesActivosEnMeses(desdeYM, hastaYM) {
+            const desde = desdeYM + '-01', hasta = hastaYM + '-31';
+            const vistos = new Set();
+            const nombres = [];
+            todasLosPacientes.forEach(p => {
+                const dni = normalizarDNI(p.dni);
+                if (!dni || vistos.has(dni)) return;
+                const fechas = _clasifIndices.atencionesPorDni.get(dni) || _clasifIndices.atencionesPorDni.get(p.dni) || [];
+                if (!fechas.some(f => f >= desde && f <= hasta)) return;
+                vistos.add(dni);
+                const n = String(p.fullName || p.nombre || '').trim().replace(/\s+/g, ' ');
+                if (n) nombres.push(n);
+            });
+            return nombres.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+        }
+        function _nombrePeriodo(desdeYM, hastaYM) {
+            const t = (ym) => _MESES_ES[Number(ym.slice(5, 7)) - 1];
+            const yd = desdeYM.slice(0, 4), yh = hastaYM.slice(0, 4);
+            if (desdeYM === hastaYM) return `${t(desdeYM)} ${yd}`;
+            const [y1, m1] = desdeYM.split('-').map(Number), [y2, m2] = hastaYM.split('-').map(Number);
+            const consecutivos = (y2 * 12 + m2) - (y1 * 12 + m1) === 1;
+            if (yd === yh) return `${t(desdeYM)} ${consecutivos ? 'y' : 'a'} ${t(hastaYM)} ${yd}`;
+            return `${t(desdeYM)} ${yd} ${consecutivos ? 'y' : 'a'} ${t(hastaYM)} ${yh}`;
+        }
+        window.pdfActivosPeriodo = () => {
+            if (!_clasifIndices) {
+                if (!_clasifError) _cargarClasificacionPacientes();
+                mostrarAviso(_clasifError ? 'No se pudo calcular la actividad: ' + _clasifError : 'Calculando actividad, probá de nuevo en unos segundos');
+                return;
+            }
+            const hoy = _hoyISOZona(ZONA_HORARIA_NEGOCIO);
+            const ym = (d) => d.slice(0, 7);
+            const ant = (() => { const [y, m] = hoy.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; })();
+            document.getElementById('pdfActOv')?.remove();
+            const ov = document.createElement('div');
+            ov.id = 'pdfActOv';
+            ov.style.cssText = 'position:fixed;inset:0;background:rgba(20,30,25,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+            ov.innerHTML = `<div style="background:var(--surface,#fff);border-radius:16px;max-width:380px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);">
+                <b style="font-size:16px;display:block;margin-bottom:4px;">PDF de pacientes activos</b>
+                <p style="font-size:13px;opacity:.75;margin:0 0 12px;">Quienes tuvieron al menos un turno en esos meses. Solo nombres, en orden alfabético y 3 columnas.</p>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+                    <label style="font-size:12px;font-weight:700;">Desde<input id="pdfActDesde" type="month" value="${ant}" style="display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--border,#ccc);border-radius:10px;font-size:14px;"></label>
+                    <label style="font-size:12px;font-weight:700;">Hasta<input id="pdfActHasta" type="month" value="${ym(hoy)}" style="display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--border,#ccc);border-radius:10px;font-size:14px;"></label>
+                </div>
+                <div id="pdfActInfo" style="font-size:13px;margin-bottom:12px;"></div>
+                <div style="display:flex;gap:8px;"><button class="btn-secondary btn-sm" style="flex:1" onclick="document.getElementById('pdfActOv').remove()">Cancelar</button><button class="p360-btn pri" style="flex:1" id="pdfActBtn">📄 Generar PDF</button></div>
+            </div>`;
+            ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+            document.body.appendChild(ov);
+            const dEl = ov.querySelector('#pdfActDesde'), hEl = ov.querySelector('#pdfActHasta'), info = ov.querySelector('#pdfActInfo');
+            const leer = () => { let d = dEl.value, h = hEl.value; if (d && h && d > h) [d, h] = [h, d]; return { d, h }; };
+            const pintar = () => { const { d, h } = leer(); info.textContent = d && h ? `${_pacientesActivosEnMeses(d, h).length} pacientes activos en ${_nombrePeriodo(d, h)}` : 'Elegí los dos meses'; };
+            dEl.onchange = hEl.onchange = pintar; pintar();
+            ov.querySelector('#pdfActBtn').onclick = () => {
+                const { d, h } = leer();
+                if (!d || !h) { mostrarAviso('Elegí los dos meses'); return; }
+                const nombres = _pacientesActivosEnMeses(d, h);
+                if (!nombres.length) { mostrarAviso('No hay pacientes con turnos en esos meses'); return; }
+                const periodo = _nombrePeriodo(d, h);
+                const [y, m, dd] = hoy.split('-');
+                const w = window.open('', '_blank');
+                if (!w) { mostrarAviso('El navegador bloqueó la ventana: permití ventanas emergentes'); return; }
+                w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Pacientes activos ${periodo}</title>
+<style>
+@page { size: A4; margin: 12mm 12mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: Montserrat, 'Segoe UI', Arial, sans-serif; color: #1d2b24; margin: 0; padding: 16px; }
+h1 { font-size: 15pt; margin: 0 0 2px; }
+.sub { font-size: 9pt; color: #5b6b62; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1.5px solid #2f7a57; }
+ol { columns: 3; column-gap: 8mm; margin: 0; padding: 0; list-style: none; counter-reset: n; font-size: 10pt; line-height: 1.38; }
+li { break-inside: avoid; counter-increment: n; padding: 0 0 0 7mm; position: relative; border-bottom: .5px solid #e3e9e5; }
+li::before { content: counter(n); position: absolute; left: 0; width: 5.5mm; text-align: right; color: #8a9a91; font-size: 8pt; top: 1.5pt; }
+li.letra { counter-increment: none; padding: 5pt 0 1pt; border-bottom: 1px solid #2f7a57; color: #2f7a57; font-weight: 800; font-size: 10.5pt; break-after: avoid; }
+li.letra::before { content: none; }
+li.letra:first-child { padding-top: 0; }
+.no-print { margin: 0 0 12px; } .no-print button { font: 700 13px inherit; padding: 9px 16px; border-radius: 9px; border: 0; background: #2f7a57; color: #fff; cursor: pointer; }
+@media print { body { padding: 0; } .no-print { display: none; } }
+</style></head><body>
+<div class="no-print"><button onclick="print()">Guardar como PDF / Imprimir</button></div>
+<h1>Pacientes activos · ${periodo}</h1>
+<p class="sub">Espacio Mimar T · ${nombres.length} pacientes con al menos un turno en el período · generado el ${dd}/${m}/${y}</p>
+<ol>${(() => {
+    // Separadores por letra inicial (sin tildes: Á va con A).
+    let letra = '';
+    return nombres.map(n => {
+        const l = n.charAt(0).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+        const cab = l !== letra ? `<li class="letra">${escapeHtml(l)}</li>` : '';
+        letra = l;
+        return cab + `<li>${escapeHtml(n)}</li>`;
+    }).join('');
+})()}</ol>
+<script>setTimeout(function(){ print(); }, 350);<\/script>
+</body></html>`);
+                w.document.close();
+                ov.remove();
+            };
+        };
 
         window.exportarListaPacientes = () => {
             if (!_clasifIndices) {
