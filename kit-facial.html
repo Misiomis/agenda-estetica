@@ -122,6 +122,9 @@
         .descripcion-box { margin: 14px 0; }
         .descripcion-box label { display: block; font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
         .descripcion-box textarea { width: 100%; min-height: 92px; padding: 12px; border: 1.5px solid #c9d6cd; border-radius: 12px; font-size: 16px; color: var(--ink); background: #fff; resize: vertical; outline: none; }
+        .nota-opc summary { cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; color: var(--green); padding: 6px 0; min-height: 32px; }
+        .nota-opc summary::-webkit-details-marker { display: none; }
+        .nota-opc[open] summary { margin-bottom: 6px; }
         .descripcion-box textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47, 122, 87, .15); }
 
         /* Barra fija en celular */
@@ -198,10 +201,10 @@
                     <aside class="kf-resumen" id="tuPedido" aria-labelledby="tTuPedido">
                         <h2 id="tTuPedido">Tu pedido</h2>
                         <div id="resumenPedido" aria-live="polite"></div>
-                        <div class="descripcion-box">
-                            <label for="descripcionPiel">Contanos brevemente cómo está tu piel</label>
-                            <textarea id="descripcionPiel" placeholder="Ej: piel mixta, con algunas manchas por el sol y necesito hidratación..."></textarea>
-                        </div>
+                        <details class="descripcion-box nota-opc">
+                            <summary>+ Agregar una nota para Gimena (opcional)</summary>
+                            <textarea id="descripcionPiel" aria-label="Nota para Gimena (opcional)" placeholder="Si querés, contale algo: una duda, cómo sentís tu piel…"></textarea>
+                        </details>
                         <button class="btn" id="btnSolicitarKit" type="button">Confirmar pedido</button>
                     </aside>
                 </div>
@@ -232,6 +235,7 @@
         import "/js/mimar-sesion.js";
         import { CANT_MAX_KIT } from "/js/kit-cantidades.js";
         import { promoVigente, cotizarKit, pesos } from "/js/promo-kit.js";
+        import { vueloKit } from "/js/kit-nave.js";
 
         const PRODUCTOS_DEFAULT = [
             { nombre: "Leche de limpieza",                   precio: 15000 },
@@ -471,8 +475,7 @@
             const cot = cotizarKit(itemsElegidos(), promoMostrada);
             if (!cot.productos.length) { showFeedback("Agregá al menos un producto.", "error"); return; }
 
-            const descripcionPiel = document.getElementById("descripcionPiel").value.trim();
-            if (descripcionPiel.length < 10) { showFeedback("Contanos un poco más sobre tu piel (mínimo 10 caracteres).", "error"); document.getElementById("descripcionPiel").focus(); return; }
+            const descripcionPiel = document.getElementById("descripcionPiel").value.trim(); // opcional
 
             const btn = document.getElementById("btnSolicitarKit");
             btn.disabled = true;
@@ -497,11 +500,18 @@
                     estado: "pendiente",
                     createdAt: ahora
                 };
-                await addDoc(collection(db, "pedidosKit"), pedidoData);
+                await vueloKit({
+                    items: cot.productosDetalle,
+                    origenes: [...document.querySelectorAll("#productosList .producto-item.selected")],
+                    boton: btn,
+                    nombre: String(nombre).trim().split(/\s+/)[0] || "",
+                    guardar: () => addDoc(collection(db, "pedidosKit"), pedidoData),
+                });
                 ultimoPedido = pedidoData;
 
                 cantKit = productosKit.map(() => 0);
                 document.getElementById("descripcionPiel").value = "";
+                document.querySelector(".nota-opc").open = false;
                 renderizarProductos();
 
                 document.getElementById("contenidoKit").style.display = "none";
