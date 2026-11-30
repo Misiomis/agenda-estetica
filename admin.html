@@ -1584,6 +1584,9 @@
         .ses-envio-btn.elegir.pend { border-color: rgba(214,170,40,0.45); }
         .ses-envio-btn.elegir.real { border-color: rgba(114,189,153,0.50); }
         .ses-envio-btn:hover { filter: brightness(0.97); }
+        .ses-aparte { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(201,161,74,.08); border: 1px dashed rgba(201,161,74,.45); }
+        .ses-aparte summary { cursor: pointer; font-size: 11.5px; font-weight: 700; color: #7a5a17; }
+        .ses-aparte-lista { margin-top: 8px; display: grid; gap: 4px; font-size: 12px; color: rgba(22,61,50,.75); }
         .ses-envio-vacio { min-height: 40px; display: flex; align-items: center; justify-content: center; padding: 10px 14px; border: 1px dashed var(--border); border-radius: 10px; font-size: 12px; color: rgba(22,61,50,0.45); text-align: center; }
         .ses-envio-fila > .ses-envio-vacio:only-child { grid-column: 1 / -1; }
         @media (max-width: 560px) { .ses-envio-fila { grid-template-columns: 1fr; } }
@@ -14371,6 +14374,12 @@ li.letra:first-child { padding-top: 0; }
 
             gruposMap.forEach(function(grupo, gKey) {
                 var sesiones = grupo.sesiones.sort(function(a,b){ return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a.hora||'') < (b.hora||'') ? -1 : 1; });
+                // "Jornada Doc" / Consulta inicial: la persona lo hace aparte, en días
+                // puntuales. No cuenta como sesión (ni próxima, ni realizada, ni en
+                // totales, mensajes o PDF): se muestra solo como dato aparte.
+                var aparteDoc = sesiones.filter(function(r){ return _noCuentaComoSesion(r) && !esEstadoCancelado(r.estado || r.status); });
+                sesiones = sesiones.filter(function(r){ return !_noCuentaComoSesion(r); });
+                if (!sesiones.length && !aparteDoc.length) return;
                 var phoneWA = grupo.phone;
                 var nombreDisplay = escapeHtml(grupo.nombre);
 
@@ -14517,8 +14526,12 @@ li.letra:first-child { padding-top: 0; }
                     ? "<details style='margin-bottom:4px;'><summary style='cursor:pointer;list-style:none;font-size:10px;font-weight:800;letter-spacing:.10em;text-transform:uppercase;color:rgba(22,61,50,0.60);margin-bottom:8px;padding:4px 0;user-select:none;'>▸ Realizadas (" + completadas.length + ")</summary><div style='margin-top:10px;'>" + realizadasMesesHTML + "</div></details>"
                     : '';
 
+                var secAparte = aparteDoc.length
+                    ? "<details class='ses-aparte'><summary>Jornada Doc / Consulta inicial · aparte, no cuentan como sesión (" + aparteDoc.length + ")</summary><div class='ses-aparte-lista'>" +
+                        aparteDoc.map(function(r){ return "<div>" + escapeHtml(_fechaDisplay(r,false)) + " · " + escapeHtml(r.hora || '—') + " hs · " + escapeHtml(r.servicio || '') + _boxBadgeHtml(r) + "</div>"; }).join('') + "</div></details>"
+                    : '';
                 htmlTotal += "<div style='background:var(--surface);border:1px solid rgba(114,189,153,0.15);border-radius:16px;padding:18px 16px;margin-bottom:18px;'>" +
-                    pacHeader + botonesWA + secPendientes + secRealizadas + "</div>";
+                    pacHeader + (sesiones.length ? botonesWA + secPendientes + secRealizadas : "<div class='ses-envio-vacio'>Sin sesiones de tratamiento.</div>") + secAparte + "</div>";
             });
 
             contenedor.innerHTML = htmlTotal;
@@ -19250,7 +19263,9 @@ li.letra:first-child { padding-top: 0; }
         function _grillaContextoTurno(res) {
             const clave = _pacienteMatchKey(res);
             const pac = _p360Paciente(clave);
-            const prev = ultimaSesionAntes(_p360Indice().get(clave), res);
+            // "Jornada Doc" / Consulta inicial no cuentan como última sesión de tratamiento.
+            const _ent = _p360Indice().get(clave);
+            const prev = ultimaSesionAntes(_ent ? { ..._ent, realizadas: _ent.realizadas.filter(x => !_noCuentaComoSesion(x)) } : _ent, res);
             const lineas = [`${_pacienteNombreDisplay(res)} — ${res.servicio || 'Sin servicio'}`];
             const dispo = _dispoCorta(pac);
             const dispoTodo = _dispoTodo(pac);
@@ -20468,7 +20483,8 @@ li.letra:first-child { padding-top: 0; }
 
         // "Realizada" = mismo criterio que Sesiones realizadas del panel:
         // reserva activa (no cancelada) cuyo horario ya terminó.
-        const _csEsRealizada = (r) => esReservaActiva(r) && !_esSesionPendiente(r);
+        // "Jornada Doc" / Consulta inicial: se hacen aparte, no cuentan como sesión.
+        const _csEsRealizada = (r) => esReservaActiva(r) && !_esSesionPendiente(r) && !_noCuentaComoSesion(r);
         const _csFecha = (iso) => iso ? iso.split('-').reverse().join('/') : '—';
 
         function _csFilas() {
