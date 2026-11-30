@@ -2869,12 +2869,9 @@
         @media (max-width: 900px) { .ba-kpis { grid-template-columns: 1fr 1fr; } }
         @media (max-width: 760px) { .ba-filtros { grid-template-columns: 1fr; } }
         @media (max-width: 420px) { .ba-meses { grid-template-columns: repeat(4, 1fr); } .ba-kpis { grid-template-columns: 1fr; } }
-        /* ══ Color propio de cada box (Servicios y boxes → 2 · Boxes de la Grilla) ══
+        /* ══ Marcas de horario de la Grilla (🎨 en cada box) ══
            --bx-bg = color elegido · --bx-fg = letra blanca o negra, la de más
-           contraste (js/boxes-grilla.js · textoSobre). Pinta la tarjeta entera
-           del turno, subraya el encabezado y tiñe suave los horarios libres. */
-        table#grilla-table th.gr-pintado { background: var(--bx-bg) !important; color: var(--bx-fg) !important; box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--bx-bg) 62%, #000) !important; }
-        table#grilla-table th.gr-pintado * { color: var(--bx-fg) !important; opacity: 1 !important; }
+           contraste (js/boxes-grilla.js · textoSobre). */
         table#grilla-table td.gr-pintado > .grilla-celda-ocupada,
         table#grilla-table td.gr-pintado.cristina-active > .grilla-celda-ocupada { background: var(--bx-bg) !important; border: 1.5px solid color-mix(in srgb, var(--bx-bg) 75%, #000) !important; border-left: 6px solid color-mix(in srgb, var(--bx-bg) 60%, #000) !important; color: var(--bx-fg) !important; }
         table#grilla-table td.gr-pintado .grilla-paciente-nombre,
@@ -2890,13 +2887,26 @@
         table#grilla-table td.gr-pintado .gc-espera-tag { background: #fff !important; color: #a3291c !important; border-color: #fff !important; }
         table#grilla-table td.gr-pintado .gc-nota-tag { background: #fff !important; color: #1d2b24 !important; border-color: #fff !important; }
         table#grilla-table td.gr-pintado .gc-ctx-dispo, table#grilla-table td.gr-pintado .gc-ctx-dispo * { background-color: #fff !important; color: #1d2b24 !important; border-color: #fff !important; }
-        table#grilla-table td.gr-pintado .grilla-celda-libre { border-color: color-mix(in srgb, var(--bx-bg) 55%, #cbd5e1) !important; background-color: color-mix(in srgb, var(--bx-bg) 9%, #f6f8f7) !important; }
-        /* Configuración de colores */
-        .bxg-color { display: inline-flex; align-items: center; gap: 6px; }
-        .bxg-color input[type=color] { width: 40px; height: 36px; padding: 2px; border: 1px solid var(--border); border-radius: 9px; background: #fff; cursor: pointer; }
-        .bxg-prev { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; border: 1px dashed var(--border); color: #526358; }
-        .bxg-sin { font-size: 11px; padding: 4px 8px; }
-        .bxg-aviso-color { font-size: 12.5px; color: #8a3a32; background: rgba(168,67,58,.08); border: 1px solid rgba(168,67,58,.25); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+        /* Marcas de horario: el tramo marcado se pinta entero (libre, bloqueado u ocupado) */
+        table#grilla-table td.gr-marca > .grilla-celda-libre,
+        table#grilla-table td.gr-marca > .grilla-celda-bloq,
+        table#grilla-table td.gr-marca > .grilla-celda-default-bloq { background: var(--bx-bg) !important; background-image: none !important; border-color: color-mix(in srgb, var(--bx-bg) 70%, #000) !important; color: var(--bx-fg) !important; }
+        table#grilla-table td.gr-marca > .grilla-celda-libre *, table#grilla-table td.gr-marca > .grilla-celda-bloq *, table#grilla-table td.gr-marca > .grilla-celda-default-bloq * { color: var(--bx-fg) !important; opacity: 1 !important; }
+        table#grilla-table td.gr-marca-ini { position: relative; }
+        table#grilla-table td.gr-marca-ini::after { content: "⚑ " attr(data-marca); position: absolute; top: -7px; left: 10px; z-index: 8; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 800; letter-spacing: .01em; padding: 2px 9px; border-radius: 999px; background: var(--bx-bg); color: var(--bx-fg); box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.25); pointer-events: none; }
+        .gth-marca { float: right; margin: -2px -4px 0 4px; width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.10); cursor: pointer; font-size: 14px; line-height: 1; }
+        .gth-marca:hover, .gth-marca:focus-visible { background: rgba(255,255,255,.28); outline: none; }
+        .grilla-marcas-dia { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+        .grilla-marca-item { border: 0; border-radius: 999px; padding: 6px 12px; font: 700 12.5px inherit; background: var(--bx-bg); color: var(--bx-fg); cursor: pointer; }
+        .gmk-colores { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .gmk-col { min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 2px solid transparent; font: 700 12px inherit; cursor: pointer; }
+        .gmk-col.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1d2b24; }
+        .gmk-otro { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+        .gmk-otro input { width: 40px; height: 34px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+        .gmk-prev { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 13px; }
+        .gmk-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+        .gmk-chip { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+        .gmk-txt { flex: 1; font-size: 13px; min-width: 0; }
     </style>
 </head>
 <body>
@@ -3279,6 +3289,7 @@
                 <div class="grilla-resumen-dia" id="grilla-resumen-dia" aria-live="polite"></div>
                 <div id="grilla-banner-cristina" class="grilla-banner-cristina" style="display:none;">🟡 Hoy viene Cristina</div>
                 <div id="grilla-avisos-dia" class="grilla-avisos-dia" hidden></div>
+                <div id="grilla-marcas-dia" class="grilla-marcas-dia" hidden></div>
                 <div class="grilla-scroll-wrap">
                     <table class="grilla-table" id="grilla-table">
                         <thead>
@@ -4261,7 +4272,7 @@
         import { calcularBusqueda, tituloBusqueda, agruparDuplicados, nombreMes, MODOS } from "/js/buscador-avanzado.js";
         import { MEDIOS, etiquetaMedio, iconoMedio, parsearPesos, milesAPesos, pesosAMiles, formatoPesos, formatoPesosEnteros, estadoCobro, planCobro, restoMixto, totalesPorMedio, ultimoPrecio, normalizarMontoARS, normalizarDocMontos, MONTOS_RAPIDOS } from "/js/cobro-rapido.js";
         import { esTurnoDeJornadaValido, origenParaNuevoTurno } from "/js/turno-jornada.js";
-        import { textoSobre as textoSobreBox, colorValido as colorBoxValido, PALETA_SUGERIDA as PALETA_BOXES, distanciaColor as distanciaColorBox } from "/js/boxes-grilla.js";
+        import { textoSobre as textoSobreBox, colorValido as colorBoxValido } from "/js/boxes-grilla.js";
         import { normalizarBoxes, boxesParaFecha, FECHA_BOXES_NUEVOS, serializarBoxes, nuevoBox, renombrar as renombrarBox, mover as moverBox, nombreCorto as nombreCortoBox, validarNombre as validarNombreBox, MAX_LARGO_NOMBRE as MAX_NOMBRE_BOX } from "/js/boxes-grilla.js";
         import { armarDiasBloqueados, planDesbloqueo } from "/js/desbloqueo-selectivo.js";
         import { numeroWhatsApp } from "/js/telefono-wa.js";
@@ -16730,8 +16741,6 @@ li.letra:first-child { padding-top: 0; }
             (_bxgBorrador || []).forEach(b => {
                 const n = document.getElementById('bxg-nom-' + b.id), d = document.getElementById('bxg-sub-' + b.id), i = document.getElementById('bxg-ico-' + b.id);
                 if (n) b.title = n.value; if (d) b.sub = d.value; if (i) b.icon = i.value;
-                const c = document.getElementById('bxg-col-' + b.id), sinC = document.getElementById('bxg-sincol-' + b.id);
-                if (c) b.color = (sinC && sinC.dataset.sin === '1') ? '' : colorBoxValido(c.value);
             });
         };
         const blRender = () => {
@@ -16751,48 +16760,12 @@ li.letra:first-child { padding-top: 0; }
                     <input id="bxg-ico-${b.id}" class="bxg-in bxg-icon" maxlength="4" value="${escapeHtml(b.icon || '')}" aria-label="Ícono de ${escapeHtml(b.title)}">
                     <input id="bxg-nom-${b.id}" class="bxg-in bxg-nombre" maxlength="${MAX_NOMBRE_BOX}" value="${escapeHtml(b.title)}" aria-label="Nombre del box">
                     <input id="bxg-sub-${b.id}" class="bxg-in" maxlength="40" value="${escapeHtml(b.sub || '')}" aria-label="Descripción de ${escapeHtml(b.title)}">
-                    <span class="bxg-color">
-                        <input type="color" id="bxg-col-${b.id}" value="${colorBoxValido(b.color) || '#ffffff'}" oninput="bxgColorCambio('${b.id}')" aria-label="Color de ${escapeHtml(b.title)}">
-                        <span class="bxg-prev" id="bxg-prev-${b.id}"${colorBoxValido(b.color) ? ` style="background:${b.color};color:${textoSobreBox(b.color)};border:0"` : ''}>${colorBoxValido(b.color) ? escapeHtml(b.title) : 'Sin color'}</span>
-                        <button type="button" class="btn-ghost bxg-sin" id="bxg-sincol-${b.id}" data-sin="${colorBoxValido(b.color) ? '0' : '1'}" onclick="bxgSinColor('${b.id}')" title="Quitar el color">✕</button>
-                    </span>
                     <span class="bxg-mov">
                         <button type="button" class="btn-ghost" onclick="bxgMover('${b.id}',-1)" ${i === 0 ? 'disabled' : ''} aria-label="Mover a la izquierda">◀</button>
                         <button type="button" class="btn-ghost" onclick="bxgMover('${b.id}',1)" ${i === n - 1 ? 'disabled' : ''} aria-label="Mover a la derecha">▶</button>
                     </span>
-                </div>`).join('') + '</div>' +
-                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;"><button type="button" class="btn-mini" onclick="bxgPaletaSugerida()">🎨 Usar paleta sugerida</button><button type="button" class="btn-mini" onclick="bxgSinColorTodos()">Quitar todos los colores</button><span style="font-size:12px;color:rgba(22,61,50,0.65);">La letra se pone blanca o negra sola, la que mejor se lea sobre cada color.</span></div>' +
-                _bxgAvisoColores();
+                </div>`).join('') + '</div>';
         };
-        // Aviso si dos boxes quedan con colores casi iguales (no se distinguirían).
-        const _bxgAvisoColores = () => {
-            const con = (_bxgBorrador || []).filter(b => colorBoxValido(b.color));
-            const pares = [];
-            for (let i = 0; i < con.length; i++) for (let j = i + 1; j < con.length; j++) if (distanciaColorBox(con[i].color, con[j].color) < 90) pares.push(`${con[i].title} y ${con[j].title}`);
-            return pares.length ? `<div class="bxg-aviso-color" id="bxg-aviso-color">⚠ Colores muy parecidos: ${escapeHtml(pares.join(' · '))}. Elegí tonos más distintos para identificarlos mejor.</div>` : '<div id="bxg-aviso-color"></div>';
-        };
-        const _bxgPintarPrev = (id) => {
-            const b = (_bxgBorrador || []).find(x => x.id === id), p = document.getElementById('bxg-prev-' + id);
-            if (!b || !p) return;
-            const c = colorBoxValido(b.color);
-            if (c) { p.style.cssText = `background:${c};color:${textoSobreBox(c)};border:0`; p.textContent = b.title; }
-            else { p.style.cssText = ''; p.textContent = 'Sin color'; }
-            const av = document.getElementById('bxg-aviso-color');
-            if (av) av.outerHTML = _bxgAvisoColores();
-        };
-        window.bxgColorCambio = (id) => {
-            const b = (_bxgBorrador || []).find(x => x.id === id); if (!b) return;
-            const sinC = document.getElementById('bxg-sincol-' + id); if (sinC) sinC.dataset.sin = '0';
-            b.color = colorBoxValido(document.getElementById('bxg-col-' + id).value);
-            _bxgPintarPrev(id);
-        };
-        window.bxgSinColor = (id) => {
-            const b = (_bxgBorrador || []).find(x => x.id === id); if (!b) return;
-            b.color = ''; const sinC = document.getElementById('bxg-sincol-' + id); if (sinC) sinC.dataset.sin = '1';
-            _bxgPintarPrev(id);
-        };
-        window.bxgPaletaSugerida = () => { _bxgLeerInputs(); (_bxgBorrador || []).forEach((b, i) => { b.color = PALETA_BOXES[i % PALETA_BOXES.length]; }); blRender(); };
-        window.bxgSinColorTodos = () => { _bxgLeerInputs(); (_bxgBorrador || []).forEach(b => { b.color = ''; }); blRender(); };
         window.bxgMover = (id, delta) => { _bxgLeerInputs(); _bxgBorrador = moverBox(_bxgBorrador, id, delta); blRender(); };
         window.bxgAgregar = () => {
             _bxgLeerInputs();
@@ -17937,9 +17910,89 @@ li.letra:first-child { padding-top: 0; }
         const _fechaAvisoTxt = (f) => { const [y, m, d] = f.split('-'); return d + '/' + m; };
         const _rangoAvisoTxt = (a) => a.desde === a.hasta ? _fechaAvisoTxt(a.desde) : _fechaAvisoTxt(a.desde) + ' al ' + _fechaAvisoTxt(a.hasta);
 
+        // ── Marcas de horario por box (🎨) ──
+        // configuracion/marcasGrilla = { marcas: [{ id, fecha, box, desde, hasta, color, texto }] }.
+        // Pintan solo ese tramo de ese box ese día, con su aviso. No bloquean:
+        // se puede seguir agendando normal.
+        let _grillaMarcas = [];
+        let _grillaMarcasCargadas = false;
+        const _MARCA_COLORES = [['Rojo', '#d9342b'], ['Naranja', '#f08c00'], ['Amarillo', '#ffd43b'], ['Verde', '#2f9e44'], ['Celeste', '#1c7ed6'], ['Violeta', '#7048e8'], ['Rosa', '#d6336c'], ['Negro', '#212529']];
+        const _cargarMarcasGrilla = async (forzar) => {
+            if (_grillaMarcasCargadas && !forzar) return;
+            _grillaMarcasCargadas = true;
+            try {
+                const snap = await getDoc(doc(db, 'configuracion', 'marcasGrilla'));
+                const lista = snap.exists() && Array.isArray(snap.data().marcas) ? snap.data().marcas : [];
+                _grillaMarcas = lista.filter(m => m && /^\d{4}-\d{2}-\d{2}$/.test(m.fecha || '') && /^\d{2}:\d{2}$/.test(m.desde || '') && /^\d{2}:\d{2}$/.test(m.hasta || '') && m.box);
+            } catch (e) { console.warn('Marcas de la Grilla:', e); }
+        };
+        const _guardarMarcasGrilla = async (lista) => {
+            await setDoc(doc(db, 'configuracion', 'marcasGrilla'), { marcas: lista, actualizadoEn: serverTimestamp(), actualizadoPor: (auth.currentUser && auth.currentUser.email) || null });
+            _grillaMarcas = lista;
+        };
+        let _gmkColor = _MARCA_COLORES[0][1];
+        window.grillaMarcaAbrir = async (boxId) => {
+            await _cargarMarcasGrilla(true);
+            document.getElementById('gmk-bg')?.remove();
+            const bx = GRILLA_BOXES.find(b => b.id === boxId);
+            const delDia = _grillaMarcas.filter(m => m.fecha === _grilla_fecha && m.box === boxId).sort((a, b) => a.desde.localeCompare(b.desde));
+            const [y, mm, d] = _grilla_fecha.split('-');
+            const lista = delDia.length ? delDia.map(m => { const c = colorBoxValido(m.color) || '#d9342b'; return `<div class="gmk-item"><span class="gmk-chip" style="background:${c};color:${textoSobreBox(c)}">${m.desde}–${m.hasta}</span><span class="gmk-txt">${escapeHtml(m.texto || 'Sin aviso')}</span><button type="button" class="btn-mini" onclick="grillaMarcaBorrar('${escapeHtml(m.id)}','${boxId}')">Quitar</button></div>`; }).join('') : '<div style="font-size:12.5px;color:var(--ink-soft)">Todavía no hay horarios marcados en este box este día.</div>';
+            document.body.insertAdjacentHTML('beforeend', `<div class="gav-bg" id="gmk-bg" onclick="if(event.target===this)this.remove()"><div class="gav-card" role="dialog" aria-modal="true" aria-label="Marcar horario">
+                <h3>🎨 Marcar horario · ${escapeHtml(bx ? bx.title : boxId)}</h3>
+                <div style="font-size:12.5px;color:var(--ink-soft)">Solo el ${d}/${mm}/${y}. Pinta ese tramo del box con el color elegido y muestra el aviso. No bloquea: se puede seguir agendando.</div>
+                <div class="gav-fila" style="margin-top:12px">
+                    <label>Desde <input type="time" id="gmk-desde" step="300" value="17:00"></label>
+                    <label>Hasta <input type="time" id="gmk-hasta" step="300" value="19:00"></label>
+                </div>
+                <label>Aviso <input id="gmk-texto" maxlength="80" placeholder="Ej: Control estricto · no sobreturnos"></label>
+                <div style="font-size:12px;font-weight:700;margin:8px 0 6px">Color</div>
+                <div class="gmk-colores" role="radiogroup" aria-label="Color">${_MARCA_COLORES.map(([n, c]) => `<button type="button" class="gmk-col${c === _gmkColor ? ' sel' : ''}" role="radio" aria-checked="${c === _gmkColor}" data-col="${c}" style="background:${c};color:${textoSobreBox(c)}" onclick="grillaMarcaColor('${c}')">${n}</button>`).join('')}<label class="gmk-otro" title="Otro color">Otro <input type="color" id="gmk-otro" value="${_gmkColor}" oninput="grillaMarcaColor(this.value)"></label></div>
+                <div class="gmk-prev" id="gmk-prev" style="background:${_gmkColor};color:${textoSobreBox(_gmkColor)}">Así se va a ver el aviso</div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+                    <button type="button" class="btn-mini" onclick="document.getElementById('gmk-bg').remove()">Cerrar</button>
+                    <button type="button" class="btn-mini" id="gmk-guardar" onclick="grillaMarcaGuardar('${boxId}')" style="background:var(--forest);border-color:var(--forest);color:#fff;font-weight:700">Marcar horario</button>
+                </div>
+                <div class="gav-lista"><div style="font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft)">Marcados en este box hoy</div>${lista}</div>
+            </div></div>`);
+            setTimeout(() => document.getElementById('gmk-desde')?.focus(), 50);
+        };
+        window.grillaMarcaColor = (c) => {
+            c = colorBoxValido(c); if (!c) return;
+            _gmkColor = c;
+            document.querySelectorAll('#gmk-bg .gmk-col').forEach(b => { const on = b.dataset.col === c; b.classList.toggle('sel', on); b.setAttribute('aria-checked', on); });
+            const p = document.getElementById('gmk-prev'); if (p) { p.style.background = c; p.style.color = textoSobreBox(c); }
+        };
+        window.grillaMarcaGuardar = async (boxId) => {
+            const desde = document.getElementById('gmk-desde').value, hasta = document.getElementById('gmk-hasta').value;
+            const texto = (document.getElementById('gmk-texto').value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+            if (!/^\d{2}:\d{2}$/.test(desde) || !/^\d{2}:\d{2}$/.test(hasta)) { mostrarAviso('Elegí desde y hasta qué hora.'); return; }
+            if (aMin(hasta) <= aMin(desde)) { mostrarAviso('La hora "hasta" tiene que ser después de "desde".'); return; }
+            const btn = document.getElementById('gmk-guardar'); if (btn) btn.disabled = true;
+            try {
+                await _cargarMarcasGrilla(true);
+                const limite = (() => { const d = new Date(); d.setDate(d.getDate() - 60); return d.toISOString().slice(0, 10); })();
+                const nueva = { id: 'mk' + Date.now().toString(36), fecha: _grilla_fecha, box: boxId, desde, hasta, color: _gmkColor, texto, creadoEn: new Date().toISOString() };
+                await _guardarMarcasGrilla([..._grillaMarcas.filter(m => m.fecha >= limite), nueva]);
+                mostrarAviso('Horario marcado');
+                window.renderGrilla();
+                window.grillaMarcaAbrir(boxId);
+            } catch (e) { console.error(e); mostrarAviso('No se pudo guardar la marca.'); if (btn) btn.disabled = false; }
+        };
+        window.grillaMarcaBorrar = async (id, boxId) => {
+            try {
+                await _cargarMarcasGrilla(true);
+                await _guardarMarcasGrilla(_grillaMarcas.filter(m => m.id !== id));
+                mostrarAviso('Marca quitada');
+                window.renderGrilla();
+                window.grillaMarcaAbrir(boxId);
+            } catch (e) { console.error(e); mostrarAviso('No se pudo quitar la marca.'); }
+        };
+
         const cargarAdminBlocks = async (fecha) => {
             await _cargarHorarioGrilla();
             await _cargarAvisosGrilla();
+            await _cargarMarcasGrilla();
             try {
                 const snap = await getDocs(query(collection(db,'calendarExceptions'), where('fecha','==',fecha)));
                 _grilla_adminBlocks.clear();
@@ -18732,18 +18785,34 @@ li.letra:first-child { padding-top: 0; }
                 _avBox.hidden = !_avisosHoy.length;
                 _avBox.innerHTML = _avisosHoy.map(a => `<div class="grilla-aviso-item c-${_AVISO_COLORES[a.color] ? a.color : 'rojo'}" role="status">📢 ${escapeHtml(a.texto)}<small>${escapeHtml(_rangoAvisoTxt(a))}</small></div>`).join('');
             }
+            const _mkBox = document.getElementById('grilla-marcas-dia');
+            if (_mkBox) {
+                const _mks = _grillaMarcas.filter(m => m.fecha === _grilla_fecha).sort((a, b) => a.desde.localeCompare(b.desde));
+                _mkBox.hidden = !_mks.length;
+                _mkBox.innerHTML = _mks.map(m => { const c = colorBoxValido(m.color) || '#d9342b'; const bx = GRILLA_BOXES.find(b => b.id === m.box); return `<button type="button" class="grilla-marca-item" style="--bx-bg:${c};--bx-fg:${textoSobreBox(c)}" onclick="grillaMarcaAbrir('${m.box}')">🎨 <b>${escapeHtml(bx ? bx.title : m.box)}</b> · ${m.desde}–${m.hasta}${m.texto ? ' · ' + escapeHtml(m.texto) : ''}</button>`; }).join('');
+            }
             const _avColor = _avisosHoy.length ? (_AVISO_COLORES[_avisosHoy[0].color] || _AVISO_COLORES.rojo) : '';
             const _avTitle = _avisosHoy.map(a => a.texto).join(' · ');
 
             // Encabezado: mismo orden y nombres que las columnas (GRILLA_BOXES).
-            // Color propio del box: pinta encabezado y tarjetas (letra con el mejor contraste).
-            const _pintaCls = (b) => colorBoxValido(b.color) ? ' gr-pintado' : '';
-            const _pintaStyle = (b) => { const c = colorBoxValido(b.color); return c ? ` style="--bx-bg:${c};--bx-fg:${textoSobreBox(c)}"` : ''; };
+            // Marcas de horario del día (🎨 en cada encabezado de box): pintan solo
+            // ese tramo del box, con su aviso, y la letra con el mejor contraste.
+            const _marcasHoy = _grillaMarcas.filter(m => m.fecha === _grilla_fecha);
+            const _marcaDe = (boxId, ini, fin) => _marcasHoy.find(m => m.box === boxId && aMin(m.desde) < fin && ini < aMin(m.hasta));
+            const _marcaRotulada = new Set();
+            const _marcaAttrs = (boxId, ini, fin) => {
+                const m = _marcaDe(boxId, ini, fin);
+                if (!m) return { cls: '', attr: '' };
+                const c = colorBoxValido(m.color) || '#d9342b';
+                const primera = !_marcaRotulada.has(m.id);
+                _marcaRotulada.add(m.id);
+                return { cls: ' gr-pintado gr-marca' + (primera ? ' gr-marca-ini' : ''), attr: ` style="--bx-bg:${c};--bx-fg:${textoSobreBox(c)}"${primera ? ` data-marca="${escapeHtml((m.texto ? m.texto + ' · ' : '') + m.desde + '–' + m.hasta)}"` : ''}` };
+            };
             const _thead = document.querySelector('#grilla-table thead tr');
             if (_thead) {
                 const _subCorto = _boxesGrillaGuardados ? {} : { b1: 'General', b4: 'Relax · Drenaje', b3: 'Facial', b2: 'Corporal' };
                 _thead.innerHTML = '<th class="grilla-th-hora">Hora</th>' + GRILLA_BOXES.map(b =>
-                    `<th class="grilla-th-box${_pintaCls(b)}" data-box="${b.id}"${_pintaStyle(b)}><span class="gth-full">${b.icon} ${escapeHtml(b.title)}<span class="grilla-box-sub">${escapeHtml(_subCorto[b.id] || b.sub || '')}</span></span><span class="gth-short">${b.icon} ${escapeHtml(nombreCortoBox(b))}</span></th>`).join('');
+                    `<th class="grilla-th-box" data-box="${b.id}"><button type="button" class="gth-marca" onclick="grillaMarcaAbrir('${b.id}')" title="Marcar un horario de ${escapeHtml(b.title)} con color y aviso" aria-label="Marcar horario en ${escapeHtml(b.title)}">🎨</button><span class="gth-full">${b.icon} ${escapeHtml(b.title)}<span class="grilla-box-sub">${escapeHtml(_subCorto[b.id] || b.sub || '')}</span></span><span class="gth-short">${b.icon} ${escapeHtml(nombreCortoBox(b))}</span></th>`).join('');
             }
 
             // Reservas del día
@@ -18913,7 +18982,8 @@ li.letra:first-child { padding-top: 0; }
                         </div>`;
                         estadoCls = ' gr-libre';
                     }
-                    return `<td class="grilla-td-box gr-box-${box.id}${estadoCls}${span > 1 ? ' gr-span' : ''}${_crisCls}${_pintaCls(box)}"${_pintaStyle(box)}${span > 1 ? ` rowspan="${span}"` : ''} data-hora="${hora}"${grupo ? ` onclick="grillaClickCeldaOcupada(event,'${box.id}')"` : ''} ondragover="grillaDragOver(event)" ondragenter="grillaDragEnter(this)" ondragleave="grillaDragLeave(this)" ondrop="grillaDrop(event,'${box.id}','${hora}',this)">${inner}</td>`;
+                    const _mk = grupo ? _marcaAttrs(box.id, Math.min(...grupo.items.map(x => x.ini)), Math.max(...grupo.items.map(x => x.fin))) : _marcaAttrs(box.id, min, min + PASO_GRILLA);
+                    return `<td class="grilla-td-box gr-box-${box.id}${estadoCls}${span > 1 ? ' gr-span' : ''}${_crisCls}${_mk.cls}"${_mk.attr}${span > 1 ? ` rowspan="${span}"` : ''} data-hora="${hora}"${grupo ? ` onclick="grillaClickCeldaOcupada(event,'${box.id}')"` : ''} ondragover="grillaDragOver(event)" ondragenter="grillaDragEnter(this)" ondragleave="grillaDragLeave(this)" ondrop="grillaDrop(event,'${box.id}','${hora}',this)">${inner}</td>`;
                 }).join('');
 
                 // División MAÑANA / TARDE: banda separadora que cruza las 5 columnas.
