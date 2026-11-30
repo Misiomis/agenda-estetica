@@ -3050,6 +3050,10 @@
                         <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="2.5" width="11" height="13.5" rx="1.6"/><path d="M6.5 1.6h5a1 1 0 0 1 1 1v1.3h-7V2.6a1 1 0 0 1 1-1Z"/><path d="M6 8.5h6M6 11.3h6M6 5.8h3" stroke-linecap="round"/></svg>
                         Preparar jornada
                     </button>
+                    <button class="btn-nav nav-sub" id="btn-radiante" onclick="navegar('radiante')">
+                        <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="3.2"/><path d="M9 1.8v1.8M9 14.4v1.8M1.8 9h1.8M14.4 9h1.8M3.9 3.9l1.3 1.3M12.8 12.8l1.3 1.3M3.9 14.1l1.3-1.3M12.8 5.2l1.3-1.3"/></svg>
+                        Mimar Radiante
+                    </button>
                 </div>
             </div>
             <div class="nav-grupo-wrap" data-grupo="pacientes">
@@ -3183,6 +3187,7 @@
                 <button class="bsh-item" onclick="navegar('grilla');cerrarBottomSheet()">📅 Grilla</button>
                 <button class="bsh-item" onclick="navegar('agenda');cerrarBottomSheet()">🗓 Agenda</button>
                 <button class="bsh-item" onclick="navegar('preparar-jornada');cerrarBottomSheet()"><svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="2.5" width="11" height="13.5" rx="1.6"/><path d="M6.5 1.6h5a1 1 0 0 1 1 1v1.3h-7V2.6a1 1 0 0 1 1-1Z"/><path d="M6 8.5h6M6 11.3h6M6 5.8h3" stroke-linecap="round"/></svg> Preparar jornada</button>
+                <button class="bsh-item" onclick="navegar('radiante');cerrarBottomSheet()"><svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="3.2"/><path d="M9 1.8v1.8M9 14.4v1.8M1.8 9h1.8M14.4 9h1.8M3.9 3.9l1.3 1.3M12.8 12.8l1.3 1.3M3.9 14.1l1.3-1.3M12.8 5.2l1.3-1.3"/></svg> Mimar Radiante</button>
             </div>
             <div class="bsh-divider"></div>
             <div class="bsh-section">
@@ -3263,6 +3268,9 @@
                     </table>
                 </div>
             </div><!-- /sec-grilla -->
+
+            <!-- ════════════ MIMAR RADIANTE (agenda aparte, js/mimar-radiante.js) ════════════ -->
+            <div id="sec-radiante" class="section"></div>
 
             <!-- ════════════ RECORDATORIOS Y RETORNO DEL DÍA ════════════ -->
             <div id="sec-recordatorios" class="section">
@@ -4207,6 +4215,7 @@
         import { registrarContactoPreparado, registrarContactoEstado } from "/js/contact-tracking.js";
         import { construirMensajeHifu, ORDEN_PLANTILLAS_HIFU, PLANTILLAS_HIFU } from "/js/recomendaciones-hifu.js";
         import { PLANTILLAS_POST_SESION, CATEGORIAS as REC_CATEGORIAS, construirRecomendacion, sugerirPlantillas } from "/js/recomendaciones-post-sesion.js";
+        import { iniciarMimarRadiante } from "/js/mimar-radiante.js";
         import {
             diasEntre, indexarSesiones, ultimaSesionAntes, ultimaRealizada, minutosAgendados, tratamientoDe, enRangoRetorno,
             TRATAMIENTOS_RETORNO, estadoContacto, avisadoEnUltimosDias, haceTexto, resumenSaldoHoras,
@@ -4758,6 +4767,16 @@
         };
         let todasLasHistorias = [];
         let todasLosPacientes = [];
+        // Mimar Radiante: agenda aparte (colección privada turnosMimarRadiante).
+        queueMicrotask(() => {
+            const cont = document.getElementById('sec-radiante');
+            if (cont) window._mimarRadiante = iniciarMimarRadiante({
+                contenedor: cont,
+                aviso: (m) => window.mostrarAviso ? window.mostrarAviso(m) : alert(m),
+                pacientes: () => todasLosPacientes,
+                numeroWhatsApp: (t) => (typeof numeroWhatsApp === 'function' ? numeroWhatsApp(t) : String(t || '').replace(/\D/g, '')),
+            });
+        });
         // Todo el resto de los datos de este panel (reservas, historias,
         // consultas, la propia lista de pacientes) se cargan una sola vez con
         // getDocs — cargarTodo()/_cargarDatosSecundarios() hay que volver a
@@ -15512,7 +15531,7 @@ li.letra:first-child { padding-top: 0; }
         // sidebar despliega el bloque activo y la barra #subtabs-bar muestra
         // sus pantallas como pestañas. Cada bloque recuerda la última abierta.
         const NAV_GRUPOS = [
-            { id: 'jornada', label: 'Grilla y Jornada', items: [['grilla', '📅 Grilla de boxes'], ['agenda', '🗓 Agenda mensual'], ['preparar-jornada', '📋 Preparar jornada']] },
+            { id: 'jornada', label: 'Grilla y Jornada', items: [['grilla', '📅 Grilla de boxes'], ['agenda', '🗓 Agenda mensual'], ['preparar-jornada', '📋 Preparar jornada'], ['radiante', '☀️ Mimar Radiante']] },
             { id: 'pacientes', label: 'Pacientes y Fichas', items: [['centro-gestion', '🧭 Centro de gestión'], ['clientes', '👥 Directorio'], ['control-sesiones', '⏱️ Control de sesiones'], ['buscador-sesiones', '🔎 Sesiones'], ['buscar', '🔍 Buscar turnos']] },
             { id: 'seguimiento', label: 'Seguimiento y Consultas', items: [['recordatorios', '🔔 Recordatorios y retorno'], ['recomendaciones', '✨ Recomendaciones'], ['consultas', '💬 Consultas web'], ['control-consultas', '✅ Control de consultas']] },
             { id: 'recursos', label: 'Recursos del Espacio', items: [['servicios', '🧩 Servicios y boxes'], ['pedidos-kit', '🧴 Pedidos de kit'], ['cursos', '🎓 Mis cursos']] },
@@ -15560,6 +15579,7 @@ li.letra:first-child { padding-top: 0; }
             cerrarTodosDropdowns();
             cerrarBottomSheet();
             if (s === 'grilla') window.renderGrilla();
+            if (s === 'radiante') window._mimarRadiante?.abrir();
             if (s === 'pendientes-reagendar') window.dmPendientesCargar?.();
             if (s === 'pedidos-kit') window.cargarPedidosKit();
             if (s === 'control') window.cargarSeccionControl();
