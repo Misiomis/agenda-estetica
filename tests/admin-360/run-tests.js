@@ -666,7 +666,7 @@ console.log('\n=== Grilla cada 5 min: turnos desalineados existentes, bloqueo y 
   check('solo esa fila queda bloqueada (09:05 y 09:15 siguen libres)', celda('09:10', 'b2').classList.contains('gr-bloqueada') && celda('09:05', 'b2').classList.contains('gr-libre') && celda('09:15', 'b2').classList.contains('gr-libre'));
   await w.grillaDesbloquearSlot('09:10', 'b2'); await tick(20);
   check('desbloquear y volver a seleccionar: la celda es "+" libre otra vez', !fb.calls.store.has(`calendarExceptions/adm_${D5}_09-10_b2`) && celda('09:10', 'b2').classList.contains('gr-libre') && !!celda('09:10', 'b2').querySelector(".gcl-reg[onclick=\"grillaAbrirRegistro('09:10','b2')\"]"));
-  check('estilos: selección verde visible con mouse, al tocar y con foco; sin hover pegado en celular', /@media \(hover: hover\) \{\s*table#grilla-table \.grilla-celda-libre:hover \{ background-color: #ecfdf5/.test(html) && /\.grilla-celda-libre:focus-within,[\s\S]{0,300}#d1fae5/.test(html) && !/\.grilla-celda-libre:hover \{\s*background: #ffffff/.test(html));
+  check('estilos: selección verde con mouse, al tocar y con teclado; no queda pegada después de tocar', /@media \(hover: hover\) \{\s*table#grilla-table \.grilla-celda-libre:hover \{ background-color: #ecfdf5/.test(html) && /\.grilla-celda-libre:has\(:focus-visible\),[\s\S]{0,300}#d1fae5/.test(html) && !/\.grilla-celda-libre:focus-within/.test(html) && !/\.grilla-celda-libre:hover \{\s*background: #ffffff/.test(html));
   // Mover el turno de 08:00 (15 min) a las 08:05 pisaría el de 08:15–09:00.
   // Ya no se rechaza: aparece el aviso "se superpone" y decide la administradora.
   const responderSup = async (promesa, respuesta) => {
