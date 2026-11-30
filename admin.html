@@ -2869,6 +2869,34 @@
         @media (max-width: 900px) { .ba-kpis { grid-template-columns: 1fr 1fr; } }
         @media (max-width: 760px) { .ba-filtros { grid-template-columns: 1fr; } }
         @media (max-width: 420px) { .ba-meses { grid-template-columns: repeat(4, 1fr); } .ba-kpis { grid-template-columns: 1fr; } }
+        /* ══ Color propio de cada box (Servicios y boxes → 2 · Boxes de la Grilla) ══
+           --bx-bg = color elegido · --bx-fg = letra blanca o negra, la de más
+           contraste (js/boxes-grilla.js · textoSobre). Pinta la tarjeta entera
+           del turno, subraya el encabezado y tiñe suave los horarios libres. */
+        table#grilla-table th.gr-pintado { background: var(--bx-bg) !important; color: var(--bx-fg) !important; box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--bx-bg) 62%, #000) !important; }
+        table#grilla-table th.gr-pintado * { color: var(--bx-fg) !important; opacity: 1 !important; }
+        table#grilla-table td.gr-pintado > .grilla-celda-ocupada,
+        table#grilla-table td.gr-pintado.cristina-active > .grilla-celda-ocupada { background: var(--bx-bg) !important; border: 1.5px solid color-mix(in srgb, var(--bx-bg) 75%, #000) !important; border-left: 6px solid color-mix(in srgb, var(--bx-bg) 60%, #000) !important; color: var(--bx-fg) !important; }
+        table#grilla-table td.gr-pintado .grilla-paciente-nombre,
+        table#grilla-table td.gr-pintado .grilla-paciente-servicio,
+        table#grilla-table td.gr-pintado .gc-ctx, table#grilla-table td.gr-pintado .gc-ctx *,
+        table#grilla-table td.gr-pintado .gc-sigue, table#grilla-table td.gr-pintado .gc-ya-sede,
+        table#grilla-table td.gr-pintado .gc-menu-btn { color: var(--bx-fg) !important; opacity: 1 !important; }
+        table#grilla-table td.gr-pintado .grilla-paciente-servicio { opacity: .88 !important; }
+        table#grilla-table td.gr-pintado .grilla-tarjeta-turno .gc-horario { background: color-mix(in srgb, var(--bx-fg) 16%, transparent) !important; color: var(--bx-fg) !important; }
+        table#grilla-table td.gr-pintado .grilla-tarjeta-turno .card-bottom-footer { border-top-color: color-mix(in srgb, var(--bx-fg) 28%, transparent) !important; }
+        table#grilla-table td.gr-pintado .grilla-tarjeta-turno .grilla-quick-actions { background: color-mix(in srgb, var(--bx-fg) 14%, transparent) !important; }
+        /* Etiquetas con fondo propio: quedan sobre blanco para leerse siempre. */
+        table#grilla-table td.gr-pintado .gc-espera-tag { background: #fff !important; color: #a3291c !important; border-color: #fff !important; }
+        table#grilla-table td.gr-pintado .gc-nota-tag { background: #fff !important; color: #1d2b24 !important; border-color: #fff !important; }
+        table#grilla-table td.gr-pintado .gc-ctx-dispo, table#grilla-table td.gr-pintado .gc-ctx-dispo * { background-color: #fff !important; color: #1d2b24 !important; border-color: #fff !important; }
+        table#grilla-table td.gr-pintado .grilla-celda-libre { border-color: color-mix(in srgb, var(--bx-bg) 55%, #cbd5e1) !important; background-color: color-mix(in srgb, var(--bx-bg) 9%, #f6f8f7) !important; }
+        /* Configuración de colores */
+        .bxg-color { display: inline-flex; align-items: center; gap: 6px; }
+        .bxg-color input[type=color] { width: 40px; height: 36px; padding: 2px; border: 1px solid var(--border); border-radius: 9px; background: #fff; cursor: pointer; }
+        .bxg-prev { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; border: 1px dashed var(--border); color: #526358; }
+        .bxg-sin { font-size: 11px; padding: 4px 8px; }
+        .bxg-aviso-color { font-size: 12.5px; color: #8a3a32; background: rgba(168,67,58,.08); border: 1px solid rgba(168,67,58,.25); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
     </style>
 </head>
 <body>
@@ -4233,6 +4261,7 @@
         import { calcularBusqueda, tituloBusqueda, agruparDuplicados, nombreMes, MODOS } from "/js/buscador-avanzado.js";
         import { MEDIOS, etiquetaMedio, iconoMedio, parsearPesos, milesAPesos, pesosAMiles, formatoPesos, formatoPesosEnteros, estadoCobro, planCobro, restoMixto, totalesPorMedio, ultimoPrecio, normalizarMontoARS, normalizarDocMontos, MONTOS_RAPIDOS } from "/js/cobro-rapido.js";
         import { esTurnoDeJornadaValido, origenParaNuevoTurno } from "/js/turno-jornada.js";
+        import { textoSobre as textoSobreBox, colorValido as colorBoxValido, PALETA_SUGERIDA as PALETA_BOXES, distanciaColor as distanciaColorBox } from "/js/boxes-grilla.js";
         import { normalizarBoxes, boxesParaFecha, FECHA_BOXES_NUEVOS, serializarBoxes, nuevoBox, renombrar as renombrarBox, mover as moverBox, nombreCorto as nombreCortoBox, validarNombre as validarNombreBox, MAX_LARGO_NOMBRE as MAX_NOMBRE_BOX } from "/js/boxes-grilla.js";
         import { armarDiasBloqueados, planDesbloqueo } from "/js/desbloqueo-selectivo.js";
         import { numeroWhatsApp } from "/js/telefono-wa.js";
@@ -11576,7 +11605,8 @@ li.letra:first-child { padding-top: 0; }
             // (cualquier mes). Texto completo, con sus saltos de línea.
             function _pjNotasHtml(r) {
                 var propias = notasDeTurno(r);
-                var guias = guiasDeTurno(r, todasLasReservas, { claveDe: _pacienteMatchKey, esActiva: esReservaActiva });
+                // Las "guías registradas" (notas de sesiones anteriores) ya no se muestran acá.
+                var guias = [];
                 if (!propias.length && !guias.length) return '';
                 var fc = function(f){ return f.split('-').reverse().join('/'); };
                 var h = '<div class="pj-notas">';
@@ -11917,10 +11947,9 @@ li.letra:first-child { padding-top: 0; }
                 // ── Notas y guías de los turnos del día (después de la grilla) ──
                 // Una fila por nota, repitiendo hora y paciente: si la tabla sigue en
                 // otra hoja siempre se ve de quién es. Texto completo, en negro.
-                var filasN = filasNotasDelDia(reservasDia, _fuente, {
-                    claveDe: _pacienteMatchKey, esActiva: esReservaActiva, nombreDe: _nd,
-                    boxDe: function(r){ var b = _boxesF.find(function(x){ return x.id === getBoxId(r); }); return b ? b.title : ''; },
-                });
+                // Desactivado a pedido: la grilla impresa ya no agrega hojas con
+                // las notas y guías de sesiones anteriores (no aportaban al imprimir).
+                var filasN = [];
                 if (filasN.length) {
                     doc.addPage('a4', 'landscape');
                     var W = doc.internal.pageSize.getWidth();
@@ -16701,6 +16730,8 @@ li.letra:first-child { padding-top: 0; }
             (_bxgBorrador || []).forEach(b => {
                 const n = document.getElementById('bxg-nom-' + b.id), d = document.getElementById('bxg-sub-' + b.id), i = document.getElementById('bxg-ico-' + b.id);
                 if (n) b.title = n.value; if (d) b.sub = d.value; if (i) b.icon = i.value;
+                const c = document.getElementById('bxg-col-' + b.id), sinC = document.getElementById('bxg-sincol-' + b.id);
+                if (c) b.color = (sinC && sinC.dataset.sin === '1') ? '' : colorBoxValido(c.value);
             });
         };
         const blRender = () => {
@@ -16720,12 +16751,48 @@ li.letra:first-child { padding-top: 0; }
                     <input id="bxg-ico-${b.id}" class="bxg-in bxg-icon" maxlength="4" value="${escapeHtml(b.icon || '')}" aria-label="Ícono de ${escapeHtml(b.title)}">
                     <input id="bxg-nom-${b.id}" class="bxg-in bxg-nombre" maxlength="${MAX_NOMBRE_BOX}" value="${escapeHtml(b.title)}" aria-label="Nombre del box">
                     <input id="bxg-sub-${b.id}" class="bxg-in" maxlength="40" value="${escapeHtml(b.sub || '')}" aria-label="Descripción de ${escapeHtml(b.title)}">
+                    <span class="bxg-color">
+                        <input type="color" id="bxg-col-${b.id}" value="${colorBoxValido(b.color) || '#ffffff'}" oninput="bxgColorCambio('${b.id}')" aria-label="Color de ${escapeHtml(b.title)}">
+                        <span class="bxg-prev" id="bxg-prev-${b.id}"${colorBoxValido(b.color) ? ` style="background:${b.color};color:${textoSobreBox(b.color)};border:0"` : ''}>${colorBoxValido(b.color) ? escapeHtml(b.title) : 'Sin color'}</span>
+                        <button type="button" class="btn-ghost bxg-sin" id="bxg-sincol-${b.id}" data-sin="${colorBoxValido(b.color) ? '0' : '1'}" onclick="bxgSinColor('${b.id}')" title="Quitar el color">✕</button>
+                    </span>
                     <span class="bxg-mov">
                         <button type="button" class="btn-ghost" onclick="bxgMover('${b.id}',-1)" ${i === 0 ? 'disabled' : ''} aria-label="Mover a la izquierda">◀</button>
                         <button type="button" class="btn-ghost" onclick="bxgMover('${b.id}',1)" ${i === n - 1 ? 'disabled' : ''} aria-label="Mover a la derecha">▶</button>
                     </span>
-                </div>`).join('') + '</div>';
+                </div>`).join('') + '</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;"><button type="button" class="btn-mini" onclick="bxgPaletaSugerida()">🎨 Usar paleta sugerida</button><button type="button" class="btn-mini" onclick="bxgSinColorTodos()">Quitar todos los colores</button><span style="font-size:12px;color:rgba(22,61,50,0.65);">La letra se pone blanca o negra sola, la que mejor se lea sobre cada color.</span></div>' +
+                _bxgAvisoColores();
         };
+        // Aviso si dos boxes quedan con colores casi iguales (no se distinguirían).
+        const _bxgAvisoColores = () => {
+            const con = (_bxgBorrador || []).filter(b => colorBoxValido(b.color));
+            const pares = [];
+            for (let i = 0; i < con.length; i++) for (let j = i + 1; j < con.length; j++) if (distanciaColorBox(con[i].color, con[j].color) < 90) pares.push(`${con[i].title} y ${con[j].title}`);
+            return pares.length ? `<div class="bxg-aviso-color" id="bxg-aviso-color">⚠ Colores muy parecidos: ${escapeHtml(pares.join(' · '))}. Elegí tonos más distintos para identificarlos mejor.</div>` : '<div id="bxg-aviso-color"></div>';
+        };
+        const _bxgPintarPrev = (id) => {
+            const b = (_bxgBorrador || []).find(x => x.id === id), p = document.getElementById('bxg-prev-' + id);
+            if (!b || !p) return;
+            const c = colorBoxValido(b.color);
+            if (c) { p.style.cssText = `background:${c};color:${textoSobreBox(c)};border:0`; p.textContent = b.title; }
+            else { p.style.cssText = ''; p.textContent = 'Sin color'; }
+            const av = document.getElementById('bxg-aviso-color');
+            if (av) av.outerHTML = _bxgAvisoColores();
+        };
+        window.bxgColorCambio = (id) => {
+            const b = (_bxgBorrador || []).find(x => x.id === id); if (!b) return;
+            const sinC = document.getElementById('bxg-sincol-' + id); if (sinC) sinC.dataset.sin = '0';
+            b.color = colorBoxValido(document.getElementById('bxg-col-' + id).value);
+            _bxgPintarPrev(id);
+        };
+        window.bxgSinColor = (id) => {
+            const b = (_bxgBorrador || []).find(x => x.id === id); if (!b) return;
+            b.color = ''; const sinC = document.getElementById('bxg-sincol-' + id); if (sinC) sinC.dataset.sin = '1';
+            _bxgPintarPrev(id);
+        };
+        window.bxgPaletaSugerida = () => { _bxgLeerInputs(); (_bxgBorrador || []).forEach((b, i) => { b.color = PALETA_BOXES[i % PALETA_BOXES.length]; }); blRender(); };
+        window.bxgSinColorTodos = () => { _bxgLeerInputs(); (_bxgBorrador || []).forEach(b => { b.color = ''; }); blRender(); };
         window.bxgMover = (id, delta) => { _bxgLeerInputs(); _bxgBorrador = moverBox(_bxgBorrador, id, delta); blRender(); };
         window.bxgAgregar = () => {
             _bxgLeerInputs();
@@ -18669,11 +18736,14 @@ li.letra:first-child { padding-top: 0; }
             const _avTitle = _avisosHoy.map(a => a.texto).join(' · ');
 
             // Encabezado: mismo orden y nombres que las columnas (GRILLA_BOXES).
+            // Color propio del box: pinta encabezado y tarjetas (letra con el mejor contraste).
+            const _pintaCls = (b) => colorBoxValido(b.color) ? ' gr-pintado' : '';
+            const _pintaStyle = (b) => { const c = colorBoxValido(b.color); return c ? ` style="--bx-bg:${c};--bx-fg:${textoSobreBox(c)}"` : ''; };
             const _thead = document.querySelector('#grilla-table thead tr');
             if (_thead) {
                 const _subCorto = _boxesGrillaGuardados ? {} : { b1: 'General', b4: 'Relax · Drenaje', b3: 'Facial', b2: 'Corporal' };
                 _thead.innerHTML = '<th class="grilla-th-hora">Hora</th>' + GRILLA_BOXES.map(b =>
-                    `<th class="grilla-th-box" data-box="${b.id}"><span class="gth-full">${b.icon} ${escapeHtml(b.title)}<span class="grilla-box-sub">${escapeHtml(_subCorto[b.id] || b.sub || '')}</span></span><span class="gth-short">${b.icon} ${escapeHtml(nombreCortoBox(b))}</span></th>`).join('');
+                    `<th class="grilla-th-box${_pintaCls(b)}" data-box="${b.id}"${_pintaStyle(b)}><span class="gth-full">${b.icon} ${escapeHtml(b.title)}<span class="grilla-box-sub">${escapeHtml(_subCorto[b.id] || b.sub || '')}</span></span><span class="gth-short">${b.icon} ${escapeHtml(nombreCortoBox(b))}</span></th>`).join('');
             }
 
             // Reservas del día
@@ -18843,7 +18913,7 @@ li.letra:first-child { padding-top: 0; }
                         </div>`;
                         estadoCls = ' gr-libre';
                     }
-                    return `<td class="grilla-td-box gr-box-${box.id}${estadoCls}${span > 1 ? ' gr-span' : ''}${_crisCls}"${span > 1 ? ` rowspan="${span}"` : ''} data-hora="${hora}"${grupo ? ` onclick="grillaClickCeldaOcupada(event,'${box.id}')"` : ''} ondragover="grillaDragOver(event)" ondragenter="grillaDragEnter(this)" ondragleave="grillaDragLeave(this)" ondrop="grillaDrop(event,'${box.id}','${hora}',this)">${inner}</td>`;
+                    return `<td class="grilla-td-box gr-box-${box.id}${estadoCls}${span > 1 ? ' gr-span' : ''}${_crisCls}${_pintaCls(box)}"${_pintaStyle(box)}${span > 1 ? ` rowspan="${span}"` : ''} data-hora="${hora}"${grupo ? ` onclick="grillaClickCeldaOcupada(event,'${box.id}')"` : ''} ondragover="grillaDragOver(event)" ondragenter="grillaDragEnter(this)" ondragleave="grillaDragLeave(this)" ondrop="grillaDrop(event,'${box.id}','${hora}',this)">${inner}</td>`;
                 }).join('');
 
                 // División MAÑANA / TARDE: banda separadora que cruza las 5 columnas.

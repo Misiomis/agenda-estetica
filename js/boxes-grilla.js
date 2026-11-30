@@ -31,6 +31,31 @@ export const BOX_1_NUEVO = { id: 'b6', num: 6, title: 'Box 1', sub: 'General', i
 export const IDS_RESERVADOS = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'bv'];
 export const MAX_LARGO_NOMBRE = 24;
 
+// ── Color propio de cada box (elegido en Servicios y boxes) ──
+// Pinta la tarjeta entera del turno y el encabezado de la columna. La letra
+// se elige sola: blanca o negra, la que tenga MÁS contraste (WCAG) con el fondo.
+const HEX = /^#[0-9a-f]{6}$/i;
+export const colorValido = (c) => (HEX.test(String(c || "")) ? String(c).toLowerCase() : "");
+const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+export function luminancia(hex) {
+  const c = colorValido(hex); if (!c) return 1;
+  const n = parseInt(c.slice(1), 16);
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
+export const contraste = (a, b) => { const x = luminancia(a), y = luminancia(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+export const TEXTO_OSCURO = "#111111";
+export const TEXTO_CLARO = "#ffffff";
+export const textoSobre = (fondo) => (contraste(fondo, TEXTO_OSCURO) >= contraste(fondo, TEXTO_CLARO) ? TEXTO_OSCURO : TEXTO_CLARO);
+// Diferencia aproximada entre dos colores (0 = iguales): para avisar si dos
+// boxes quedan con colores que casi no se distinguen.
+export function distanciaColor(a, b) {
+  const p = (h) => { const n = parseInt(colorValido(h).slice(1) || "0", 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const [r1, g1, b1] = p(a), [r2, g2, b2] = p(b); const rm = (r1 + r2) / 2;
+  return Math.sqrt((2 + rm / 256) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (2 + (255 - rm) / 256) * (b1 - b2) ** 2);
+}
+// Paleta sugerida: 5 tonos bien distintos entre sí, todos con contraste AA o más con su letra.
+export const PALETA_SUGERIDA = ["#c9a14a", "#2f7a57", "#b5577e", "#3d5c86", "#6a4c93"];
+
 const limpiar = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const conVisual = (b) => ({ ...VISUAL, ...b, label: b.title });
 
@@ -55,6 +80,7 @@ export function normalizarBoxes(config) {
       sub: limpiar(g.sub, 40) || (base ? base.sub : ''),
       icon: limpiar(g.icon, 4) || (base ? base.icon : '▫️'),
       accent: /^#[0-9a-f]{6}$/i.test(g.accent || '') ? g.accent : (base ? base.accent : '#475569'),
+      color: colorValido(g.color),
     }));
   }
   // Un box base que faltara en lo guardado vuelve al final (nunca se pierde).
@@ -63,7 +89,7 @@ export function normalizarBoxes(config) {
 }
 
 // Para guardar en Firestore (sin colores de fondo ni campos derivados).
-export const serializarBoxes = (lista) => ({ boxes: lista.map((b) => ({ id: b.id, num: b.num, title: b.title, sub: b.sub || '', icon: b.icon || '', accent: b.accent || '' })) });
+export const serializarBoxes = (lista) => ({ boxes: lista.map((b) => ({ id: b.id, num: b.num, title: b.title, sub: b.sub || '', icon: b.icon || '', accent: b.accent || '', color: colorValido(b.color) })) });
 
 export function validarNombre(lista, nombre, idActual = null) {
   const n = limpiar(nombre, 200);
@@ -119,7 +145,7 @@ export function boxesParaFecha(config, fecha) {
   const guardado = Array.isArray(config && config.boxes) ? config.boxes.find((g) => g && g.id === BOX_1_NUEVO.id) : null;
   const box1 = conVisual({ ...BOX_1_NUEVO, ...(guardado ? {
     title: limpiar(guardado.title, MAX_LARGO_NOMBRE) || BOX_1_NUEVO.title, sub: limpiar(guardado.sub, 40) || BOX_1_NUEVO.sub,
-    icon: limpiar(guardado.icon, 4) || BOX_1_NUEVO.icon, accent: /^#[0-9a-f]{6}$/i.test(guardado.accent || '') ? guardado.accent : BOX_1_NUEVO.accent } : {}) });
+    icon: limpiar(guardado.icon, 4) || BOX_1_NUEVO.icon, accent: /^#[0-9a-f]{6}$/i.test(guardado.accent || '') ? guardado.accent : BOX_1_NUEVO.accent, color: colorValido(guardado.color) } : {}) });
   const yaHay = base.some((b) => b.title.toLowerCase() === box1.title.toLowerCase());
   return ordenarPorNumero(yaHay ? base : [...base, box1]);
 }

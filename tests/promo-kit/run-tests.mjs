@@ -13,7 +13,7 @@ ok(!promoVigente('2026-11-29T00:00:00-03:00', [PROMO_BLACK_FRIDAY]), 'domingo 00
 ok(promoVigente('2026-11-28T02:30:00Z', [PROMO_BLACK_FRIDAY]), 'viernes 23:30 AR expresado en UTC (sábado 02:30Z): con promo');
 ok(diaEnPromo('2026-11-27', PROMO_BLACK_FRIDAY) && diaEnPromo('2026-11-28', PROMO_BLACK_FRIDAY) && !diaEnPromo('2026-11-29', PROMO_BLACK_FRIDAY), 'día de pago manual 27 y 28 sí, 29 no');
 
-ok(promoVigente('2026-11-28T12:00:00-03:00') === PROMO_BLACK_FRIDAY && !promoVigente('2026-11-29T12:00:00-03:00'), 'activo el sábado 28, nada el domingo');
+ok(!promoVigente('2026-11-28T12:00:00-03:00') && !promoVigente(), 'Black Friday desactivado: precios normales');
 // Ejemplo: Leche ×1 + Crema ×2 a $20.000 → $51.000
 const items = [{ nombre: 'Leche de limpieza', precio: 20000, cantidad: 1 }, { nombre: 'Crema hidratante', precio: 20000, cantidad: 2 }];
 const c = cotizarKit(items, PROMO_BLACK_FRIDAY);

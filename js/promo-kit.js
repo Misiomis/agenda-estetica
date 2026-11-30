@@ -17,8 +17,8 @@ export const PROMO_BLACK_FRIDAY = {
   hasta: '2026-11-29T00:00:00-03:00', // extendido: el sábado 28 es el último día
 };
 
-// Promos que se pueden aplicar hoy.
-export const PROMOS_KIT = [PROMO_BLACK_FRIDAY];
+// Promos que se pueden aplicar hoy (vacío: Black Friday terminó; precios normales).
+export const PROMOS_KIT = [];
 // Todas las que existieron: para reconocer pedidos ya guardados.
 const PROMOS_HISTORICAS = [PROMO_BLACK_FRIDAY];
 
