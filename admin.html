@@ -2883,28 +2883,32 @@
         /* ══ Marcas de horario de la Grilla (🎨 en cada box) ══
            --bx-bg = color elegido · --bx-fg = letra blanca o negra, la de más
            contraste (js/boxes-grilla.js · textoSobre). */
+        /* Estilo suave y prolijo: la tarjeta queda clara (letra oscura de siempre)
+           con un tinte del color, borde del mismo tono y una franja plena a la
+           izquierda. El color pleno va en el horario y en la etiqueta del aviso,
+           con letra blanca o negra según el contraste. */
         table#grilla-table td.gr-pintado > .grilla-celda-ocupada,
-        table#grilla-table td.gr-pintado.cristina-active > .grilla-celda-ocupada { background: var(--bx-bg) !important; border: 1.5px solid color-mix(in srgb, var(--bx-bg) 75%, #000) !important; border-left: 6px solid color-mix(in srgb, var(--bx-bg) 60%, #000) !important; color: var(--bx-fg) !important; }
-        table#grilla-table td.gr-pintado .grilla-paciente-nombre,
-        table#grilla-table td.gr-pintado .grilla-paciente-servicio,
-        table#grilla-table td.gr-pintado .gc-ctx, table#grilla-table td.gr-pintado .gc-ctx *,
-        table#grilla-table td.gr-pintado .gc-sigue, table#grilla-table td.gr-pintado .gc-ya-sede,
-        table#grilla-table td.gr-pintado .gc-menu-btn { color: var(--bx-fg) !important; opacity: 1 !important; }
-        table#grilla-table td.gr-pintado .grilla-paciente-servicio { opacity: .88 !important; }
-        table#grilla-table td.gr-pintado .grilla-tarjeta-turno .gc-horario { background: color-mix(in srgb, var(--bx-fg) 16%, transparent) !important; color: var(--bx-fg) !important; }
-        table#grilla-table td.gr-pintado .grilla-tarjeta-turno .card-bottom-footer { border-top-color: color-mix(in srgb, var(--bx-fg) 28%, transparent) !important; }
-        table#grilla-table td.gr-pintado .grilla-tarjeta-turno .grilla-quick-actions { background: color-mix(in srgb, var(--bx-fg) 14%, transparent) !important; }
-        /* Etiquetas con fondo propio: quedan sobre blanco para leerse siempre. */
-        table#grilla-table td.gr-pintado .gc-espera-tag { background: #fff !important; color: #a3291c !important; border-color: #fff !important; }
-        table#grilla-table td.gr-pintado .gc-nota-tag { background: #fff !important; color: #1d2b24 !important; border-color: #fff !important; }
-        table#grilla-table td.gr-pintado .gc-ctx-dispo, table#grilla-table td.gr-pintado .gc-ctx-dispo * { background-color: #fff !important; color: #1d2b24 !important; border-color: #fff !important; }
-        /* Marcas de horario: el tramo marcado se pinta entero (libre, bloqueado u ocupado) */
+        table#grilla-table td.gr-pintado.cristina-active > .grilla-celda-ocupada {
+            background: linear-gradient(180deg, color-mix(in srgb, var(--bx-bg) 16%, #fff) 0%, color-mix(in srgb, var(--bx-bg) 8%, #fff) 100%) !important;
+            border: 1.5px solid color-mix(in srgb, var(--bx-bg) 55%, #fff) !important;
+            border-left: 6px solid var(--bx-bg) !important;
+            box-shadow: 0 2px 8px color-mix(in srgb, var(--bx-bg) 22%, transparent) !important; }
+        table#grilla-table td.gr-pintado .grilla-tarjeta-turno .gc-horario { background: var(--bx-bg) !important; color: var(--bx-fg) !important; border-color: transparent !important; }
+        table#grilla-table td.gr-pintado .grilla-tarjeta-turno .card-bottom-footer { border-top-color: color-mix(in srgb, var(--bx-bg) 30%, #fff) !important; }
+        table#grilla-table td.gr-pintado .grilla-tarjeta-turno .grilla-quick-actions { background: color-mix(in srgb, var(--bx-bg) 10%, #fff) !important; }
+        /* Horarios libres o bloqueados dentro del tramo: tinte suave, borde del color. */
         table#grilla-table td.gr-marca > .grilla-celda-libre,
         table#grilla-table td.gr-marca > .grilla-celda-bloq,
-        table#grilla-table td.gr-marca > .grilla-celda-default-bloq { background: var(--bx-bg) !important; background-image: none !important; border-color: color-mix(in srgb, var(--bx-bg) 70%, #000) !important; color: var(--bx-fg) !important; }
-        table#grilla-table td.gr-marca > .grilla-celda-libre *, table#grilla-table td.gr-marca > .grilla-celda-bloq *, table#grilla-table td.gr-marca > .grilla-celda-default-bloq * { color: var(--bx-fg) !important; opacity: 1 !important; }
+        table#grilla-table td.gr-marca > .grilla-celda-default-bloq { background: color-mix(in srgb, var(--bx-bg) 18%, #fff) !important; background-image: none !important; border: 1.5px solid color-mix(in srgb, var(--bx-bg) 50%, #fff) !important; color: #24332b !important; }
+        table#grilla-table td.gr-marca > .grilla-celda-libre *, table#grilla-table td.gr-marca > .grilla-celda-bloq *, table#grilla-table td.gr-marca > .grilla-celda-default-bloq * { color: #24332b !important; }
+        table#grilla-table td.gr-marca > .grilla-celda-libre:hover { background: color-mix(in srgb, var(--bx-bg) 30%, #fff) !important; }
+        /* Etiqueta del aviso: arriba a la derecha, sin tapar el horario ni el nombre. */
         table#grilla-table td.gr-marca-ini { position: relative; }
-        table#grilla-table td.gr-marca-ini::after { content: "⚑ " attr(data-marca); position: absolute; top: -7px; left: 10px; z-index: 8; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 800; letter-spacing: .01em; padding: 2px 9px; border-radius: 999px; background: var(--bx-bg); color: var(--bx-fg); box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.25); pointer-events: none; }
+        table#grilla-table td.gr-marca-ini::after { content: "⚑ " attr(data-marca); position: absolute; top: -8px; right: 28px; z-index: 8; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 800; letter-spacing: .02em; line-height: 1.2; padding: 3px 9px; border-radius: 999px; background: var(--bx-bg); color: var(--bx-fg); box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.18); pointer-events: none; }
+        .gmk-editando { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(201,161,74,.14); font-size: 12.5px; line-height: 1.45; }
+        .gmk-editando .btn-mini { margin-top: 6px; display: inline-block; }
+        .gmk-item-ed { outline: 2px solid var(--forest); outline-offset: 2px; border-radius: 10px; }
+        .gmk-quitar { color: #a3291c !important; border-color: rgba(163,41,28,.35) !important; }
         .gth-marca { float: right; margin: -2px -4px 0 4px; width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.10); cursor: pointer; font-size: 14px; line-height: 1; }
         .gth-marca:hover, .gth-marca:focus-visible { background: rgba(255,255,255,.28); outline: none; }
         .grilla-marcas-dia { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
@@ -11608,7 +11612,7 @@ li.letra:first-child { padding-top: 0; }
                 }
 
                 var btnHtml = patients.length > 0 ?
-                    '<button onclick="window.imprimirGrillaJornada()" style="width:100%;padding:10px 16px;margin-top:14px;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;color:rgba(36,51,43,0.75);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;">🖨️ Imprimir grilla del día</button>' +
+                    '<button id="pj-grilla-btn" onclick="window.grillaCompartirPdf(\'' + _pjFecha + '\')" style="width:100%;padding:10px 16px;margin-top:14px;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;color:rgba(36,51,43,0.75);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;">🖨️ Imprimir grilla del día</button>' +
                     '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:rgba(36,51,43,0.55);cursor:pointer;">' +
                         '<input type="checkbox" id="pj-duplex" style="accent-color:#facc15;width:14px;height:14px;cursor:pointer;"> Preparar para doble cara (hoja nueva por paciente)' +
                     '</label>' +
@@ -18004,27 +18008,33 @@ li.letra:first-child { padding-top: 0; }
             _grillaMarcas = lista;
         };
         let _gmkColor = _MARCA_COLORES[0][1];
-        window.grillaMarcaAbrir = async (boxId) => {
+        let _gmkEditando = null;
+        window.grillaMarcaAbrir = async (boxId, editarId) => {
             await _cargarMarcasGrilla(true);
             document.getElementById('gmk-bg')?.remove();
             const bx = GRILLA_BOXES.find(b => b.id === boxId);
             const delDia = _grillaMarcas.filter(m => m.fecha === _grilla_fecha && m.box === boxId).sort((a, b) => a.desde.localeCompare(b.desde));
+            // Si ya hay una marca (o se tocó una en el resumen), se abre para cambiarla.
+            const ed = editarId === '' ? null : (delDia.find(m => m.id === editarId) || (delDia.length === 1 ? delDia[0] : null));
+            _gmkEditando = ed ? ed.id : null;
+            if (ed && colorBoxValido(ed.color)) _gmkColor = colorBoxValido(ed.color);
             const [y, mm, d] = _grilla_fecha.split('-');
-            const lista = delDia.length ? delDia.map(m => { const c = colorBoxValido(m.color) || '#d9342b'; return `<div class="gmk-item"><span class="gmk-chip" style="background:${c};color:${textoSobreBox(c)}">${m.desde}–${m.hasta}</span><span class="gmk-txt">${escapeHtml(m.texto || 'Sin aviso')}</span><button type="button" class="btn-mini" onclick="grillaMarcaBorrar('${escapeHtml(m.id)}','${boxId}')">Quitar</button></div>`; }).join('') : '<div style="font-size:12.5px;color:var(--ink-soft)">Todavía no hay horarios marcados en este box este día.</div>';
+            const lista = delDia.length ? delDia.map(m => { const c = colorBoxValido(m.color) || '#d9342b'; return `<div class="gmk-item${ed && ed.id === m.id ? ' gmk-item-ed' : ''}"><span class="gmk-chip" style="background:${c};color:${textoSobreBox(c)}">${m.desde}–${m.hasta}</span><span class="gmk-txt">${escapeHtml(m.texto || 'Sin aviso')}</span><button type="button" class="btn-mini" onclick="grillaMarcaAbrir('${boxId}','${escapeHtml(m.id)}')">✏️ Cambiar</button><button type="button" class="btn-mini gmk-quitar" onclick="grillaMarcaBorrar('${escapeHtml(m.id)}','${boxId}')">✕ Quitar</button></div>`; }).join('') + (delDia.length > 1 ? `<button type="button" class="btn-mini gmk-quitar" style="margin-top:6px" onclick="grillaMarcaBorrar('*','${boxId}')">✕ Quitar todas las marcas de este box hoy</button>` : '') : '<div style="font-size:12.5px;color:var(--ink-soft)">Todavía no hay horarios marcados en este box este día.</div>';
             document.body.insertAdjacentHTML('beforeend', `<div class="gav-bg" id="gmk-bg" onclick="if(event.target===this)this.remove()"><div class="gav-card" role="dialog" aria-modal="true" aria-label="Marcar horario">
-                <h3>🎨 Marcar horario · ${escapeHtml(bx ? bx.title : boxId)}</h3>
+                <h3>🎨 ${ed ? 'Cambiar marca' : 'Marcar horario'} · ${escapeHtml(bx ? bx.title : boxId)}</h3>
+                ${ed ? `<div class="gmk-editando">Estás cambiando la marca de ${ed.desde} a ${ed.hasta}. Elegí otro color, horario o aviso y tocá «Guardar cambios». <button type="button" class="btn-mini" onclick="grillaMarcaAbrir('${boxId}','')">+ Marcar otro horario</button></div>` : ''}
                 <div style="font-size:12.5px;color:var(--ink-soft)">Solo el ${d}/${mm}/${y}. Pinta ese tramo del box con el color elegido y muestra el aviso. No bloquea: se puede seguir agendando.</div>
                 <div class="gav-fila" style="margin-top:12px">
-                    <label>Desde <input type="time" id="gmk-desde" step="300" value="17:00"></label>
-                    <label>Hasta <input type="time" id="gmk-hasta" step="300" value="19:00"></label>
+                    <label>Desde <input type="time" id="gmk-desde" step="300" value="${ed ? ed.desde : '17:00'}"></label>
+                    <label>Hasta <input type="time" id="gmk-hasta" step="300" value="${ed ? ed.hasta : '19:00'}"></label>
                 </div>
-                <label>Aviso <input id="gmk-texto" maxlength="80" placeholder="Ej: Control estricto · no sobreturnos"></label>
+                <label>Aviso <input id="gmk-texto" maxlength="80" placeholder="Ej: Control estricto · no sobreturnos" value="${ed ? escapeHtml(ed.texto || '') : ''}"></label>
                 <div style="font-size:12px;font-weight:700;margin:8px 0 6px">Color</div>
                 <div class="gmk-colores" role="radiogroup" aria-label="Color">${_MARCA_COLORES.map(([n, c]) => `<button type="button" class="gmk-col${c === _gmkColor ? ' sel' : ''}" role="radio" aria-checked="${c === _gmkColor}" data-col="${c}" style="background:${c};color:${textoSobreBox(c)}" onclick="grillaMarcaColor('${c}')">${n}</button>`).join('')}<label class="gmk-otro" title="Otro color">Otro <input type="color" id="gmk-otro" value="${_gmkColor}" oninput="grillaMarcaColor(this.value)"></label></div>
                 <div class="gmk-prev" id="gmk-prev" style="background:${_gmkColor};color:${textoSobreBox(_gmkColor)}">Así se va a ver el aviso</div>
                 <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
                     <button type="button" class="btn-mini" onclick="document.getElementById('gmk-bg').remove()">Cerrar</button>
-                    <button type="button" class="btn-mini" id="gmk-guardar" onclick="grillaMarcaGuardar('${boxId}')" style="background:var(--forest);border-color:var(--forest);color:#fff;font-weight:700">Marcar horario</button>
+                    <button type="button" class="btn-mini" id="gmk-guardar" onclick="grillaMarcaGuardar('${boxId}')" style="background:var(--forest);border-color:var(--forest);color:#fff;font-weight:700">${ed ? 'Guardar cambios' : 'Marcar horario'}</button>
                 </div>
                 <div class="gav-lista"><div style="font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft)">Marcados en este box hoy</div>${lista}</div>
             </div></div>`);
@@ -18046,19 +18056,22 @@ li.letra:first-child { padding-top: 0; }
                 await _cargarMarcasGrilla(true);
                 const limite = (() => { const d = new Date(); d.setDate(d.getDate() - 60); return d.toISOString().slice(0, 10); })();
                 const nueva = { id: 'mk' + Date.now().toString(36), fecha: _grilla_fecha, box: boxId, desde, hasta, color: _gmkColor, texto, creadoEn: new Date().toISOString() };
-                await _guardarMarcasGrilla([..._grillaMarcas.filter(m => m.fecha >= limite), nueva]);
-                mostrarAviso('Horario marcado');
+                const pisa = (m) => m.id === _gmkEditando || (m.fecha === _grilla_fecha && m.box === boxId && aMin(m.desde) < aMin(hasta) && aMin(desde) < aMin(m.hasta));
+                const reemplazadas = _grillaMarcas.filter(pisa).length;
+                await _guardarMarcasGrilla([..._grillaMarcas.filter(m => m.fecha >= limite && !pisa(m)), nueva]);
+                mostrarAviso(reemplazadas ? 'Marca actualizada' : 'Horario marcado');
                 window.renderGrilla();
-                window.grillaMarcaAbrir(boxId);
+                window.grillaMarcaAbrir(boxId, nueva.id);
             } catch (e) { console.error(e); mostrarAviso('No se pudo guardar la marca.'); if (btn) btn.disabled = false; }
         };
         window.grillaMarcaBorrar = async (id, boxId) => {
             try {
                 await _cargarMarcasGrilla(true);
-                await _guardarMarcasGrilla(_grillaMarcas.filter(m => m.id !== id));
-                mostrarAviso('Marca quitada');
+                const sale = (m) => id === '*' ? (m.fecha === _grilla_fecha && m.box === boxId) : m.id === id;
+                await _guardarMarcasGrilla(_grillaMarcas.filter(m => !sale(m)));
+                mostrarAviso(id === '*' ? 'Marcas quitadas' : 'Marca quitada');
                 window.renderGrilla();
-                window.grillaMarcaAbrir(boxId);
+                window.grillaMarcaAbrir(boxId, '');
             } catch (e) { console.error(e); mostrarAviso('No se pudo quitar la marca.'); }
         };
 
@@ -18102,14 +18115,17 @@ li.letra:first-child { padding-top: 0; }
         };
         // PDF de la grilla del día que se está viendo (turnos + sus notas), para compartir.
         // Antes de armarlo se eligen los boxes (privacidad: solo esos turnos) y si va con colores.
-        window.grillaCompartirPdf = async () => {
+        let _gpdfFecha = null;
+        window.grillaCompartirPdf = async (fechaPdf) => {
+            const fecha = (typeof fechaPdf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fechaPdf)) ? fechaPdf : _grilla_fecha;
+            _gpdfFecha = fecha;
             document.getElementById('gpdf-bg')?.remove();
             await _cargarMarcasGrilla(true);
-            const boxesF = boxesParaFecha(_boxesConfigGuardada, _grilla_fecha);
-            const delDia = todasLasReservas.filter(r => r.fecha === _grilla_fecha && esReservaActiva(r) && !esReservaBloqueoAdmin(r));
+            const boxesF = boxesParaFecha(_boxesConfigGuardada, fecha);
+            const delDia = todasLasReservas.filter(r => r.fecha === fecha && esReservaActiva(r) && !esReservaBloqueoAdmin(r));
             const cuenta = (id) => delDia.filter(r => _grilla_boxDeReserva(r) === id).length;
             const sinBox = delDia.filter(r => !_grilla_boxDeReserva(r)).length;
-            const [y, mm, d] = _grilla_fecha.split('-');
+            const [y, mm, d] = fecha.split('-');
             document.body.insertAdjacentHTML('beforeend', `<div class="gav-bg" id="gpdf-bg" onclick="if(event.target===this)this.remove()"><div class="gav-card" role="dialog" aria-modal="true" aria-label="PDF de la grilla">
                 <h3>📄 PDF de la grilla · ${d}/${mm}/${y}</h3>
                 <div style="font-size:12.5px;color:var(--ink-soft)">Elegí qué boxes aparecen. Solo se incluyen los turnos de esos boxes, con sus notas: los demás pacientes del día no figuran en el PDF.</div>
@@ -18129,7 +18145,7 @@ li.letra:first-child { padding-top: 0; }
             if (!boxes.length) { mostrarAviso('Elegí al menos un box.'); return; }
             const color = !!document.getElementById('gpdf-color')?.checked;
             document.getElementById('gpdf-bg')?.remove();
-            return window.imprimirGrillaJornada({ fecha: _grilla_fecha, compartir, boxes, color, marcas: _grillaMarcas.slice() });
+            return window.imprimirGrillaJornada({ fecha: _gpdfFecha || _grilla_fecha, compartir, boxes, color, marcas: _grillaMarcas.slice() });
         };
         window.grillaIrHoy = () => { _grilla_fecha = fechaHoyISO(); cargarAdminBlocks(_grilla_fecha); };
 
@@ -18893,7 +18909,7 @@ li.letra:first-child { padding-top: 0; }
             if (_mkBox) {
                 const _mks = _grillaMarcas.filter(m => m.fecha === _grilla_fecha).sort((a, b) => a.desde.localeCompare(b.desde));
                 _mkBox.hidden = !_mks.length;
-                _mkBox.innerHTML = _mks.map(m => { const c = colorBoxValido(m.color) || '#d9342b'; const bx = GRILLA_BOXES.find(b => b.id === m.box); return `<button type="button" class="grilla-marca-item" style="--bx-bg:${c};--bx-fg:${textoSobreBox(c)}" onclick="grillaMarcaAbrir('${m.box}')">🎨 <b>${escapeHtml(bx ? bx.title : m.box)}</b> · ${m.desde}–${m.hasta}${m.texto ? ' · ' + escapeHtml(m.texto) : ''}</button>`; }).join('');
+                _mkBox.innerHTML = _mks.map(m => { const c = colorBoxValido(m.color) || '#d9342b'; const bx = GRILLA_BOXES.find(b => b.id === m.box); return `<button type="button" class="grilla-marca-item" style="--bx-bg:${c};--bx-fg:${textoSobreBox(c)}" onclick="grillaMarcaAbrir('${m.box}','${escapeHtml(m.id)}')">🎨 <b>${escapeHtml(bx ? bx.title : m.box)}</b> · ${m.desde}–${m.hasta}${m.texto ? ' · ' + escapeHtml(m.texto) : ''}</button>`; }).join('');
             }
             const _avColor = _avisosHoy.length ? (_AVISO_COLORES[_avisosHoy[0].color] || _AVISO_COLORES.rojo) : '';
             const _avTitle = _avisosHoy.map(a => a.texto).join(' · ');
@@ -18902,7 +18918,7 @@ li.letra:first-child { padding-top: 0; }
             // Marcas de horario del día (🎨 en cada encabezado de box): pintan solo
             // ese tramo del box, con su aviso, y la letra con el mejor contraste.
             const _marcasHoy = _grillaMarcas.filter(m => m.fecha === _grilla_fecha);
-            const _marcaDe = (boxId, ini, fin) => _marcasHoy.find(m => m.box === boxId && aMin(m.desde) < fin && ini < aMin(m.hasta));
+            const _marcaDe = (boxId, ini, fin) => [..._marcasHoy].reverse().find(m => m.box === boxId && aMin(m.desde) < fin && ini < aMin(m.hasta));
             const _marcaRotulada = new Set();
             const _marcaAttrs = (boxId, ini, fin) => {
                 const m = _marcaDe(boxId, ini, fin);
