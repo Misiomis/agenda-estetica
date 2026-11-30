@@ -1010,8 +1010,19 @@
         table#grilla-table td.grilla-td-hora.gr-aviso { box-shadow: inset 4px 0 0 var(--gr-aviso-color, #D9534F) !important; }
         td.grilla-td-hora .gr-aviso-ico { display: block; font-size: 9px; line-height: 1; pointer-events: none; }
         .gav-bg { position: fixed; inset: 0; background: rgba(20,30,25,.42); z-index: 9500; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 12px; overflow-y: auto; }
+        .gpdf-boxes { display: grid; gap: 6px; margin-top: 12px; }
+        .gpdf-box { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 13.5px; }
+        .gpdf-box input, .gpdf-color input { width: 18px; height: 18px; accent-color: var(--forest); }
+        .gpdf-box span { font-size: 11.5px; color: var(--ink-soft); }
+        .gpdf-box em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--ink-soft); }
+        .gpdf-box:has(input:checked) { border-color: var(--forest); background: rgba(47,107,79,.07); }
+        .gpdf-color { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(201,161,74,.12); font-size: 13.5px; font-weight: 700; cursor: pointer; }
+        .gpdf-color span { font-weight: 400; font-size: 11.5px; color: var(--ink-soft); }
         .gav-card { background: var(--surface); border-radius: 16px; width: 100%; max-width: 520px; padding: 18px 20px; box-shadow: var(--shadow-lg); }
         .gav-card h3 { margin: 0 0 4px; font-size: 17px; }
+        .gav-card label.gpdf-box, .gav-card label.gpdf-color { display: flex; text-transform: none; letter-spacing: 0; color: var(--ink); font-size: 13.5px; }
+        .gav-card label.gpdf-box { font-weight: 400; }
+        .gav-card .gpdf-box input, .gav-card .gpdf-color input { padding: 0; flex: none; }
         .gav-card label { display: grid; gap: 4px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
         .gav-card input, .gav-card select { padding: 9px 10px; border: 1px solid var(--border-strong); border-radius: 9px; font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink); background: var(--surface); }
         .gav-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
@@ -3283,7 +3294,7 @@
                     <button class="btn-mini" onclick="grillaVistaClasica()" style="border-color:rgba(100,180,140,0.22);color:rgba(22,61,50,0.55);">📅 Vista clásica</button>
                     <button class="btn-mini" id="btn-grilla-cristina" onclick="grillaToggleMenuCristina(event)">⋮ Cristina</button>
                     <button class="btn-mini" id="btn-grilla-avisos" onclick="grillaAvisosAbrir()" title="Aviso general para uno o varios días (no bloquea horarios)">📢 Avisos</button>
-                    <button class="btn-mini" id="btn-grilla-pdf" onclick="grillaCompartirPdf()" title="PDF de este día con los turnos y sus notas, para enviar">📤 Compartir PDF</button>
+                    <button class="btn-mini" id="btn-grilla-pdf" onclick="grillaCompartirPdf()" title="PDF de este día: elegís boxes y colores, para imprimir o enviar">📄 PDF / Compartir</button>
                     <span class="grilla-tools-sep" aria-hidden="true"></span>
                     <button class="btn-mini" id="btn-grilla-ahora" onclick="grillaIrHoraActual()" title="Ir al horario actual de hoy">🕒 Hora actual</button>
                 </div>
@@ -11693,6 +11704,27 @@ li.letra:first-child { padding-top: 0; }
                 // no los del día que esté mostrando la Grilla.
                 var _boxesF = boxesParaFecha(_boxesConfigGuardada, f);
                 var colBoxes = _boxesF.map(function(b){ return {id:b.id, label:b.title+(b.sub?' · '+b.sub:'')}; });
+                // Privacidad: si se eligieron boxes, en el PDF solo entran esos
+                // boxes y SUS turnos (nada de los otros pacientes del día). Los
+                // turnos sin box asignado solo entran si se eligieron todos.
+                var _selBoxes = Array.isArray(opts.boxes) ? opts.boxes : null;
+                if (_selBoxes) {
+                    var _todosBoxes = _boxesF.every(function(b){ return _selBoxes.indexOf(b.id) >= 0; });
+                    colBoxes = colBoxes.filter(function(b){ return _selBoxes.indexOf(b.id) >= 0; });
+                    if (!colBoxes.length) { mostrarAviso('Elegí al menos un box.'); return; }
+                    reservasDia = reservasDia.filter(function(r){ var bid = getBoxId(r); return bid ? _selBoxes.indexOf(bid) >= 0 : _todosBoxes; });
+                    if (!reservasDia.length) { mostrarAviso('No hay turnos en los boxes elegidos.'); return; }
+                }
+                // Colores (opcional): encabezado verde, tono suave por box, y los
+                // horarios marcados con 🎨 pintados con su color (letra con contraste).
+                var _colorOn = !!opts.color;
+                var _hexRgb = function(h){ h = String(h||'').replace('#',''); if (h.length === 3) h = h.split('').map(function(c){ return c+c; }).join(''); var n = parseInt(h, 16); return isNaN(n) ? [255,255,255] : [(n>>16)&255, (n>>8)&255, n&255]; };
+                var _PASTEL = ['#fdf1c7', '#dcefe5', '#f7e1ea', '#dde9f7', '#ece2f8', '#fde4d3', '#e4f2d6'];
+                var _pastelDe = function(id){ var i = _boxesF.findIndex(function(b){ return b.id === id; }); return _hexRgb(_PASTEL[(i < 0 ? 0 : i) % _PASTEL.length]); };
+                var _boxIds = colBoxes.map(function(b){ return b.id; });
+                var _marcasPdf = _colorOn ? (opts.marcas || []).filter(function(m){ return m && m.fecha === f && _boxIds.indexOf(m.box) >= 0; }).sort(function(a,b){ return (a.desde+a.box).localeCompare(b.desde+b.box); }) : [];
+                var _marcaEn = function(boxId, hora){ for (var i = 0; i < _marcasPdf.length; i++) { var m = _marcasPdf[i]; if (m.box === boxId && hora >= m.desde && hora < m.hasta) return m; } return null; };
+                var _tituloBox = function(id){ var b = _boxesF.find(function(x){ return x.id === id; }); return b ? b.title : id; };
 
                 var timesSet = new Set();
                 reservasDia.forEach(function(r){ if(_hn(r)) timesSet.add(_hn(r)); });
@@ -11802,6 +11834,7 @@ li.letra:first-child { padding-top: 0; }
                         noBoxH = 4 + noBoxLines * mmPerPt(Math.max(6.5, cellPt - 1.5)) + 3;
                     }
 
+                    if (incluirNoBox && _marcasPdf.length) noBoxH += 6 + _marcasPdf.length * 5;
                     var total = theadH + rowHeights.reduce(function(s,h){ return s+h; }, 0) + noBoxH;
                     return { cellPt: cellPt, servPt: servPt, theadH: theadH, rowHeights: rowHeights, noBoxH: noBoxH, total: total };
                 }
@@ -11836,14 +11869,17 @@ li.letra:first-child { padding-top: 0; }
                     var dibujarThead = function() {
                     doc.setDrawColor(17,17,17); doc.setLineWidth(0.6);
                     doc.setFillColor(255,255,255);
-                    doc.rect(MARGIN_L, y, HORA_W, layout.theadH);
-                    doc.rect(MARGIN_L + HORA_W, y, CONTENT_W - HORA_W, layout.theadH);
+                    var _thModo = _colorOn ? 'FD' : undefined;
+                    if (_colorOn) { doc.setFillColor(29,59,48); doc.setDrawColor(29,59,48); }
+                    doc.rect(MARGIN_L, y, HORA_W, layout.theadH, _thModo);
+                    doc.rect(MARGIN_L + HORA_W, y, CONTENT_W - HORA_W, layout.theadH, _thModo);
                     var xBox = MARGIN_L + HORA_W;
                     colBoxes.forEach(function(b) {
-                        doc.rect(xBox, y, BOX_W, layout.theadH);
+                        if (_colorOn) doc.setDrawColor(255,255,255);
+                        doc.rect(xBox, y, BOX_W, layout.theadH, _thModo);
                         xBox += BOX_W;
                     });
-                    doc.setFont('helvetica', 'bold'); doc.setFontSize(THEAD_PT); doc.setTextColor(17,17,17);
+                    doc.setFont('helvetica', 'bold'); doc.setFontSize(THEAD_PT); if (_colorOn) doc.setTextColor(255,255,255); else doc.setTextColor(17,17,17);
                     doc.text('HORA', MARGIN_L + HORA_W/2, y + layout.theadH/2 + 1.2, { align: 'center' });
                     xBox = MARGIN_L + HORA_W;
                     colBoxes.forEach(function(b) {
@@ -11865,15 +11901,21 @@ li.letra:first-child { padding-top: 0; }
                             dibujarThead();
                         }
                         doc.setDrawColor(17,17,17); doc.setLineWidth(0.6);
-                        doc.rect(MARGIN_L, y, HORA_W, rowH);
+                        if (_colorOn) { doc.setFillColor(243,246,244); doc.rect(MARGIN_L, y, HORA_W, rowH, 'FD'); } else doc.rect(MARGIN_L, y, HORA_W, rowH);
                         doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(17,17,17);
                         doc.text(hora, MARGIN_L + HORA_W/2, y + rowH/2 + 1.4, { align: 'center' });
 
                         var xC = MARGIN_L + HORA_W;
                         colBoxes.forEach(function(b) {
                             doc.setDrawColor(150,150,150); doc.setLineWidth(0.3);
-                            doc.rect(xC, y, BOX_W, rowH);
                             var lista = cellMap.get(hora + '|' + b.id);
+                            var _mk = _colorOn ? _marcaEn(b.id, hora) : null;
+                            var _mkCol = _mk ? (colorBoxValido(_mk.color) || '#d9342b') : null;
+                            var _fgClaro = _mkCol ? textoSobreBox(_mkCol) !== '#111111' : false;
+                            if (_mkCol) { doc.setFillColor.apply(doc, _hexRgb(_mkCol)); doc.rect(xC, y, BOX_W, rowH, 'FD'); }
+                            else if (_colorOn && lista) { doc.setFillColor.apply(doc, _pastelDe(b.id)); doc.rect(xC, y, BOX_W, rowH, 'FD'); }
+                            else doc.rect(xC, y, BOX_W, rowH);
+                            var _tx = function(normal){ if (_fgClaro) doc.setTextColor(255,255,255); else if (_mkCol) doc.setTextColor(17,17,17); else doc.setTextColor.apply(doc, normal); };
                             if (lista) {
                                 var cy = y + CELL_PAD + mmPerPt(layout.cellPt) * 0.75;
                                 lista.forEach(function(r, j) {
@@ -11883,11 +11925,11 @@ li.letra:first-child { padding-top: 0; }
                                         doc.line(xC + CELL_PAD, cy - mmPerPt(layout.cellPt) * 0.75 + 0.2, xC + BOX_W - CELL_PAD, cy - mmPerPt(layout.cellPt) * 0.75 + 0.2);
                                         cy += 1.6;
                                     }
-                                    doc.setFont('helvetica', 'bold'); doc.setFontSize(layout.cellPt); doc.setTextColor(20,20,20);
+                                    doc.setFont('helvetica', 'bold'); doc.setFontSize(layout.cellPt); _tx([20,20,20]);
                                     var nomLines = doc.splitTextToSize(_nd(r), BOX_W - CELL_PAD*2);
                                     doc.text(nomLines, xC + CELL_PAD, cy);
                                     cy += nomLines.length * mmPerPt(layout.cellPt) + 0.8;
-                                    doc.setFont('helvetica', 'normal'); doc.setFontSize(layout.servPt); doc.setTextColor(85,85,85);
+                                    doc.setFont('helvetica', 'normal'); doc.setFontSize(layout.servPt); _tx(_colorOn ? [60,60,60] : [85,85,85]);
                                     var srvLines = doc.splitTextToSize(r.servicio || '—', BOX_W - CELL_PAD*2);
                                     doc.text(srvLines, xC + CELL_PAD, cy);
                                     cy += srvLines.length * mmPerPt(layout.servPt);
@@ -11895,7 +11937,7 @@ li.letra:first-child { padding-top: 0; }
                                     if (nota) {
                                         // Nota cargada en la Grilla (menú ⋮ → Agregar nota)
                                         cy += 0.6;
-                                        doc.setFont('helvetica', 'italic'); doc.setFontSize(layout.servPt); doc.setTextColor(40,40,40);
+                                        doc.setFont('helvetica', 'italic'); doc.setFontSize(layout.servPt); _tx(_colorOn ? [31,84,60] : [40,40,40]);
                                         var notaLines = doc.splitTextToSize('Nota: ' + nota, BOX_W - CELL_PAD*2);
                                         doc.text(notaLines, xC + CELL_PAD, cy);
                                         cy += notaLines.length * mmPerPt(layout.servPt);
@@ -11919,6 +11961,21 @@ li.letra:first-child { padding-top: 0; }
                         var noBoxTxt = noBoxRes.map(function(r){ return (_hn(r)||'—') + ' ' + _nd(r); }).join('     ·     ');
                         var noBoxLines = doc.splitTextToSize(noBoxTxt, CONTENT_W);
                         doc.text(noBoxLines, MARGIN_L, y + mmPerPt(noBoxPt)*0.75);
+                        y += noBoxLines.length * mmPerPt(noBoxPt);
+                    }
+                    if (incluirNoBox && _marcasPdf.length) {
+                        y += 4;
+                        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(17,17,17);
+                        doc.text('Horarios marcados', MARGIN_L, y + 1.5);
+                        y += 3;
+                        _marcasPdf.forEach(function(m){
+                            var c = colorBoxValido(m.color) || '#d9342b';
+                            doc.setFillColor.apply(doc, _hexRgb(c)); doc.setDrawColor(120,120,120); doc.setLineWidth(0.2);
+                            doc.rect(MARGIN_L, y + 0.6, 4, 3.4, 'FD');
+                            doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(30,30,30);
+                            doc.text(_pdfTxt(_tituloBox(m.box) + ' · ' + m.desde + ' - ' + m.hasta + (m.texto ? ' · ' + m.texto : '')), MARGIN_L + 6, y + 3.4);
+                            y += 5;
+                        });
                     }
                 }
 
@@ -18044,7 +18101,36 @@ li.letra:first-child { padding-top: 0; }
             cargarAdminBlocks(_grilla_fecha);
         };
         // PDF de la grilla del día que se está viendo (turnos + sus notas), para compartir.
-        window.grillaCompartirPdf = () => window.imprimirGrillaJornada({ fecha: _grilla_fecha, compartir: true });
+        // Antes de armarlo se eligen los boxes (privacidad: solo esos turnos) y si va con colores.
+        window.grillaCompartirPdf = async () => {
+            document.getElementById('gpdf-bg')?.remove();
+            await _cargarMarcasGrilla(true);
+            const boxesF = boxesParaFecha(_boxesConfigGuardada, _grilla_fecha);
+            const delDia = todasLasReservas.filter(r => r.fecha === _grilla_fecha && esReservaActiva(r) && !esReservaBloqueoAdmin(r));
+            const cuenta = (id) => delDia.filter(r => _grilla_boxDeReserva(r) === id).length;
+            const sinBox = delDia.filter(r => !_grilla_boxDeReserva(r)).length;
+            const [y, mm, d] = _grilla_fecha.split('-');
+            document.body.insertAdjacentHTML('beforeend', `<div class="gav-bg" id="gpdf-bg" onclick="if(event.target===this)this.remove()"><div class="gav-card" role="dialog" aria-modal="true" aria-label="PDF de la grilla">
+                <h3>📄 PDF de la grilla · ${d}/${mm}/${y}</h3>
+                <div style="font-size:12.5px;color:var(--ink-soft)">Elegí qué boxes aparecen. Solo se incluyen los turnos de esos boxes, con sus notas: los demás pacientes del día no figuran en el PDF.</div>
+                <div class="gpdf-boxes">${boxesF.map(b => `<label class="gpdf-box"><input type="checkbox" class="gpdf-chk" value="${b.id}" checked> <b>${escapeHtml(b.title)}</b><span>${escapeHtml(b.sub || '')}</span><em>${cuenta(b.id)} turno${cuenta(b.id) === 1 ? '' : 's'}</em></label>`).join('')}</div>
+                <div style="display:flex;gap:8px;margin:6px 0 4px"><button type="button" class="btn-mini" onclick="document.querySelectorAll('.gpdf-chk').forEach(c=>c.checked=true)">Todos</button><button type="button" class="btn-mini" onclick="document.querySelectorAll('.gpdf-chk').forEach(c=>c.checked=false)">Ninguno</button></div>
+                ${sinBox ? `<div style="font-size:12px;color:var(--ink-soft)">Hay ${sinBox} turno${sinBox === 1 ? '' : 's'} sin box: solo entra${sinBox === 1 ? '' : 'n'} si elegís todos los boxes.</div>` : ''}
+                <label class="gpdf-color"><input type="checkbox" id="gpdf-color"> 🎨 Con colores <span>(encabezado verde, un tono por box y los horarios marcados con su color)</span></label>
+                <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
+                    <button type="button" class="btn-mini" onclick="document.getElementById('gpdf-bg').remove()">Cancelar</button>
+                    <button type="button" class="btn-mini" id="gpdf-imprimir" onclick="grillaPdfGenerar(false)">🖨️ Imprimir</button>
+                    <button type="button" class="btn-mini" id="gpdf-compartir" onclick="grillaPdfGenerar(true)" style="background:var(--forest);border-color:var(--forest);color:#fff;font-weight:700">📤 Compartir</button>
+                </div>
+            </div></div>`);
+        };
+        window.grillaPdfGenerar = (compartir) => {
+            const boxes = [...document.querySelectorAll('#gpdf-bg .gpdf-chk:checked')].map(c => c.value);
+            if (!boxes.length) { mostrarAviso('Elegí al menos un box.'); return; }
+            const color = !!document.getElementById('gpdf-color')?.checked;
+            document.getElementById('gpdf-bg')?.remove();
+            return window.imprimirGrillaJornada({ fecha: _grilla_fecha, compartir, boxes, color, marcas: _grillaMarcas.slice() });
+        };
         window.grillaIrHoy = () => { _grilla_fecha = fechaHoyISO(); cargarAdminBlocks(_grilla_fecha); };
 
         window.grillaToggleExtra = () => {
