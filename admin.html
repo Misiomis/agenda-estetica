@@ -3283,6 +3283,7 @@
                     <button class="btn-mini" onclick="grillaVistaClasica()" style="border-color:rgba(100,180,140,0.22);color:rgba(22,61,50,0.55);">📅 Vista clásica</button>
                     <button class="btn-mini" id="btn-grilla-cristina" onclick="grillaToggleMenuCristina(event)">⋮ Cristina</button>
                     <button class="btn-mini" id="btn-grilla-avisos" onclick="grillaAvisosAbrir()" title="Aviso general para uno o varios días (no bloquea horarios)">📢 Avisos</button>
+                    <button class="btn-mini" id="btn-grilla-pdf" onclick="grillaCompartirPdf()" title="PDF de este día con los turnos y sus notas, para enviar">📤 Compartir PDF</button>
                     <span class="grilla-tools-sep" aria-hidden="true"></span>
                     <button class="btn-mini" id="btn-grilla-ahora" onclick="grillaIrHoraActual()" title="Ir al horario actual de hoy">🕒 Hora actual</button>
                 </div>
@@ -11658,16 +11659,18 @@ li.letra:first-child { padding-top: 0; }
              * tabla entre hojas. El único salto de página permitido es el que
              * separa mañana de tarde, y solo si ambas tienen turnos.
              */
-            window.imprimirGrillaJornada = async function() {
-                var f = _pjFecha;
+            window.imprimirGrillaJornada = async function(opts) {
+                opts = opts || {};
+                var f = opts.fecha || _pjFecha;
                 if (!f) return;
                 var tools = getPdfTools();
                 if (!tools) return;
                 var jsPDF = tools.jsPDF;
-                // Se leen las reservas recién guardadas (últimas ediciones de notas)
-                // y de todos los meses (para las guías). Sin conexión: lo que hay en memoria.
+                // Se leen las reservas recién guardadas (últimas ediciones de notas).
+                // Al compartir desde la Grilla se usa lo que ya muestra la pantalla
+                // (el celular solo deja compartir si no pasa mucho tiempo desde el toque).
                 var _fuente = todasLasReservas;
-                try { _fuente = await _fetchReservasCompletasParaExport(); } catch (eF) { console.warn('Grilla del día: sin datos frescos', eF); }
+                if (!opts.compartir) { try { _fuente = await _fetchReservasCompletasParaExport(); } catch (eF) { console.warn('Grilla del día: sin datos frescos', eF); } }
 
                 var MESES_PDF = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
                 var DIAS_PDF  = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
@@ -11994,6 +11997,19 @@ li.letra:first-child { padding-top: 0; }
                     });
                 }
 
+                if (opts.compartir) {
+                    var nombreArch = 'Grilla ' + f.split('-').reverse().join('-') + '.pdf';
+                    var archivo = null;
+                    try { archivo = new File([doc.output('blob')], nombreArch, { type: 'application/pdf' }); } catch (eFi) {}
+                    if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+                        try { await navigator.share({ files: [archivo], title: 'Grilla ' + fechaFull, text: 'Grilla del ' + fechaFull + ' - Espacio Mimar T' }); return; }
+                        catch (eSh) { if (eSh && eSh.name === 'AbortError') return; }
+                    }
+                    // Compu (o sin permiso para compartir): se descarga para enviarlo.
+                    doc.save(nombreArch);
+                    mostrarAviso('PDF descargado: ' + nombreArch + '. Ya lo podés enviar por WhatsApp.');
+                    return;
+                }
                 doc.autoPrint();
                 var blobUrl = doc.output('bloburl');
                 var w = window.open(blobUrl, '_blank');
@@ -18027,6 +18043,8 @@ li.letra:first-child { padding-top: 0; }
             _grilla_fecha = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
             cargarAdminBlocks(_grilla_fecha);
         };
+        // PDF de la grilla del día que se está viendo (turnos + sus notas), para compartir.
+        window.grillaCompartirPdf = () => window.imprimirGrillaJornada({ fecha: _grilla_fecha, compartir: true });
         window.grillaIrHoy = () => { _grilla_fecha = fechaHoyISO(); cargarAdminBlocks(_grilla_fecha); };
 
         window.grillaToggleExtra = () => {
