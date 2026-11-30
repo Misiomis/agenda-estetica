@@ -1591,6 +1591,11 @@
         .ses-aparte-item:has(input:checked) { background: rgba(201,161,74,.16); }
         .ses-aparte-item input { width: 17px; height: 17px; accent-color: #2f6b4f; flex: none; }
         .ses-ap-btn { margin-top: 6px; width: 100%; }
+        .ses-doc-fila { align-items: stretch; }
+        .ses-doc-incl { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px dashed rgba(201,161,74,.55); background: rgba(201,161,74,.08); font-size: 12.5px; font-weight: 700; color: #7a5a17; cursor: pointer; }
+        .ses-doc-incl input { width: 17px; height: 17px; accent-color: #2f6b4f; flex: none; }
+        .ses-doc-incl:has(input:checked) { background: rgba(201,161,74,.2); border-style: solid; }
+        .ses-envio-btn.ses-doc-btn { background: rgba(201,161,74,.14) !important; border: 1px solid rgba(201,161,74,.5) !important; color: #6b4e12 !important; }
         .ses-ap-btn:disabled { opacity: .55; cursor: default; }
         .ses-envio-vacio { min-height: 40px; display: flex; align-items: center; justify-content: center; padding: 10px 14px; border: 1px dashed var(--border); border-radius: 10px; font-size: 12px; color: rgba(22,61,50,0.45); text-align: center; }
         .ses-envio-fila > .ses-envio-vacio:only-child { grid-column: 1 / -1; }
@@ -10695,10 +10700,22 @@ li.letra:first-child { padding-top: 0; }
             var d = (window._sesAparteDB || [])[idx]; if (!d) return;
             var sel = Array.from(document.querySelectorAll(".ses-ap-chk[data-ap='" + idx + "']:checked")).map(function(c){ return d.lista[+c.value]; }).filter(Boolean);
             if (!sel.length) { mostrarAviso('Tildá al menos un horario.'); return; }
-            var texto = _sesListaTexto(sel, d.nombre + '\n\nTe recuerdo tus horarios de Jornada Doc en Espacio Mimar T:\n', true)
-                .replace(/\*Total: (\d+) sesion(es)?\*/, function(m, n){ return '*Total: ' + n + ' horario' + (n === '1' ? '' : 's') + '*'; });
+            var texto = _sesTextoDoc(sel, d.nombre + '\n\nTe recuerdo tus horarios de Jornada Doc en Espacio Mimar T:\n');
             var i = window._sesMsgDB.length;
             window._sesMsgDB.push({ texto: texto, phone: d.phone, titulo: 'Horarios de Jornada Doc' });
+            window._sesMsgShow(i);
+        };
+        function _sesTextoDoc(lista, encabezado) {
+            return _sesListaTexto(lista, encabezado, false)
+                .replace(/\*Total: (\d+) sesion(es)?\*/, function(m, n){ return '*Total: ' + n + ' horario' + (n === '1' ? '' : 's') + ' de Jornada Doc*'; });
+        }
+        // Botón directo: todas las próximas de Jornada Doc de la persona.
+        window._sesDocProximasEnviar = function(exportIdx) {
+            var g = (window._sesExportDB || [])[exportIdx]; if (!g) return;
+            var docs = (g.proxDoc || []).filter(function(r) { return !esEstadoCancelado(r.estado || r.status); });
+            if (!docs.length) { mostrarAviso('No hay próximas de Jornada Doc.'); return; }
+            var i = window._sesMsgDB.length;
+            window._sesMsgDB.push({ texto: _sesTextoDoc(docs, g.nombre + '\n\nTe recuerdo tus pr\u00f3ximos horarios de Jornada Doc en Espacio Mimar T:\n'), phone: g.phone, titulo: 'Próximas de Jornada Doc' });
             window._sesMsgShow(i);
         };
         function _sesListaTexto(lista, encabezado, conTratamiento) {
@@ -10795,9 +10812,16 @@ li.letra:first-child { padding-top: 0; }
             var lista = todas ? g.pendientes : g.pendientes.filter(function(r) { return yms.indexOf((r.fecha||'').slice(0,7)) >= 0; });
             lista = lista.filter(function(r) { return !esEstadoCancelado(r.estado || r.status); });
             if (!lista.length) { mostrarAviso('No hay sesiones pendientes en ese período'); return; }
+            var texto = _sesListaTexto(lista, g.nombre + '\n\nTe recuerdo tus pr\u00f3ximas sesiones' + (todas ? '' : ' de ' + _sesListaMeses(yms)) + ' en Espacio Mimar T:\n', false);
+            // "Incluir próximas de Jornada Doc" tildado: van en un bloque aparte, mismo mensaje.
+            var chkDoc = document.getElementById('ses-incl-doc-' + exportIdx);
+            if (chkDoc && chkDoc.checked && (g.proxDoc || []).length) {
+                var docs = todas ? g.proxDoc : g.proxDoc.filter(function(r) { return yms.indexOf((r.fecha||'').slice(0,7)) >= 0; });
+                if (docs.length) texto = texto.replace(/\n\nEspacio Mimar T$/, '') + '\n\n' + _sesTextoDoc(docs, 'Y tus horarios de Jornada Doc:\n');
+            }
             var idx = window._sesMsgDB.length;
             window._sesMsgDB.push({
-                texto: _sesListaTexto(lista, g.nombre + '\n\nTe recuerdo tus pr\u00f3ximas sesiones' + (todas ? '' : ' de ' + _sesListaMeses(yms)) + ' en Espacio Mimar T:\n', false),
+                texto: texto,
                 phone: g.phone,
                 titulo: 'Sesiones pendientes' + (todas ? ' — todas' : ' — ' + _sesListaMeses(yms)),
             });
@@ -14426,7 +14450,8 @@ li.letra:first-child { padding-top: 0; }
                 // Guardar datos para exportación PDF
                 if (!window._sesExportDB) window._sesExportDB = [];
                 var _exportIdx = window._sesExportDB.length;
-                window._sesExportDB.push({ nombre: grupo.nombre, phone: phoneWA, matchKey: gKey, sesiones: sesiones, pendientes: pendientes, completadas: completadas, canceladas: canceladas });
+                var proxDoc = aparteDoc.filter(function(r) { return _esSesionPendiente(r); });
+                window._sesExportDB.push({ nombre: grupo.nombre, phone: phoneWA, matchKey: gKey, sesiones: sesiones, pendientes: pendientes, completadas: completadas, canceladas: canceladas, proxDoc: proxDoc });
                 // ── Helpers compartidos de mensajes ──
                 var _mesFull = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
                 var _diasFull = ['Domingo','Lunes','Martes','Mi\u00e9rcoles','Jueves','Viernes','S\u00e1bado'];
@@ -14475,6 +14500,11 @@ li.letra:first-child { padding-top: 0; }
                             : "<div class='ses-envio-vacio'>Sin pendientes en " + _sesNombreMes(_ymHoySes) + "</div>")
                           + "<button type='button' class='ses-envio-btn elegir pend' onclick='window._sesElegirMeses("+_exportIdx+",\"pendientes\")'>📅 Elegir meses… (" + pendientes.length + " pendiente" + (pendientes.length !== 1 ? 's' : '') + ")</button>"
                         : "<div class='ses-envio-vacio'>Sin sesiones pendientes</div>") + "</div>" +
+                    // Jornada Doc (no cuenta como sesión): sumarla al mensaje o mandarla sola
+                    (proxDoc.length ? "<div class='ses-envio-fila ses-doc-fila'>" +
+                        (pendientes.length ? "<label class='ses-doc-incl'><input type='checkbox' id='ses-incl-doc-" + _exportIdx + "'> Incluir próximas de Jornada Doc (" + proxDoc.length + ") al enviar pendientes</label>" : '') +
+                        "<button type='button' class='ses-envio-btn ses-doc-btn' onclick='window._sesDocProximasEnviar(" + _exportIdx + ")'>Enviar solo próximas de Jornada Doc (" + proxDoc.length + ")</button>" +
+                    "</div>" : '') +
                     // Realizadas: las del mes actual directo, o elegir meses
                     "<div class='ses-envio-fila'>" + (completadas.length
                         ? (_realMesActual
@@ -14559,7 +14589,7 @@ li.letra:first-child { padding-top: 0; }
                         "</div></details>"
                     : '';
                 htmlTotal += "<div style='background:var(--surface);border:1px solid rgba(114,189,153,0.15);border-radius:16px;padding:18px 16px;margin-bottom:18px;'>" +
-                    pacHeader + (sesiones.length ? botonesWA + secPendientes + secRealizadas : "<div class='ses-envio-vacio'>Sin sesiones de tratamiento.</div>") + secAparte + "</div>";
+                    pacHeader + (sesiones.length || proxDoc.length ? botonesWA + secPendientes + secRealizadas : "<div class='ses-envio-vacio'>Sin sesiones de tratamiento.</div>") + secAparte + "</div>";
             });
 
             contenedor.innerHTML = htmlTotal;
