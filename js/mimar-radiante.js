@@ -4,7 +4,8 @@
 // firestore.rules), así que no aparece en la Grilla central, la Agenda, la
 // Ficha 360, los recordatorios ni en "pacientes activos".
 
-import { db, collection, getDocs, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from '/js/firebase-web.js';
+// Las funciones de Firestore las pasa el panel (fb) — así el módulo no
+// carga Firebase por su cuenta.
 
 const COLECCION = 'turnosMimarRadiante';
 export const INICIO_MIN = 8 * 60;
@@ -90,7 +91,8 @@ const CSS = `
 @media (max-width:560px){.mr-nav{margin-left:0;width:100%}.mr-nav .mr-fecha{flex:1;min-width:0}.mr-tabla .mr-h{width:56px}}
 `;
 
-export function iniciarMimarRadiante({ contenedor, aviso = (m) => alert(m), pacientes = () => [], numeroWhatsApp = (t) => String(t || '').replace(/\D/g, '') }) {
+export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), pacientes = () => [], numeroWhatsApp = (t) => String(t || '').replace(/\D/g, '') }) {
+  const { db, collection, getDocs, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } = fb;
   if (!document.getElementById('mrCss')) { const st = document.createElement('style'); st.id = 'mrCss'; st.textContent = CSS; document.head.appendChild(st); }
   let fecha = hoyAR();
   let turnos = [];
