@@ -2923,6 +2923,34 @@
         table#grilla-table td.gr-marca-ini::after { content: "⚑ " attr(data-marca); position: absolute; top: -8px; right: 28px; z-index: 8; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 800; letter-spacing: .02em; line-height: 1.2; padding: 3px 9px; border-radius: 999px; background: var(--bx-bg); color: var(--bx-fg); box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.18); pointer-events: none; }
         .gmk-editando { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(201,161,74,.14); font-size: 12.5px; line-height: 1.45; }
         .gmk-editando .btn-mini { margin-top: 6px; display: inline-block; }
+        /* Buscador de servicios */
+        .bsv-canc { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #2f4a3e; margin-bottom: 10px; cursor: pointer; }
+        .bsv-meses-head { display: flex; align-items: center; gap: 8px; margin: 6px 0 8px; font-size: 13px; color: #1d3b30; }
+        .bsv-meses-head button { border: 1px solid #9cc4ad; background: #eef5f1; color: #1d3b30; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .bsv-meses-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .bsv-mes { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #c8ddd2; background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13px; color: #1d3b30; cursor: pointer; }
+        .bsv-mes:has(input:checked) { background: #e3f1e9; border-color: #3f8f6f; font-weight: 600; }
+        .bsv-mes small { color: #4a5f55; }
+        .bsv-vacio { color: #4a5f55; font-size: 13px; padding: 10px 2px; }
+        .bsv-resumen { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+        .bsv-resumen span { background: #eef5f1; border: 1px solid #c8ddd2; border-radius: 10px; padding: 6px 12px; font-size: 13px; color: #1d3b30; }
+        .bsv-mes-bloque { margin-bottom: 14px; }
+        .bsv-mes-bloque h4 { margin: 0 0 6px; font-size: 14px; color: #1d3b30; }
+        .bsv-mes-bloque h4 small { font-weight: 500; color: #4a5f55; margin-left: 6px; }
+        .bsv-fila { display: grid; grid-template-columns: 78px 62px minmax(120px, 1.4fr) minmax(100px, 1.2fr) 100px 86px; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid #e1ece6; border-radius: 10px; margin-bottom: 5px; background: #fff; font-size: 13px; color: #1d3b30; }
+        .bsv-fila.canc { opacity: .7; text-decoration: line-through; }
+        .bsv-fecha, .bsv-hora { font-weight: 700; }
+        .bsv-pac { font-weight: 600; }
+        .bsv-serv, .bsv-box { color: #4a5f55; }
+        .bsv-est { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 3px 8px; text-align: center; text-decoration: none; }
+        .bsv-est.p { background: #e3f1e9; color: #1f6b47; }
+        .bsv-est.r { background: #eef0f2; color: #3d4a52; }
+        .bsv-est.c { background: #fbe9e7; color: #a3261b; }
+        @media (max-width: 700px) {
+            .bsv-fila { grid-template-columns: auto auto 1fr auto; }
+            .bsv-serv, .bsv-box { grid-column: 1 / -1; font-size: 12px; }
+            .bsv-pac { grid-column: 3; }
+        }
         .gmk-item-ed { outline: 2px solid var(--forest); outline-offset: 2px; border-radius: 10px; }
         .gmk-quitar { color: #a3291c !important; border-color: rgba(163,41,28,.35) !important; }
         .gth-marca { float: right; margin: -2px -4px 0 4px; width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.10); cursor: pointer; font-size: 14px; line-height: 1; }
@@ -3146,6 +3174,10 @@
                     <button class="btn-nav nav-sub" id="btn-buscador-sesiones" onclick="navegar('buscador-sesiones')">
                         <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7.8" cy="7.8" r="5"/><path d="M15.3 15.3 11.5 11.5" stroke-linecap="round"/></svg>
                         Sesiones
+                    </button>
+                    <button class="btn-nav nav-sub" id="btn-buscador-servicios" onclick="navegar('buscador-servicios')">
+                        <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2.2l1.6 3.6 3.9.4-2.9 2.6.8 3.9L9 10.8l-3.4 1.9.8-3.9L3.5 6.2l3.9-.4Z" stroke-linejoin="round"/></svg>
+                        Buscador de servicios
                     </button>
                 </div>
             </div>
@@ -3411,6 +3443,16 @@
                     <input type="text" class="busc-input buscador-sesiones-input" id="inpBuscadorSesiones" placeholder="Escribí nombre o apellido (ej: Miriam, Sedof, Adriana Cerri...)" oninput="buscarSesionesPorNombreInput()" style="font-size:1.1em; border:2px solid #b2ddc8; margin-bottom:14px; border-radius:14px;">
                     <div id="contenedorSesionesBuscadas" style="margin-top:10px;"></div>
                     <div class="cliente-help" style="margin-top:14px; font-size:13px; background:rgba(53,122,92,0.10); border-radius:10px; padding:8px 12px;">Buscá por cualquier parte del nombre: "miriam", "sedof", "adriana c". Muestra todos sus turnos con box, servicio y resumen mensual.</div>
+                </div>
+            </div>
+            <div id="sec-buscador-servicios" class="section">
+                <div class="detalle-dia-card" style="margin-bottom:18px; box-shadow:0 6px 24px rgba(63,143,111,0.13); border-radius:22px; border-top:6px solid var(--accento);">
+                    <h3 style="margin-top:0; color:var(--accento-oscuro); font-family:'Playfair Display',serif; font-size:1.35em;">Buscador de servicios</h3>
+                    <input type="text" class="busc-input" id="bsv-input" list="bsv-lista-servicios" placeholder="Escribí un servicio (ej: Facial, Drenaje, Depilación...)" oninput="bsvBuscar()" autocomplete="off" style="font-size:1.1em; border:2px solid #b2ddc8; margin-bottom:10px; border-radius:14px;">
+                    <datalist id="bsv-lista-servicios"></datalist>
+                    <label class="bsv-canc"><input type="checkbox" id="bsv-canceladas" onchange="bsvBuscar(true)"> Incluir cancelados</label>
+                    <div id="bsv-meses"></div>
+                    <div id="bsv-resultados"></div>
                 </div>
             </div>
             <!-- ════════════ LISTA DE SUSPENSIÓN ════════════ -->
@@ -14369,6 +14411,80 @@ li.letra:first-child { padding-top: 0; }
         })();
         /* ══ FIN RESUMEN MENSUAL + GASTOS ═══════════════════════════════════════ */
 
+        // ═══ Buscador de servicios: todos los turnos de un servicio (ej: Facial)
+        // en los meses elegidos, de todas las pacientes. ═══
+        const _bsvNorm = (s) => (s || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+        const _bsvMesesSel = new Set();
+        let _bsvUltQuery = null;
+        const _BSV_MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        const _bsvMesTxt = (ym) => { const [y, m] = ym.split('-'); return `${_BSV_MESES[+m - 1] || ym} ${y}`; };
+        const _bsvBox = (r) => {
+            try { const id = _grilla_boxDeReserva(r); const b = GRILLA_BOXES.find(x => x.id === id); return b ? `${b.icon} ${b.title}` : 'Sin box'; } catch (e) { return ''; }
+        };
+        window.bsvAbrir = () => {
+            const dl = document.getElementById('bsv-lista-servicios');
+            if (dl) {
+                const cuenta = new Map();
+                (todasLasReservas || []).forEach(r => { const s = (r.servicio || '').trim(); if (s) cuenta.set(s, (cuenta.get(s) || 0) + 1); });
+                dl.innerHTML = [...cuenta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 80)
+                    .map(([s]) => `<option value="${escapeHtml(s)}"></option>`).join('');
+            }
+            window.bsvBuscar();
+        };
+        window.bsvMes = (ym, on) => { if (on) _bsvMesesSel.add(ym); else _bsvMesesSel.delete(ym); window.bsvBuscar(true); };
+        window.bsvMesesTodos = (on) => { document.querySelectorAll('.bsv-mes-chk').forEach(c => { c.checked = on; if (on) _bsvMesesSel.add(c.value); else _bsvMesesSel.delete(c.value); }); window.bsvBuscar(true); };
+        window.bsvBuscar = (soloResultados) => {
+            const inp = document.getElementById('bsv-input');
+            const mesesBox = document.getElementById('bsv-meses');
+            const out = document.getElementById('bsv-resultados');
+            if (!inp || !mesesBox || !out) return;
+            const q = _bsvNorm(inp.value);
+            const conCanc = !!document.getElementById('bsv-canceladas')?.checked;
+            if (q.length < 2) { mesesBox.innerHTML = ''; out.innerHTML = '<p class="bsv-vacio">Escribí un servicio (ej: facial, drenaje, depilación) para ver todos sus turnos.</p>'; _bsvUltQuery = null; return; }
+            const palabras = q.split(/\s+/);
+            const coinciden = (todasLasReservas || []).filter(r => {
+                if (!r.fecha) return false;
+                const canc = esEstadoCancelado(r.estado || r.status);
+                if (canc ? !conCanc : !esReservaActiva(r)) return false;
+                const s = _bsvNorm(r.servicio);
+                return palabras.every(p => s.includes(p));
+            });
+            // Meses disponibles (los que tienen turnos de ese servicio)
+            const porMes = new Map();
+            coinciden.forEach(r => { const ym = r.fecha.slice(0, 7); porMes.set(ym, (porMes.get(ym) || 0) + 1); });
+            const meses = [...porMes.keys()].sort().reverse();
+            if (_bsvUltQuery !== q) {
+                // Servicio nuevo: por defecto queda elegido el mes actual (o el más reciente con turnos)
+                _bsvMesesSel.clear();
+                const actual = fechaHoyISO().slice(0, 7);
+                if (porMes.has(actual)) _bsvMesesSel.add(actual); else if (meses[0]) _bsvMesesSel.add(meses[0]);
+                _bsvUltQuery = q;
+                soloResultados = false;
+            }
+            if (!soloResultados) {
+                mesesBox.innerHTML = meses.length ? `<div class="bsv-meses-head"><b>Meses</b><button type="button" onclick="bsvMesesTodos(true)">Todos</button><button type="button" onclick="bsvMesesTodos(false)">Ninguno</button></div>
+                    <div class="bsv-meses-lista">${meses.map(ym => `<label class="bsv-mes"><input type="checkbox" class="bsv-mes-chk" value="${ym}" ${_bsvMesesSel.has(ym) ? 'checked' : ''} onchange="bsvMes('${ym}', this.checked)"> ${_bsvMesTxt(ym)} <small>(${porMes.get(ym)})</small></label>`).join('')}</div>` : '';
+            }
+            if (!coinciden.length) { out.innerHTML = `<p class="bsv-vacio">No hay turnos de <b>${escapeHtml(inp.value.trim())}</b>.</p>`; return; }
+            const lista = coinciden.filter(r => _bsvMesesSel.has(r.fecha.slice(0, 7)))
+                .sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
+            if (!lista.length) { out.innerHTML = '<p class="bsv-vacio">Elegí al menos un mes.</p>'; return; }
+            const pacientes = new Set(lista.map(r => _pacienteMatchKey(r)));
+            const hoy = fechaHoyISO();
+            const proximos = lista.filter(r => r.fecha >= hoy && !esEstadoCancelado(r.estado || r.status)).length;
+            const grupos = new Map();
+            lista.forEach(r => { const ym = r.fecha.slice(0, 7); if (!grupos.has(ym)) grupos.set(ym, []); grupos.get(ym).push(r); });
+            const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+            out.innerHTML = `<div class="bsv-resumen"><span><b>${lista.length}</b> turno${lista.length === 1 ? '' : 's'}</span><span><b>${pacientes.size}</b> paciente${pacientes.size === 1 ? '' : 's'}</span><span><b>${proximos}</b> próximo${proximos === 1 ? '' : 's'}</span></div>` +
+                [...grupos.entries()].map(([ym, rs]) => `<div class="bsv-mes-bloque"><h4>${_bsvMesTxt(ym)} <small>${rs.length} turno${rs.length === 1 ? '' : 's'}</small></h4>
+                    ${rs.map(r => {
+                        const d = new Date(r.fecha + 'T12:00:00');
+                        const canc = esEstadoCancelado(r.estado || r.status);
+                        const fut = r.fecha >= hoy && !canc;
+                        return `<div class="bsv-fila${canc ? ' canc' : ''}"><span class="bsv-fecha">${DIAS[d.getDay()]} ${r.fecha.slice(8, 10)}/${r.fecha.slice(5, 7)}</span><span class="bsv-hora">${escapeHtml(r.hora || '')} hs</span><span class="bsv-pac">${escapeHtml(_pacienteNombreDisplay(r) || 'Paciente')}</span><span class="bsv-serv">${escapeHtml(r.servicio || '')}</span><span class="bsv-box">${escapeHtml(_bsvBox(r))}</span><span class="bsv-est ${canc ? 'c' : fut ? 'p' : 'r'}">${canc ? 'Cancelado' : fut ? 'Próximo' : 'Realizado'}</span></div>`;
+                    }).join('')}</div>`).join('');
+        };
+
         window.buscarSesionesPorNombreInput = debounce(function() {
             var raw = ((document.getElementById("inpBuscadorSesiones") || {}).value || "").trim();
             var contenedor = document.getElementById("contenedorSesionesBuscadas");
@@ -15724,7 +15840,7 @@ li.letra:first-child { padding-top: 0; }
         // sus pantallas como pestañas. Cada bloque recuerda la última abierta.
         const NAV_GRUPOS = [
             { id: 'jornada', label: 'Grilla y Jornada', items: [['grilla', '📅 Grilla de boxes'], ['agenda', '🗓 Agenda mensual'], ['preparar-jornada', '📋 Preparar jornada'], ['radiante', '☀️ Mimar Radiante']] },
-            { id: 'pacientes', label: 'Pacientes y Fichas', items: [['centro-gestion', '🧭 Centro de gestión'], ['clientes', '👥 Directorio'], ['control-sesiones', '⏱️ Control de sesiones'], ['buscador-sesiones', '🔎 Sesiones'], ['buscar', '🔍 Buscar turnos']] },
+            { id: 'pacientes', label: 'Pacientes y Fichas', items: [['centro-gestion', '🧭 Centro de gestión'], ['clientes', '👥 Directorio'], ['control-sesiones', '⏱️ Control de sesiones'], ['buscador-sesiones', '🔎 Sesiones'], ['buscador-servicios', '✨ Buscador de servicios'], ['buscar', '🔍 Buscar turnos']] },
             { id: 'seguimiento', label: 'Seguimiento y Consultas', items: [['recordatorios', '🔔 Recordatorios y retorno'], ['recomendaciones', '✨ Recomendaciones'], ['consultas', '💬 Consultas web'], ['control-consultas', '✅ Control de consultas']] },
             { id: 'recursos', label: 'Recursos del Espacio', items: [['servicios', '🧩 Servicios y boxes'], ['pedidos-kit', '🧴 Pedidos de kit'], ['cursos', '🎓 Mis cursos']] },
             { id: 'gestion', label: 'Gestión y Cierre', items: [['export', '⬇ Exportar / Jornadas'], ['@movimientos', '🕘 Movimientos']] },
@@ -15791,6 +15907,7 @@ li.letra:first-child { padding-top: 0; }
             if (s === 'comparar-sesiones') window.cs2Abrir?.();
             if (s === 'suspension') window.suspAbrir?.();
             if (s === 'control-sesiones') window.csAbrir?.();
+            if (s === 'buscador-servicios') window.bsvAbrir?.();
             _navRenderGrupo(s);
         };
         // Estado inicial: la Grilla es la vista activa al cargar.
