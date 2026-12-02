@@ -5544,10 +5544,17 @@
             // documentos que el caché mensual/parcial que ya está en memoria — si
             // eso pasa, la consulta se cortó a mitad (red, cuota, etc.) y no hay
             // que dejar que un exportador siga adelante creyendo que tiene "todo".
+            // Antes se comparaba contra la cantidad en memoria, pero la memoria
+            // puede tener de más turnos que ya se borraron (en otro dispositivo,
+            // o duplicados limpiados): eso frenaba todo sin motivo. Ahora solo se
+            // frena si la respuesta vino del caché (sin conexión) o vacía.
+            if (snap.metadata?.fromCache || (!completas.length && Array.isArray(todasLasReservas) && todasLasReservas.length)) {
+                throw new Error('No hay conexión con la base de datos (la lectura de reservas puede estar incompleta). Revisá internet y tocá Reintentar.');
+            }
+            // Los que ya no existen en la base se quitan también de la memoria.
             if (Array.isArray(todasLasReservas) && completas.length < todasLasReservas.length) {
-                throw new Error('La consulta a la colección de reservas trajo ' + completas.length +
-                    ' documento(s), menos que los ' + todasLasReservas.length + ' ya cargados en memoria. ' +
-                    'Puede estar incompleta — no se generó el documento.');
+                const vivos = new Set(completas.map(r => r.id));
+                todasLasReservas = todasLasReservas.filter(r => !r.id || vivos.has(r.id));
             }
             return completas;
         }
