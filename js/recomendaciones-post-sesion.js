@@ -104,6 +104,42 @@ Los mejores resultados llegan con constancia y respetando la frecuencia de sesio
 
 Espacio MimarT 🤍
 Un lugar pensado para vos.`,
+  estrias_pechos: `🌸 Cuidados después de tu sesión de tratamiento de estrías en pechos
+
+La piel de la zona tratada queda más receptiva y también más sensible. Lo que hagas en casa durante la semana es tan importante como la sesión: es lo que permite que la piel se regenere y que los resultados se vean y se sostengan.
+
+🧴 TU CREMA: MIDERMUS
+Con Vitamina A, Vitamina E, Alantoína y Aloe Vera.
+Es la misma crema para la mañana y para la noche: no necesitás otro producto.
+• Vitamina A: estimula la renovación de la piel.
+• Vitamina E: antioxidante, protege y nutre.
+• Alantoína: regenera y calma.
+• Aloe Vera: hidrata y alivia.
+
+🏠 RUTINA EN CASA (todos los días de la semana)
+
+☀️ MAÑANA
+1. Aplicá Midermus sobre la piel limpia y seca, con masajes suaves y circulares hasta su completa absorción.
+2. Si el escote va a quedar expuesto, terminá con protector solar FPS 50.
+
+🌙 NOCHE
+1. Volvé a aplicar Midermus.
+2. Masajeá suavemente, sin frotar fuerte, hasta que se absorba por completo. Es el momento en que la piel más se repara.
+
+💚 RECOMENDACIONES GENERALES
+✔️ Mantené la piel bien hidratada y tomá abundante agua.
+✔️ Evitá exfoliaciones agresivas, ácidos o productos irritantes en la zona.
+✔️ Usá ropa cómoda y corpiños sin aros ni costuras que rocen; evitá la fricción intensa.
+✔️ No expongas la zona al sol sin protección.
+✔️ Cumplí con la frecuencia de las sesiones: la constancia es la clave del resultado.
+
+⚠️ TENÉ EN CUENTA
+Es normal un leve enrojecimiento o sensibilidad las primeras horas. Si notás ardor intenso, inflamación o algo que te preocupe, escribinos antes de aplicar otro producto.
+
+Las estrías mejoran de forma progresiva: con cada sesión y con tu rutina en casa, la piel gana textura, elasticidad y uniformidad ✨
+
+Mimar T · de Gimena Knack
+Farmacéutica y Dermatocosmiatra`,
   ultracavitacion: `✨ Cuidados posteriores a tu sesión de Ultracavitación
 
 Hoy realizamos un tratamiento de ultracavitación con tecnología Sveltia, que utiliza ondas de ultrasonido para trabajar sobre la adiposidad localizada, favoreciendo la remodelación del contorno corporal.
@@ -165,6 +201,7 @@ export const PLANTILLAS_POST_SESION = {
   limpieza_peeling: { titulo: 'Limpieza profunda / Peeling / Dermaplaning', icono: '🧖', categoria: 'facial', momento: 'despues' },
   radiofrecuencia: { titulo: 'Radiofrecuencia / Tensado — después de la sesión', icono: '🔆', categoria: 'radiofrecuencia', momento: 'despues' },
   ultracavitacion: { titulo: 'Ultracavitación (Sveltia) — después de la sesión', icono: '🌀', categoria: 'corporal', momento: 'despues' },
+  estrias_pechos: { titulo: 'Estrías en pechos — después de la sesión', icono: '🌸', categoria: 'corporal', momento: 'despues' },
   drenaje_masajes: { titulo: 'Drenaje linfático / Masajes / Detox', icono: '🌿', categoria: 'drenaje', momento: 'despues' },
 };
 ORDEN_PLANTILLAS_HIFU.forEach((clave) => {
@@ -191,6 +228,7 @@ export function construirRecomendacion(clave, nombrePaciente) {
 // servicio define qué plantillas aparecen primero (preseleccionada = la
 // primera). Las demás quedan disponibles igual en el selector.
 const REGLAS = [
+  [/estr[ií]a/i, ['estrias_pechos', 'agua']],
   [/hi-?fu/i, ['hifu_facial_despues', 'hifu_corporal_despues', 'hifu_facial_antes', 'hifu_corporal_antes']],
   [/fraxis/i, ['fraxis_facial', 'fraxis_corporal']],
   [/meso/i, ['mesoterapia', 'kit_facial', 'facial_despues']],
