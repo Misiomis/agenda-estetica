@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pagos · Espacio Mimar T</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2D4A32">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #ffffff; --bg-suave: #f5f8f6; --ink: #20382B; --ink-soft: #4f6056; --forest: #2D4A32; --forest-deep: #1f3523;
+  --sage: #cfdcd3; --sage-soft: #E9EFEA; --linea: #dde6e0; --ok: #1f6b47; --ok-bg: #e3f1e9; --warn: #8a5a00; --warn-bg: #fff4dc;
+  --err: #a3261b; --err-bg: #fbe9e7; --info: #2b5b84; --info-bg: #e6f0f8; --radio: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Montserrat', system-ui, sans-serif; font-size: 15px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 600; margin: 0; }
+.oculto { display: none !important; }
+.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+a { color: var(--forest); }
+
+/* Barra */
+.barra { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--linea); display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+.barra h1 { font-size: 20px; }
+.barra .marca { color: var(--ink-soft); font-size: 12px; }
+.barra .esp { flex: 1; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px 16px 0; border-bottom: 1px solid var(--linea); background: #fff; position: sticky; top: 53px; z-index: 19; }
+.tab { border: none; background: none; padding: 10px 14px; border-bottom: 3px solid transparent; font-weight: 600; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+.tab.activo { color: var(--forest); border-bottom-color: var(--forest); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--sage); background: #fff; color: var(--forest); font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn:hover { background: var(--sage-soft); }
+.btn.pri { background: var(--forest); border-color: var(--forest); color: #fff; }
+.btn.pri:hover { background: var(--forest-deep); }
+.btn.peligro { color: var(--err); border-color: #e7b7b1; }
+.btn.chico { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.campo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.campo > span { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.input, select.input, textarea.input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1.5px solid var(--sage); border-radius: 10px; background: #fff; }
+.input:focus { outline: 2px solid var(--forest); outline-offset: 1px; }
+.fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ayuda { font-size: 12.5px; color: var(--ink-soft); }
+.chip { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); } .chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.err { background: var(--err-bg); color: var(--err); } .chip.info { background: var(--info-bg); color: var(--info); } .chip.neutro { background: #eef0f2; color: #3d4a52; }
+.aviso { padding: 10px 14px; border-radius: 12px; font-size: 14px; margin: 10px 0; }
+.aviso.ok { background: var(--ok-bg); color: var(--ok); } .aviso.err { background: var(--err-bg); color: var(--err); } .aviso.warn { background: var(--warn-bg); color: var(--warn); } .aviso.info { background: var(--info-bg); color: var(--info); }
+.card { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 14px; margin-bottom: 12px; }
+.card h3 { font-size: 17px; margin-bottom: 8px; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th { text-align: left; font-size: 12px; color: var(--ink-soft); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--linea); }
+table.t td { padding: 8px; border-bottom: 1px solid #eef2ef; vertical-align: top; }
+table.t th.num, table.t td.num { text-align: right; }
+.vacio { color: var(--ink-soft); font-size: 14px; padding: 14px 0; }
+
+/* Login */
+#vista-login { max-width: 380px; margin: 60px auto; padding: 0 16px; }
+#vista-login .card { padding: 22px; }
+
+/* Cuentas */
+.cuentas { display: grid; grid-template-columns: 320px 1fr; min-height: calc(100vh - 110px); }
+.lista { border-right: 1px solid var(--linea); padding: 14px; background: var(--bg-suave); }
+.lista .item { display: block; width: 100%; text-align: left; border: 1px solid transparent; background: none; border-radius: 10px; padding: 10px; cursor: pointer; }
+.lista .item:hover { background: #fff; border-color: var(--linea); }
+.lista .item.sel { background: #fff; border-color: var(--forest); }
+.lista .item b { display: block; font-weight: 600; }
+.lista .item small { color: var(--ink-soft); }
+.detalle { padding: 16px 20px 110px; min-width: 0; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+.kpi { border: 1px solid var(--linea); border-radius: 12px; padding: 12px; background: #fff; text-align: left; }
+.kpi span { display: block; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+.kpi b { display: block; font-size: 20px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kpi small { color: var(--ink-soft); font-size: 12px; }
+button.kpi { cursor: pointer; font: inherit; }
+button.kpi:hover { border-color: var(--forest); }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.pie-accion { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--linea); padding: 10px 16px; display: none; gap: 8px; z-index: 15; }
+.hist .mov { border-bottom: 1px solid #eef2ef; padding: 10px 0; display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.hist .mov.revertido { opacity: .6; }
+.hist .mov.revertido .monto { text-decoration: line-through; }
+.hist .meta { font-size: 12.5px; color: var(--ink-soft); }
+
+/* Modal */
+.modal-bg { position: fixed; inset: 0; background: rgba(15,30,20,.45); z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; }
+.modal { background: #fff; border-radius: 18px; width: 100%; max-width: 620px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.modal h2 { font-size: 21px; margin-bottom: 4px; }
+.modal .sub { color: var(--ink-soft); font-size: 13.5px; margin-bottom: 14px; }
+.modal .pie { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.seg label { border: 1.5px solid var(--sage); border-radius: 999px; padding: 7px 14px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.seg label:has(input:checked) { background: var(--forest); border-color: var(--forest); color: #fff; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.reparto td input { max-width: 130px; text-align: right; }
+
+/* Importación */
+.imp-tool { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.imp-item { border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: grid; grid-template-columns: 28px 1fr; gap: 8px; }
+.imp-item.confirmada { background: #f3faf6; }
+.imp-item.omitida { opacity: .6; }
+.imp-cab { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.imp-cab b { margin-right: 4px; }
+.lit { font-family: ui-monospace, Consolas, monospace; background: #f4f6f5; border-radius: 6px; padding: 2px 6px; white-space: pre-wrap; }
+.imp-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.imp-grid .campo { margin: 0; }
+.resumen-lote { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+
+@media (max-width: 860px) {
+  .cuentas { grid-template-columns: 1fr; }
+  .lista { border-right: none; border-bottom: 1px solid var(--linea); }
+  .cuentas.con-sel .lista { display: none; }
+  .cuentas:not(.con-sel) .detalle { display: none; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .pie-accion { display: flex; }
+  .detalle .acciones .btn-pago-arriba { display: none; }
+  .fila2, .imp-grid { grid-template-columns: 1fr; }
+  .modal { padding: 16px; }
+  .tabs { top: 53px; }
+}
+@media print {
+  .barra, .tabs, .no-print, .pie-accion, .lista { display: none !important; }
+  .cuentas { display: block; }
+  body { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div id="vista-carga" class="vacio" style="text-align:center;padding:60px">Cargando…</div>
+
+<div id="vista-login" class="oculto">
+  <div class="card">
+    <h1 style="font-size:24px">Pagos</h1>
+    <p class="ayuda">Espacio Mimar T · ingresá con tu cuenta del equipo.</p>
+    <form id="form-login">
+      <label class="campo"><span>Email</span><input class="input" id="lg-email" type="email" autocomplete="username" required></label>
+      <label class="campo"><span>Contraseña</span><input class="input" id="lg-pass" type="password" autocomplete="current-password" required></label>
+      <div id="lg-error" class="aviso err oculto"></div>
+      <button class="btn pri" style="width:100%" type="submit">Ingresar</button>
+    </form>
+  </div>
+</div>
+
+<div id="vista-sin-permiso" class="oculto" style="max-width:460px;margin:60px auto;padding:0 16px">
+  <div class="card"><h2>Sin permiso para Pagos</h2>
+    <p class="ayuda" id="sp-email"></p>
+    <p>Esta cuenta no está autorizada para ver finanzas. Pedile a Gimena que la agregue en <b>Pagos → Operadores</b>.</p>
+    <button class="btn" id="sp-salir">Salir</button></div>
+</div>
+
+<div id="vista-app" class="oculto">
+  <header class="barra">
+    <div><h1>Pagos</h1><div class="marca">Espacio Mimar T</div></div>
+    <span class="esp"></span>
+    <a class="btn chico" href="admin.html">← Panel</a>
+    <span class="ayuda" id="usuario-email" style="display:none"></span>
+    <button class="btn chico" id="btn-salir">Salir</button>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button class="tab activo" data-tab="cuentas">Cuentas</button>
+    <button class="tab" data-tab="caja">Caja y períodos</button>
+    <button class="tab" data-tab="vouchers">Vouchers</button>
+    <button class="tab" data-tab="importar">Importar planilla</button>
+    <button class="tab oculto" data-tab="operadores" id="tab-operadores">Operadores</button>
+  </nav>
+
+  <section id="t-cuentas" class="cuentas">
+    <aside class="lista">
+      <input class="input" id="buscar" placeholder="Buscar por nombre, apellido o DNI" autocomplete="off">
+      <div class="ayuda" style="margin:6px 2px 8px" id="lista-ayuda"></div>
+      <div id="lista"></div>
+    </aside>
+    <main class="detalle" id="detalle"><p class="vacio">Buscá un paciente para ver su cuenta.</p></main>
+  </section>
+
+  <section id="t-caja" class="oculto" style="padding:16px">
+    <div class="card no-print">
+      <div class="fila2" style="grid-template-columns:repeat(4,1fr)">
+        <label class="campo"><span>Desde</span><input class="input" type="date" id="cj-desde"></label>
+        <label class="campo"><span>Hasta</span><input class="input" type="date" id="cj-hasta"></label>
+        <label class="campo"><span>Medio</span><select class="input" id="cj-medio"><option value="">Todos</option><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="otro">Otros medios</option></select></label>
+        <label class="campo"><span>Paciente</span><input class="input" id="cj-pac" placeholder="Filtrar por nombre"></label>
+      </div>
+      <div class="acciones">
+        <button class="btn chico" data-rango="hoy">Hoy</button><button class="btn chico" data-rango="mes">Este mes</button><button class="btn chico" data-rango="mesant">Mes anterior</button>
+        <span style="flex:1"></span><button class="btn chico" id="cj-imprimir">🖨 Imprimir / PDF</button>
+      </div>
+    </div>
+    <div id="cj-out"></div>
+  </section>
+
+  <section id="t-vouchers" class="oculto" style="padding:16px">
+    <div class="acciones no-print" style="margin-bottom:10px"><input class="input" id="vc-buscar" placeholder="Buscar por código, comprador o beneficiario" style="max-width:360px"><button class="btn pri" id="vc-nuevo">+ Nuevo voucher</button></div>
+    <div id="vc-out"></div>
+  </section>
+
+  <section id="t-importar" class="oculto" style="padding:16px">
+    <div class="card">
+      <h3>Importar planilla (PDF)</h3>
+      <p class="ayuda">El archivo se lee en este navegador: no se sube a ningún lado. Revisá las coincidencias y las dudas, guardá la revisión y confirmá cuando quieras. Podés cortar y seguir más tarde.</p>
+      <input type="file" id="imp-archivo" accept="application/pdf">
+    </div>
+    <div id="imp-out"></div>
+  </section>
+
+  <section id="t-operadores" class="oculto" style="padding:16px">
+    <div class="card"><h3>Operadores autorizados</h3>
+      <p class="ayuda">Solo estas cuentas (además de la tuya) pueden ver y registrar pagos. Las reglas de Firestore hacen el mismo control.</p>
+      <div id="op-lista"></div>
+      <div class="acciones" style="margin-top:8px"><input class="input" id="op-email" type="email" placeholder="email@ejemplo.com" style="max-width:320px"><button class="btn pri" id="op-agregar">Agregar</button></div>
+    </div>
+  </section>
+
+  <div class="pie-accion" id="pie-accion"><button class="btn pri" style="flex:1" id="pie-pago">Registrar pago</button><button class="btn" id="pie-volver">← Lista</button></div>
+</div>
+
+<div id="modal-raiz"></div>
+
+<script type="module">
+import { auth, db, collection, getDocs, getDoc, doc, setDoc, query, where, runTransaction, serverTimestamp, onAuthStateChanged, signInWithEmailAndPassword, signOut, writeBatch } from "/js/firebase-web.js";
+import * as P from "/js/pagos-cuentas.js";
+
+const ADMIN_EMAILS = ['espaciomimart36@gmail.com'];
+const $ = (id) => document.getElementById(id);
+const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $$ = (sel, r = document) => [...r.querySelectorAll(sel)];
+const nuevoId = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+const MEDIOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', otro: 'Otro medio', combinado: 'Combinado' };
+const ESTADO_CHIP = { cubierto: ['ok', 'Cubierto'], parcial: ['warn', 'Parcial'], pendiente: ['err', 'Pendiente'] };
+const TIPO_MOV = { cobro: 'Cobro', canje: 'Canje de voucher', historico: 'Pago histórico', reversion: 'Corrección', venta_voucher: 'Venta de voucher', devolucion_voucher: 'Devolución de voucher', agenda: 'Precio y pagos (agenda)' };
+
+const S = { user: null, esAdmin: false, pacientes: [], porId: new Map(), conCuenta: new Set(), sel: null, cuenta: null, tab: 'cuentas' };
+
+// ═══ Sesión ════════════════════════════════════════════════════════════
+function mostrar(v) { ['vista-carga', 'vista-login', 'vista-sin-permiso', 'vista-app'].forEach((x) => $(x).classList.toggle('oculto', x !== v)); }
+function cerrarVista() {
+  // Al cerrar sesión: se vacía todo lo cargado en memoria y en pantalla.
+  Object.assign(S, { user: null, esAdmin: false, pacientes: [], porId: new Map(), conCuenta: new Set(), sel: null, cuenta: null });
+  ['lista', 'detalle', 'cj-out', 'vc-out', 'imp-out', 'op-lista', 'modal-raiz'].forEach((id) => { if ($(id)) $(id).innerHTML = ''; });
+  IMP.items = []; IMP.meta = null;
+}
+$('form-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('lg-error').classList.add('oculto');
+  try { await signInWithEmailAndPassword(auth, $('lg-email').value.trim(), $('lg-pass').value); }
+  catch (err) { $('lg-error').textContent = 'No se pudo ingresar: revisá el email y la contraseña.'; $('lg-error').classList.remove('oculto'); }
+});
+const salir = async () => { cerrarVista(); await signOut(auth); mostrar('vista-login'); };
+$('btn-salir').onclick = salir; $('sp-salir').onclick = salir;
+
+async function tienePermiso(user) {
+  const email = (user.email || '').toLowerCase();
+  if (ADMIN_EMAILS.includes(email)) return { ok: true, admin: true };
+  try {
+    const s = await getDoc(doc(db, 'pagosConfig', 'operadores'));
+    const lista = s.exists() ? (s.data().emails || []).map((x) => String(x).toLowerCase()) : [];
+    return { ok: lista.includes(email), admin: false };
+  } catch (_) { return { ok: false, admin: false }; }
+}
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { cerrarVista(); mostrar('vista-login'); return; }
+  mostrar('vista-carga');
+  const p = await tienePermiso(user);
+  if (!p.ok) { $('sp-email').textContent = user.email || ''; mostrar('vista-sin-permiso'); return; }
+  S.user = user; S.esAdmin = p.admin;
+  $('tab-operadores').classList.toggle('oculto', !S.esAdmin);
+  mostrar('vista-app');
+  await cargarPacientes();
+  let abrir = null;
+  try { const raw = localStorage.getItem('pagos_abrir'); localStorage.removeItem('pagos_abrir'); const j = raw && JSON.parse(raw); if (j && Date.now() - j.t < 120000) abrir = j.id; } catch (_) {}
+  if (abrir && S.porId.has(abrir)) abrirCuenta(abrir); else renderLista();
+});
+const operador = () => (S.user && S.user.email) || 'desconocido';
+
+// ═══ Pestañas ══════════════════════════════════════════════════════════
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  S.tab = b.dataset.tab;
+  $$('.tab').forEach((t) => t.classList.toggle('activo', t === b));
+  ['cuentas', 'caja', 'vouchers', 'importar', 'operadores'].forEach((t) => $('t-' + t).classList.toggle('oculto', t !== S.tab));
+  $('pie-accion').style.visibility = S.tab === 'cuentas' && S.sel ? '' : 'hidden';
+  if (S.tab === 'caja') initCaja();
+  if (S.tab === 'vouchers') renderVouchers();
+  if (S.tab === 'operadores') renderOperadores();
+});
+
+// ═══ Pacientes ═════════════════════════════════════════════════════════
+async function cargarPacientes() {
+  const snap = await getDocs(collection(db, 'clients'));
+  S.pacientes = snap.docs.map((d) => { const c = d.data() || {}; return { id: d.id, nombre: (c.fullName || c.nombre || c.name || '').toString().trim(), phone: c.phone || c.telefono || '', redir: c.redirigidoA }; })
+    .filter((p) => !p.redir && p.nombre && p.id.length >= 3 && !p.id.includes('PLACEHOLDER'))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  S.porId = new Map(S.pacientes.map((p) => [p.id, p]));
+  try { const cs = await getDocs(collection(db, 'cuentasPagos')); S.conCuenta = new Set(cs.docs.map((d) => d.id)); } catch (_) {}
+}
+const nombreDe = (id) => (S.porId.get(id) || {}).nombre || 'Paciente sin ficha';
+function renderLista() {
+  const q = $('buscar').value.trim();
+  let lista = q ? S.pacientes.filter((p) => P.coincideBusqueda(p, q)) : S.pacientes.filter((p) => S.conCuenta.has(p.id));
+  $('lista-ayuda').textContent = q ? `${lista.length} resultado${lista.length === 1 ? '' : 's'}` : (lista.length ? 'Pacientes con cuenta. Escribí para buscar en todo el padrón.' : 'Escribí un nombre o DNI para buscar.');
+  lista = lista.slice(0, 60);
+  $('lista').innerHTML = lista.map((p) => `<button class="item${S.sel === p.id ? ' sel' : ''}" data-id="${E(p.id)}"><b>${E(p.nombre)}</b><small>${S.conCuenta.has(p.id) ? 'Con cuenta' : 'Sin movimientos'}</small></button>`).join('');
+}
+$('buscar').addEventListener('input', renderLista);
+$('lista').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) abrirCuenta(b.dataset.id); });
+$('pie-volver').onclick = () => { S.sel = null; $('t-cuentas').classList.remove('con-sel'); $('pie-accion').style.visibility = 'hidden'; renderLista(); };
+$('pie-pago').onclick = () => modalPago();
+
+// ═══ Cuenta ════════════════════════════════════════════════════════════
+async function leerCuenta(id) {
+  const q = (col, campo, v) => getDocs(query(collection(db, col), where(campo, '==', v))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() })));
+  const [acuerdos, movs, antecedentes, agenda] = await Promise.all([
+    q('cuentasAcuerdos', 'pacienteId', id), q('cuentasMovimientos', 'pacienteId', id), q('cuentasAntecedentes', 'pacienteId', id),
+    // Cobros de "Precio y pagos" de la agenda: mismo id, solo lectura (están en miles de ARS).
+    q('pagos', 'pacienteKey', 'dni:' + id).catch(() => null),
+  ]);
+  return { acuerdos, movs, antecedentes, agenda };
+}
+async function abrirCuenta(id) {
+  S.sel = id;
+  $('t-cuentas').classList.add('con-sel');
+  $('pie-accion').style.visibility = '';
+  renderLista();
+  $('detalle').innerHTML = '<p class="vacio">Cargando cuenta…</p>';
+  try { S.cuenta = await leerCuenta(id); }
+  catch (e) { $('detalle').innerHTML = `<div class="aviso err">No se pudo leer la cuenta (${E(e.code || e.message)}). <button class="btn chico" onclick="location.reload()">Reintentar</button></div>`; return; }
+  if (S.sel !== id) return;
+  renderCuenta();
+}
+const estadoActual = () => P.estadoCuenta({ acuerdos: S.cuenta.acuerdos, movimientos: S.cuenta.movs, hoy: P.hoyISO() });
+
+function renderCuenta(mensaje) {
+  const id = S.sel, c = S.cuenta, st = estadoActual(), hoy = P.hoyISO(), mesHoy = P.mesDe(hoy);
+  const mesAct = st.cargos.filter((x) => x.periodo === mesHoy);
+  const vig = c.acuerdos.filter((a) => a.estado !== 'anulado');
+  const agenda = (c.agenda || []).map((p) => ({ id: p.id, tipo: 'agenda', fechaCobro: p.fechaEfectiva, dinero: P.desdeMilesArs(p.monto) * (p.tipo === 'devolucion' ? -1 : 1), medio: p.metodoPago, operador: p.creadoPor, concepto: 'Turno de la agenda' }));
+  const hist = [...c.movs, ...agenda].sort((a, b) => (b.fechaCobro || '0000').localeCompare(a.fechaCobro || '0000') || String(b.registradoMs || 0).localeCompare(String(a.registradoMs || 0)));
+  $('detalle').innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between">
+      <div><h2 style="font-size:24px">${E(nombreDe(id))}</h2><div class="ayuda">${S.porId.get(id)?.phone ? 'Tel. ' + E(S.porId.get(id).phone) : ''}</div></div>
+      <div class="acciones no-print"><button class="btn pri btn-pago-arriba" data-acc="pago">Registrar pago</button><button class="btn" data-acc="monto">Fijar monto</button><button class="btn" data-acc="voucher">Aplicar voucher</button></div>
+    </div>
+    ${mensaje ? `<div class="aviso ok" role="status">${E(mensaje)}</div>` : ''}
+    ${st.precioPorDefinir ? '<div class="aviso warn">Precio por definir: todavía no hay un monto acordado. Usá «Fijar monto».</div>' : ''}
+    <div class="kpis">
+      <div class="kpi"><span>Monto acordado</span><b>${st.precioPorDefinir ? 'Por definir' : P.formatearPesos(st.montoAcordado)}</b></div>
+      <button class="kpi" data-acc="desglose" aria-expanded="false"><span>Total aplicado ▾</span><b>${P.formatearPesos(st.totalAplicado)}</b><small>Tocá para ver el desglose</small></button>
+      <div class="kpi"><span>Saldo pendiente</span><b>${P.formatearPesos(st.saldoPendiente)}</b>${st.credito > 0 ? `<small>A favor: ${P.formatearPesos(st.credito)}</small>` : ''}</div>
+      <div class="kpi"><span>Meses abonados</span><b>${st.mesesAbonados.length}</b><small>${E(st.mesesAbonados.length ? P.textoMeses(st.mesesAbonados).split(' · ')[1] : 'Ninguno')}</small></div>
+    </div>
+    <div class="card oculto" id="desglose"><h3>Total aplicado</h3>
+      <table class="t"><tr><td>Con dinero</td><td class="num">${P.formatearPesos(st.fuente.dinero)}</td></tr><tr><td>Con vouchers</td><td class="num">${P.formatearPesos(st.fuente.voucher)}</td></tr><tr><td>Con crédito anterior</td><td class="num">${P.formatearPesos(st.fuente.credito)}</td></tr>
+      ${st.fuente.historico ? `<tr><td>Pagos históricos (sin desglose, se cuentan una vez)</td><td class="num">${P.formatearPesos(st.fuente.historico)}</td></tr>` : ''}</table></div>
+    ${st.parciales.length || st.pendientes.length || st.sinDesglose.length ? `<p class="ayuda">${st.parciales.length ? 'Parciales: ' + E(st.parciales.map((m) => P.nombreMes(m)).join(', ')) + '. ' : ''}${st.pendientes.length ? 'Pendientes: ' + E(st.pendientes.map((m) => P.nombreMes(m)).join(', ')) + '. ' : ''}${st.sinDesglose.length ? 'Sin desglose mensual: ' + E(st.sinDesglose.map((m) => P.nombreMes(m)).join(', ')) + '.' : ''}</p>` : ''}
+    <div class="card"><h3>Este mes · ${E(P.nombreMes(mesHoy))}</h3>
+      ${mesAct.length ? `<table class="t">${mesAct.map((x) => `<tr><td>${E(x.concepto)}</td><td class="num">${P.formatearPesos(x.aplicado)} de ${P.formatearPesos(x.monto)}</td><td class="num">${chip(x.estado)}</td></tr>`).join('')}</table>` : '<p class="vacio">No hay cargos mensuales para este mes.</p>'}</div>
+    <div class="card"><h3>Acuerdos</h3>${vig.length ? vig.map((a) => acuerdoHtml(a, st)).join('') : '<p class="vacio">Precio por definir.</p>'}
+      ${c.acuerdos.some((a) => a.estado === 'anulado') ? `<details><summary class="ayuda">Acuerdos anulados (${c.acuerdos.filter((a) => a.estado === 'anulado').length})</summary>${c.acuerdos.filter((a) => a.estado === 'anulado').map((a) => `<p class="ayuda">${E(a.concepto)} · ${E(a.motivoAnulacion || '')}</p>`).join('')}</details>` : ''}</div>
+    ${st.historicos.length || c.antecedentes.length ? `<div class="card"><h3>Históricos y antecedentes por conciliar</h3>
+      ${st.historicos.map((h) => `<p>${P.formatearPesos(h.dinero)} · ${E(h.periodosDeclarados?.length ? P.textoMeses(h.periodosDeclarados) : 'sin período')} <span class="chip info">Sin día ni medio</span><br><span class="ayuda">${E(h.literal || '')} ${h.origen ? '· ' + E(origenTxt(h.origen)) : ''}</span></p>`).join('')}
+      ${c.antecedentes.map((a) => `<p><span class="chip ${a.clase === 'deuda_anotada' ? 'err' : 'neutro'}">${E(P.INTERPRETACIONES[a.clase] || a.clase)}</span> <span class="lit">${E(a.literal || '')}</span>${(a.faltantes || []).length ? `<br><span class="ayuda">Sin consignar: ${E(a.faltantes.join(', '))}</span>` : ''}<br><span class="ayuda">${E(origenTxt(a.origen))}</span></p>`).join('')}</div>` : ''}
+    <div class="card hist"><h3>Historial</h3>${hist.length ? hist.map((m) => movHtml(m, st)).join('') : '<p class="vacio">Sin movimientos.</p>'}
+      ${c.agenda === null ? '<p class="ayuda">Los cobros de «Precio y pagos» de la agenda solo los ve la cuenta de Gimena.</p>' : ''}</div>`;
+}
+const chip = (estado) => { const [k, t] = ESTADO_CHIP[estado] || ['neutro', estado]; return `<span class="chip ${k}">${t}</span>`; };
+const origenTxt = (o) => !o ? '' : o.docId ? `Planilla ${P.fechaAR(o.fechaPlanilla)} · ${o.renglon ? 'renglón ' + o.renglon : 'nota ' + (o.referencia || '')} · pág. ${o.pagina}${o.lectura ? ' · ' + o.lectura : ''}` : String(o);
+function acuerdoHtml(a, st) {
+  const cs = st.cargos.filter((x) => x.acuerdoId === a.id);
+  const mod = a.modalidad === 'mensual' ? `${P.formatearPesos(a.montoMensual)} por mes` : a.modalidad === 'total' ? `Total ${P.formatearPesos(a.total)}${a.cuotas > 1 ? ' en ' + a.cuotas + ' cuotas' : ''}` : `${P.formatearPesos(a.valorSesion)} por sesión`;
+  return `<div style="border-top:1px solid #eef2ef;padding:8px 0">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between"><b>${E(a.concepto)}</b><span class="ayuda">${E(mod)}${a.sesionesIncluidas ? ' · ' + a.sesionesIncluidas + ' sesiones' : ''}</span></div>
+    ${cs.length ? `<table class="t">${cs.map((x) => `<tr><td>${E(P.etiquetaCargo(x))}${x.vence ? ` <span class="ayuda">vence ${P.fechaAR(x.vence)}</span>` : ''}</td><td class="num">${P.formatearPesos(x.monto)}</td><td class="num">quedan ${P.formatearPesos(x.pendiente)}</td><td class="num">${chip(x.estado)}</td></tr>`).join('')}</table>` : '<p class="ayuda">Sin cargos todavía.</p>'}
+    ${(a.mesesCubiertos || []).length ? `<p class="ayuda">Cubre: ${E(P.textoMeses(a.mesesCubiertos))} (sin desglose mensual)</p>` : ''}
+    <div class="acciones no-print" style="margin-top:6px">
+      ${a.modalidad === 'mensual' ? `<button class="btn chico" data-acc="cambiar-precio" data-id="${E(a.id)}">Cambiar precio desde…</button>` : ''}
+      ${a.modalidad === 'sesion' ? `<button class="btn chico" data-acc="mas-sesion" data-id="${E(a.id)}">+ Sesión realizada</button>` : ''}
+      ${cs.every((x) => x.aplicado === 0) ? `<button class="btn chico peligro" data-acc="anular-acuerdo" data-id="${E(a.id)}">Anular</button>` : ''}
+    </div></div>`;
+}
+function movHtml(m, st) {
+  const revertido = st.revertidos.has(m.id);
+  const total = (m.dinero || 0) + (m.voucher ? m.voucher.monto : 0) + (m.creditoUsado || 0);
+  const medios = m.tipo === 'agenda' ? (MEDIOS[m.medio] || m.medio || 'Sin medio') : m.medioDesconocido ? 'Medio sin consignar' :
+    Object.entries(m.medios || {}).filter(([, v]) => v).map(([k, v]) => `${MEDIOS[k]} ${P.formatearPesos(v)}`).join(' + ');
+  const extra = [m.voucher && m.voucher.monto ? `Voucher ${m.voucher.id}: ${P.formatearPesos(m.voucher.monto)}` : '', m.creditoUsado ? `Crédito a favor: ${P.formatearPesos(m.creditoUsado)}${(m.creditoOrigen || []).length ? ' (de ' + m.creditoOrigen.map((x) => x.op).join(', ') + ')' : ''}` : '', m.aCredito ? `Quedó a favor: ${P.formatearPesos(m.aCredito)}` : ''].filter(Boolean).join(' · ');
+  const apl = (m.aplicaciones || []).map((a) => { const cg = st.cargos.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId); return `${cg ? P.etiquetaCargo(cg) : a.cargoId} ${P.formatearPesos(a.monto)}`; }).join(', ');
+  return `<div class="mov${revertido ? ' revertido' : ''}">
+    <div><b>${E(TIPO_MOV[m.tipo] || m.tipo)}</b> · ${E(P.fechaAR(m.fechaCobro))}${revertido ? ' <span class="chip neutro">Revertido</span>' : ''}${m.tipo === 'reversion' ? ` <span class="chip warn">Corrige ${E(m.revierte)}</span>` : ''}
+      <div class="meta">${E(medios)}${extra ? ' · ' + E(extra) : ''}</div>
+      ${apl ? `<div class="meta">Aplicado a: ${E(apl)}</div>` : ''}${(m.periodosDeclarados || []).length ? `<div class="meta">Declara: ${E(P.textoMeses(m.periodosDeclarados))} · sin desglose mensual</div>` : ''}
+      ${m.motivo ? `<div class="meta">Motivo: ${E(m.motivo)}</div>` : ''}${m.referencia ? `<div class="meta">Ref. transferencia: ${E(m.referencia)}</div>` : ''}${m.observacion ? `<div class="meta">${E(m.observacion)}</div>` : ''}
+      <div class="meta">Registró ${E(m.operador || '—')} · id ${E(m.id)}</div></div>
+    <div class="num"><b class="monto">${P.formatearPesos(total)}</b>${!revertido && m.tipo !== 'reversion' && m.tipo !== 'agenda' && m.tipo !== 'historico' ? `<br><button class="btn chico no-print" data-acc="corregir" data-id="${E(m.id)}">Corregir</button>` : ''}</div></div>`;
+}
+$('detalle').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-acc]'); if (!b) return;
+  const acc = b.dataset.acc;
+  if (acc === 'desglose') { const d = $('desglose'); d.classList.toggle('oculto'); b.setAttribute('aria-expanded', String(!d.classList.contains('oculto'))); }
+  if (acc === 'pago') modalPago();
+  if (acc === 'voucher') modalPago({ conVoucher: true });
+  if (acc === 'monto') modalAcuerdo();
+  if (acc === 'corregir') modalCorregir(b.dataset.id);
+  if (acc === 'anular-acuerdo') anularAcuerdo(b.dataset.id);
+  if (acc === 'mas-sesion') masSesion(b.dataset.id);
+  if (acc === 'cambiar-precio') modalCambiarPrecio(b.dataset.id);
+});
+
+// ═══ Modal genérico ════════════════════════════════════════════════════
+function abrirModal(html, alAbrir) {
+  $('modal-raiz').innerHTML = `<div class="modal-bg" id="mbg"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+  const bg = $('mbg');
+  bg.addEventListener('mousedown', (e) => { if (e.target === bg) cerrarModal(); });
+  bg.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarModal(); });
+  alAbrir && alAbrir(bg);
+  const f = bg.querySelector('input,select,button'); f && f.focus();
+}
+const cerrarModal = () => { $('modal-raiz').innerHTML = ''; };
+const leerPesos = (el) => P.parsearPesos(el ? el.value : '');
+
+// ═══ Transacción única para toda operación con dinero, voucher o crédito ═══
+// Clave estable (op.id) creada al abrir el formulario: un doble toque, un
+// reintento o un segundo dispositivo con el mismo envío no duplican nada.
+async function ejecutarOperacion(op) {
+  return runTransaction(db, async (tx) => {
+    const mref = doc(db, 'cuentasMovimientos', op.id);
+    if ((await tx.get(mref)).exists()) return { yaExistia: true };
+    const cref = op.pacienteId ? doc(db, 'cuentasPagos', op.pacienteId) : null;
+    const cs = cref ? await tx.get(cref) : null;
+    const cuenta = cs && cs.exists() ? cs.data() : { aplicado: {}, credito: 0, revertidos: {}, version: 0 };
+    const acIds = [...new Set((op.aplicaciones || []).map((a) => a.acuerdoId))];
+    const acuerdos = {};
+    for (const id of acIds) { const s = await tx.get(doc(db, 'cuentasAcuerdos', id)); if (!s.exists() || s.data().estado === 'anulado') throw new Error('Un acuerdo ya no está vigente. Actualizá la cuenta.'); acuerdos[id] = s.data(); }
+    let vref = null, vdat = null;
+    if (op.voucher && op.voucher.id) { vref = doc(db, 'vouchersPagos', op.voucher.id); const vs = await tx.get(vref); vdat = vs.exists() ? vs.data() : null; }
+    let orig = null;
+    if (op.revierte) {
+      const os = await tx.get(doc(db, 'cuentasMovimientos', op.revierte));
+      if (!os.exists()) throw new Error('No se encontró el movimiento a corregir.');
+      if ((cuenta.revertidos || {})[op.revierte]) throw new Error('Ese movimiento ya fue corregido.');
+      orig = os.data();
+    }
+    // Validación contra los saldos releídos en la transacción.
+    const apl = { ...(cuenta.aplicado || {}) };
+    for (const a of op.aplicaciones || []) {
+      const k = P.claveCargo(a.acuerdoId, a.cargoId);
+      const cg = (acuerdos[a.acuerdoId].cargos || []).find((x) => x.id === a.cargoId);
+      if (!cg) throw new Error('Un cargo ya no existe. Actualizá la cuenta.');
+      const nuevo = (apl[k] || 0) + a.monto;
+      if (nuevo > cg.monto) throw new Error(`${P.etiquetaCargo(cg)} ya no tiene ese saldo pendiente. Actualizá la cuenta.`);
+      if (nuevo < 0) throw new Error('La corrección deja un saldo inválido.');
+      apl[k] = nuevo;
+    }
+    const credito = (cuenta.credito || 0) + (op.aCredito || 0) - (op.creditoUsado || 0);
+    if (credito < 0) throw new Error(op.revierte ? 'El crédito que generó este cobro ya se usó: corregí primero ese uso.' : 'El crédito a favor ya no alcanza. Actualizá la cuenta.');
+    if (vref) {
+      if (!vdat) throw new Error('No existe ese voucher.');
+      if (vdat.anulado && !op.revierte) throw new Error('Ese voucher está anulado.');
+      if (op.tipo !== 'venta_voucher' && op.tipo !== 'devolucion_voucher') {
+        const upd = {};
+        if (vdat.tipo === 'servicio') {
+          const u = op.voucher.unidades || 0;
+          const disp = (vdat.unidadesDisponibles || 0) - u;
+          if (disp < 0) throw new Error('El voucher no tiene unidades disponibles.');
+          if (disp > vdat.unidades) throw new Error('La corrección excede las unidades del voucher.');
+          upd.unidadesDisponibles = disp;
+        } else {
+          const saldo = (vdat.saldo || 0) - op.voucher.monto;
+          if (saldo < 0) throw new Error(`El voucher tiene disponible ${P.formatearPesos(vdat.saldo || 0)}.`);
+          if (saldo > vdat.nominal) throw new Error('La corrección excede el valor del voucher.');
+          upd.saldo = saldo;
+        }
+        if (!op.revierte && vdat.vence && vdat.vence < (op.fechaCobro || P.hoyISO())) throw new Error('El voucher está vencido.');
+        tx.update(vref, { ...upd, actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
+      }
+    }
+    tx.set(mref, { ...op, registradoEn: serverTimestamp(), registradoMs: Date.now(), operador: operador(), moneda: P.MONEDA, unidad: P.UNIDAD });
+    if (cref) {
+      const rev = { ...(cuenta.revertidos || {}) };
+      if (op.revierte) rev[op.revierte] = op.id;
+      tx.set(cref, { pacienteId: op.pacienteId, aplicado: apl, credito, revertidos: rev, version: (cuenta.version || 0) + 1, actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
+    }
+    return { yaExistia: false };
+  });
+}
+// Formulario con reintento: el mismo op (mismo id) se reenvía tal cual.
+async function confirmarConReintento(op, btn, zona, alTerminar) {
+  btn.disabled = true; const orig = btn.textContent; btn.textContent = 'Confirmando…';
+  zona.innerHTML = '';
+  try {
+    const r = await ejecutarOperacion(op);
+    await alTerminar(r);
+  } catch (e) {
+    console.error(e);
+    const red = /network|offline|unavailable|Failed to fetch|red/i.test(String(e && (e.code || e.message)));
+    zona.innerHTML = `<div class="aviso err">${red ? 'Sin conexión: no se confirmó.' : E(e.message || 'No se pudo confirmar.')} Los datos siguen cargados. <button class="btn chico" id="reintentar">Reintentar la misma operación</button></div>`;
+    $('reintentar').onclick = () => confirmarConReintento(op, btn, zona, alTerminar);
+    btn.disabled = false; btn.textContent = orig;
+  }
+}
+
+// ═══ Registrar pago / aplicar voucher ══════════════════════════════════
+function modalPago({ conVoucher = false } = {}) {
+  if (!S.sel || !S.cuenta) return;
+  const st = estadoActual();
+  const pend = st.cargos.filter((x) => x.pendiente > 0).sort((a, b) => (a.periodo || a.vence || '9999').localeCompare(b.periodo || b.vence || '9999'));
+  const opId = nuevoId('op');
+  const conceptoDef = (pend[0] && pend[0].concepto) || '';
+  abrirModal(`
+    <h2>${conVoucher ? 'Aplicar voucher' : 'Registrar pago'}</h2><div class="sub">${E(nombreDe(S.sel))} · saldo pendiente ${P.formatearPesos(st.saldoPendiente)}${st.credito ? ' · a favor ' + P.formatearPesos(st.credito) : ''}</div>
+    <div class="seg" role="radiogroup" aria-label="Medio">${['efectivo', 'transferencia', 'combinado'].map((m, i) => `<label><input type="radio" name="medio" value="${m}" ${i === 0 ? 'checked' : ''}>${MEDIOS[m]}</label>`).join('')}</div>
+    <div id="pg-simple"><label class="campo"><span>Abonó hoy (pesos)</span><input class="input" id="pg-monto" inputmode="numeric" placeholder="${conVoucher ? '0 si no paga diferencia' : 'Ej: 70.000'}"></label></div>
+    <div id="pg-comb" class="fila2 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="pg-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="pg-tr" inputmode="numeric"></label></div>
+    <div class="fila2"><label class="campo"><span>Fecha real del cobro</span><input class="input" type="date" id="pg-fecha" value="${P.hoyISO()}" max="${P.hoyISO()}"></label>
+      <label class="campo"><span>Concepto</span><input class="input" id="pg-concepto" value="${E(conceptoDef)}"></label></div>
+    <div class="fila2"><label class="campo"><span>Referencia de transferencia (opcional)</span><input class="input" id="pg-ref"></label><label class="campo"><span>Observación (opcional)</span><input class="input" id="pg-obs" maxlength="140"></label></div>
+    <details ${conVoucher ? 'open' : ''} class="card" style="padding:10px"><summary><b>Voucher</b></summary>
+      <div class="fila2" style="margin-top:8px"><label class="campo"><span>Código</span><input class="input" id="pg-vcod" autocomplete="off"></label><label class="campo"><span>Importe a aplicar (pesos)</span><input class="input" id="pg-vmonto" inputmode="numeric"></label></div>
+      <div id="pg-vinfo" class="ayuda"></div></details>
+    ${st.credito > 0 ? `<label class="campo"><span>Usar crédito a favor (disponible ${P.formatearPesos(st.credito)})</span><input class="input" id="pg-cred" inputmode="numeric" placeholder="0"></label>` : ''}
+    <h3 style="font-size:16px;margin-top:6px">¿A qué se aplica?</h3>
+    ${pend.length ? `<table class="t reparto"><thead><tr><th>Cargo</th><th class="num">Pendiente</th><th class="num">Aplicar</th><th class="num">Queda</th></tr></thead><tbody>
+      ${pend.map((x, i) => `<tr><td>${E(x.concepto)} · ${E(P.etiquetaCargo(x))}</td><td class="num">${P.formatearPesos(x.pendiente)}</td><td class="num"><input class="input ap" data-i="${i}" inputmode="numeric"></td><td class="num" data-queda="${i}">${P.formatearPesos(x.pendiente)}</td></tr>`).join('')}</tbody></table>
+      <button class="btn chico" id="pg-sugerir" type="button">Sugerir reparto (lo más viejo primero)</button>` : '<p class="ayuda">No hay cargos pendientes: todo lo recibido puede quedar a favor.</p>'}
+    <div id="pg-resumen" class="aviso info"></div>
+    <label id="pg-favor-lbl" class="oculto" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pg-favor"> Dejar el excedente a favor</label>
+    <div id="pg-zona"></div>
+    <div class="pie"><button class="btn" id="pg-cancelar">Cancelar</button><button class="btn pri" id="pg-ok">Confirmar</button></div>`, (bg) => {
+    let voucher = null;
+    const medio = () => bg.querySelector('input[name=medio]:checked').value;
+    const leer = () => {
+      const m = medio();
+      const ef = m === 'combinado' ? leerPesos($('pg-ef')) : m === 'efectivo' ? leerPesos($('pg-monto')) : { ok: true, pesos: 0 };
+      const tr = m === 'combinado' ? leerPesos($('pg-tr')) : m === 'transferencia' ? leerPesos($('pg-monto')) : { ok: true, pesos: 0 };
+      const vm = leerPesos($('pg-vmonto'));
+      const cr = leerPesos($('pg-cred'));
+      const err = [ef, tr, vm, cr].find((x) => !x.ok);
+      const aplicaciones = [];
+      let errAp = null;
+      $$('.ap', bg).forEach((inp) => { const r = leerPesos(inp); if (!r.ok) errAp = r.error; else if (r.pesos > 0) { const c = pend[+inp.dataset.i]; aplicaciones.push({ acuerdoId: c.acuerdoId, cargoId: c.id, monto: r.pesos }); } });
+      const dinero = (ef.pesos || 0) + (tr.pesos || 0);
+      const vmonto = voucher ? (vm.pesos || 0) : 0;
+      return { err: err ? err.error : errAp, ef: ef.pesos || 0, tr: tr.pesos || 0, dinero, vmonto, cred: cr.pesos || 0, aplicaciones };
+    };
+    const construir = () => {
+      const d = leer();
+      const recibido = d.dinero + d.vmonto + d.cred;
+      const aplTotal = d.aplicaciones.reduce((s, a) => s + a.monto, 0);
+      const exced = recibido - aplTotal;
+      const op = { id: opId, tipo: d.vmonto > 0 && d.dinero === 0 ? 'canje' : 'cobro', pacienteId: S.sel, fechaCobro: $('pg-fecha').value || P.hoyISO(),
+        medios: { efectivo: d.ef, transferencia: d.tr, otro: 0 }, dinero: d.dinero, medioElegido: medio(),
+        voucher: voucher && d.vmonto > 0 ? { id: voucher.id, monto: d.vmonto, unidades: voucher.tipo === 'servicio' ? 1 : 0 } : null,
+        voucherId: voucher && d.vmonto > 0 ? voucher.id : null,
+        creditoUsado: d.cred, creditoOrigen: d.cred ? P.consumirCredito(S.cuenta.movs, d.cred) || [] : [],
+        aplicaciones: d.aplicaciones, aCredito: exced > 0 && $('pg-favor').checked ? exced : 0,
+        concepto: $('pg-concepto').value.trim(), referencia: $('pg-ref').value.trim(), observacion: $('pg-obs').value.trim(), revierte: null, periodosDeclarados: [] };
+      return { d, op, recibido, aplTotal, exced };
+    };
+    const refrescar = () => {
+      const { d, recibido, aplTotal, exced } = construir();
+      $$('.ap', bg).forEach((inp) => { const c = pend[+inp.dataset.i]; const r = leerPesos(inp); bg.querySelector(`[data-queda="${inp.dataset.i}"]`).textContent = P.formatearPesos(c.pendiente - (r.pesos || 0)); });
+      $('pg-favor-lbl').classList.toggle('oculto', !(exced > 0));
+      $('pg-resumen').innerHTML = d.err ? E(d.err) : `Recibido ${P.formatearPesos(recibido)}${d.dinero ? ` (dinero ${P.formatearPesos(d.dinero)}${d.ef && d.tr ? `: efectivo ${P.formatearPesos(d.ef)} + transferencia ${P.formatearPesos(d.tr)}` : ''})` : ''}${d.vmonto ? ` · voucher ${P.formatearPesos(d.vmonto)}` : ''}${d.cred ? ` · crédito ${P.formatearPesos(d.cred)}` : ''}<br>Aplicado ${P.formatearPesos(aplTotal)}${exced > 0 ? ` · excedente ${P.formatearPesos(exced)}` : exced < 0 ? ` · <b>el reparto supera lo recibido en ${P.formatearPesos(-exced)}</b>` : ''}<br>Saldo pendiente: ${P.formatearPesos(st.saldoPendiente)} → <b>${P.formatearPesos(Math.max(0, st.saldoPendiente - aplTotal))}</b>`;
+    };
+    bg.addEventListener('input', refrescar);
+    bg.addEventListener('change', (e) => {
+      if (e.target.name === 'medio') { const c = medio() === 'combinado'; $('pg-simple').classList.toggle('oculto', c); $('pg-comb').classList.toggle('oculto', !c); }
+      refrescar();
+    });
+    $('pg-vcod').addEventListener('change', async () => {
+      const cod = P.normalizarCodigo($('pg-vcod').value);
+      voucher = null; $('pg-vinfo').textContent = cod ? 'Buscando…' : '';
+      if (!cod) { refrescar(); return; }
+      try {
+        const s = await getDoc(doc(db, 'vouchersPagos', cod));
+        if (!s.exists()) { $('pg-vinfo').innerHTML = '<span class="chip err">No existe ese código</span>'; refrescar(); return; }
+        voucher = { id: s.id, ...s.data() };
+        const est = P.estadoVoucher(voucher);
+        const disp = voucher.tipo === 'servicio' ? `${voucher.unidadesDisponibles} de ${voucher.unidades} · ${voucher.servicio}` : `${P.formatearPesos(voucher.saldo)} de ${P.formatearPesos(voucher.nominal)}`;
+        const okServ = voucher.tipo !== 'servicio' || P.normalizarNombre($('pg-concepto').value).includes(P.normalizarNombre(voucher.servicio).split(' ')[0] || '~');
+        $('pg-vinfo').innerHTML = `<span class="chip ${est === 'disponible' || est === 'parcial' ? 'ok' : 'err'}">${P.ETIQUETA_VOUCHER[est]}</span> Disponible: ${E(disp)}${voucher.tipo === 'servicio' ? ' · se descuenta 1 unidad' + (okServ ? '' : ' · <b>el concepto no coincide con el servicio del voucher</b>') : ''}`;
+        if (!$('pg-vmonto').value) $('pg-vmonto').value = voucher.tipo === 'servicio' ? '' : String(Math.min(voucher.saldo, st.saldoPendiente) || '');
+      } catch (e) { $('pg-vinfo').textContent = 'No se pudo leer el voucher.'; }
+      refrescar();
+    });
+    $('pg-sugerir') && ($('pg-sugerir').onclick = () => {
+      const { d } = construir();
+      const { aplicaciones } = P.sugerirReparto(pend, d.dinero + d.vmonto + d.cred);
+      $$('.ap', bg).forEach((inp) => { const c = pend[+inp.dataset.i]; const a = aplicaciones.find((x) => x.acuerdoId === c.acuerdoId && x.cargoId === c.id); inp.value = a ? a.monto.toLocaleString('es-AR') : ''; });
+      refrescar();
+    });
+    $('pg-cancelar').onclick = cerrarModal;
+    $('pg-ok').onclick = () => {
+      const { d, op, exced } = construir();
+      if (d.err) { $('pg-zona').innerHTML = `<div class="aviso err">${E(d.err)}</div>`; return; }
+      if (exced > 0 && !$('pg-favor').checked) { $('pg-zona').innerHTML = '<div class="aviso warn">Hay un excedente: repartilo o tildá «Dejar el excedente a favor».</div>'; return; }
+      if (op.voucher && voucher.tipo === 'servicio' && !confirm(`Se descuenta 1 unidad de «${voucher.servicio}». ¿Confirmás?`)) return;
+      const err = P.validarOperacion(op, st, { voucherDisponible: voucher ? (voucher.tipo === 'servicio' ? Infinity : voucher.saldo) : null });
+      if (err) { $('pg-zona').innerHTML = `<div class="aviso err">${E(err)}</div>`; return; }
+      confirmarConReintento(op, $('pg-ok'), $('pg-zona'), async (r) => {
+        S.conCuenta.add(S.sel);
+        S.cuenta = await leerCuenta(S.sel);
+        const msj = r.yaExistia ? 'Este cobro ya estaba registrado: no se duplicó.' : P.mensajeConfirmacion(op, estadoActual());
+        cerrarModal(); renderCuenta(msj);
+      });
+    };
+    refrescar();
+  });
+}
+
+// ═══ Corregir (movimiento vinculado) ═══════════════════════════════════
+function modalCorregir(movId) {
+  const m = S.cuenta.movs.find((x) => x.id === movId); if (!m) return;
+  const opId = nuevoId('rev');
+  abrirModal(`<h2>Corregir movimiento</h2><div class="sub">${E(TIPO_MOV[m.tipo])} del ${P.fechaAR(m.fechaCobro)} · id ${E(m.id)}</div>
+    <p>Se registra una corrección vinculada que deja sin efecto este movimiento: devuelve lo aplicado a cada período${m.voucher ? ', repone el saldo del voucher' : ''}${m.creditoUsado ? ', devuelve el crédito usado' : ''}${m.dinero ? ' y figura como devolución en la caja de hoy' : ''}. El registro original se conserva.</p>
+    <label class="campo"><span>Motivo (obligatorio)</span><input class="input" id="cr-motivo" maxlength="160"></label>
+    <div id="cr-zona"></div><div class="pie"><button class="btn" id="cr-no">Cancelar</button><button class="btn pri" id="cr-ok">Registrar corrección</button></div>`, () => {
+    $('cr-no').onclick = cerrarModal;
+    $('cr-ok').onclick = () => {
+      const motivo = $('cr-motivo').value.trim();
+      if (motivo.length < 3) { $('cr-zona').innerHTML = '<div class="aviso err">Escribí el motivo.</div>'; return; }
+      const op = P.construirReversion({ ...m, id: m.id }, { id: opId, motivo, operador: operador(), fecha: P.hoyISO() });
+      confirmarConReintento(op, $('cr-ok'), $('cr-zona'), async () => { S.cuenta = await leerCuenta(S.sel); cerrarModal(); renderCuenta('Corrección registrada. Los saldos se actualizaron.'); });
+    };
+  });
+}
+
+// ═══ Acuerdos ══════════════════════════════════════════════════════════
+function modalAcuerdo() {
+  const hoyM = P.mesDe(P.hoyISO());
+  const id = nuevoId('ac');
+  abrirModal(`<h2>Fijar monto</h2><div class="sub">${E(nombreDe(S.sel))} · guardar un acuerdo no registra dinero.</div>
+    <label class="campo"><span>Concepto, tratamiento o plan</span><input class="input" id="ac-concepto" placeholder="Ej: Plan corporal mensual"></label>
+    <div class="seg">${[['mensual', 'Precio por mes'], ['total', 'Total del plan'], ['sesion', 'Por sesión']].map(([v, t], i) => `<label><input type="radio" name="mod" value="${v}" ${i === 0 ? 'checked' : ''}>${t}</label>`).join('')}</div>
+    <div data-mod="mensual"><div class="fila2"><label class="campo"><span>Precio por mes (pesos)</span><input class="input" id="ac-mensual" inputmode="numeric"></label><span></span>
+      <label class="campo"><span>Desde</span><input class="input" type="month" id="ac-desde" value="${hoyM}"></label><label class="campo"><span>Hasta</span><input class="input" type="month" id="ac-hasta" value="${hoyM}"></label></div></div>
+    <div data-mod="total" class="oculto"><div class="fila2"><label class="campo"><span>Total pactado (pesos)</span><input class="input" id="ac-total" inputmode="numeric"></label><label class="campo"><span>Cuotas</span><input class="input" id="ac-cuotas" type="number" min="1" max="36" value="1"></label></div>
+      <div id="ac-venc" class="fila2"></div>
+      <div class="fila2"><label class="campo"><span>Meses que cubre (opcional) · desde</span><input class="input" type="month" id="ac-cdesde"></label><label class="campo"><span>hasta</span><input class="input" type="month" id="ac-chasta"></label></div></div>
+    <div data-mod="sesion" class="oculto"><div class="fila2"><label class="campo"><span>Valor por sesión (pesos)</span><input class="input" id="ac-sesion" inputmode="numeric"></label><label class="campo"><span>Sesiones ya realizadas a cobrar</span><input class="input" id="ac-ses-ya" type="number" min="0" value="0"></label></div></div>
+    <label class="campo"><span>Sesiones incluidas en el plan (opcional)</span><input class="input" id="ac-incl" type="number" min="0" placeholder="Ej: 12"></label>
+    <div id="ac-prev" class="aviso info"></div><div id="ac-zona"></div>
+    <div class="pie"><button class="btn" id="ac-no">Cancelar</button><button class="btn pri" id="ac-ok">Guardar acuerdo</button></div>`, (bg) => {
+    const mod = () => bg.querySelector('input[name=mod]:checked').value;
+    const venc = () => { const n = Math.min(36, Math.max(1, +$('ac-cuotas').value || 1)); $('ac-venc').innerHTML = Array.from({ length: n }, (_, i) => `<label class="campo"><span>Vence cuota ${i + 1}${n === 1 ? ' (opcional)' : ''}</span><input class="input venc" type="date"></label>`).join(''); };
+    const armar = () => {
+      const m = mod();
+      const a = { id, pacienteId: S.sel, concepto: $('ac-concepto').value.trim(), modalidad: m, estado: 'vigente', sesionesIncluidas: +$('ac-incl').value || null };
+      if (m === 'mensual') Object.assign(a, { montoMensual: leerPesos($('ac-mensual')).pesos, desde: $('ac-desde').value, hasta: $('ac-hasta').value });
+      if (m === 'total') Object.assign(a, { total: leerPesos($('ac-total')).pesos, cuotas: +$('ac-cuotas').value || 1, vencimientos: $$('.venc', bg).map((x) => x.value || null), mesesCubiertos: P.rangoMeses($('ac-cdesde').value, $('ac-chasta').value || $('ac-cdesde').value) });
+      if (m === 'sesion') Object.assign(a, { valorSesion: leerPesos($('ac-sesion')).pesos, sesionesCargadas: +$('ac-ses-ya').value || 0 });
+      a.cargos = P.generarCargos(a);
+      return a;
+    };
+    const prev = () => {
+      $$('[data-mod]', bg).forEach((d) => d.classList.toggle('oculto', d.dataset.mod !== mod()));
+      const a = armar(); const err = P.validarAcuerdo(a);
+      $('ac-prev').innerHTML = err ? E(err) : `${a.cargos.length} cargo${a.cargos.length === 1 ? '' : 's'}: ${E(a.cargos.slice(0, 6).map((c) => `${P.etiquetaCargo(c)} ${P.formatearPesos(c.monto)}`).join(' · '))}${a.cargos.length > 6 ? '…' : ''} · Total ${P.formatearPesos(a.cargos.reduce((s, c) => s + c.monto, 0))}`;
+    };
+    venc();
+    bg.addEventListener('input', (e) => { if (e.target.id === 'ac-cuotas') venc(); prev(); });
+    bg.addEventListener('change', prev);
+    $('ac-no').onclick = cerrarModal;
+    $('ac-ok').onclick = async () => {
+      const a = armar(); const err = P.validarAcuerdo(a);
+      if (err) { $('ac-zona').innerHTML = `<div class="aviso err">${E(err)}</div>`; return; }
+      // Un mismo concepto no puede tener dos precios para el mismo mes.
+      if (a.modalidad === 'mensual') {
+        const st = estadoActual();
+        const choque = st.cargos.find((c) => c.tipo === 'mes' && P.normalizarNombre(c.concepto) === P.normalizarNombre(a.concepto) && a.cargos.some((n) => n.periodo === c.periodo));
+        if (choque) { $('ac-zona').innerHTML = `<div class="aviso err">«${E(a.concepto)}» ya tiene precio para ${E(P.nombreMes(choque.periodo))}. Para un precio nuevo, usá «Cambiar precio desde…» en ese acuerdo: así se respeta lo pactado antes.</div>`; return; }
+      }
+      $('ac-ok').disabled = true;
+      try {
+        await setDoc(doc(db, 'cuentasAcuerdos', a.id), { ...a, moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() });
+        S.conCuenta.add(S.sel);
+        if (!(await getDoc(doc(db, 'cuentasPagos', S.sel))).exists()) await setDoc(doc(db, 'cuentasPagos', S.sel), { pacienteId: S.sel, aplicado: {}, credito: 0, revertidos: {}, version: 0, actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
+        S.cuenta = await leerCuenta(S.sel); cerrarModal(); renderCuenta('Acuerdo guardado.');
+      } catch (e) { $('ac-zona').innerHTML = `<div class="aviso err">No se pudo guardar (${E(e.code || e.message)}). Podés reintentar: no se duplica.</div>`; $('ac-ok').disabled = false; }
+    };
+    prev();
+  });
+}
+// Precio nuevo desde un mes: el acuerdo anterior conserva sus meses y su
+// importe; los meses siguientes pasan a un acuerdo nuevo con el precio nuevo.
+function modalCambiarPrecio(acuerdoId) {
+  const a = S.cuenta.acuerdos.find((x) => x.id === acuerdoId); if (!a) return;
+  const sig = P.sumarMeses(P.mesDe(P.hoyISO()), 1);
+  abrirModal(`<h2>Cambiar precio</h2><div class="sub">${E(a.concepto)} · hoy ${P.formatearPesos(a.montoMensual)} por mes</div>
+    <div class="fila2"><label class="campo"><span>Desde el mes</span><input class="input" type="month" id="cp-desde" value="${sig > a.hasta ? a.hasta : sig}"></label><label class="campo"><span>Hasta</span><input class="input" type="month" id="cp-hasta" value="${a.hasta}"></label>
+    <label class="campo"><span>Precio nuevo por mes (pesos)</span><input class="input" id="cp-monto" inputmode="numeric"></label></div>
+    <p class="ayuda">Los meses anteriores conservan ${P.formatearPesos(a.montoMensual)}.</p><div id="cp-zona"></div>
+    <div class="pie"><button class="btn" id="cp-no">Cancelar</button><button class="btn pri" id="cp-ok">Guardar</button></div>`, () => {
+    $('cp-no').onclick = cerrarModal;
+    $('cp-ok').onclick = async () => {
+      const desde = $('cp-desde').value, hasta = $('cp-hasta').value, monto = leerPesos($('cp-monto')).pesos;
+      if (!desde || !hasta || desde > hasta || !(monto > 0)) { $('cp-zona').innerHTML = '<div class="aviso err">Revisá los meses y el precio.</div>'; return; }
+      const nuevoAc = { id: nuevoId('ac'), pacienteId: a.pacienteId, concepto: a.concepto, modalidad: 'mensual', montoMensual: monto, desde, hasta, estado: 'vigente', sesionesIncluidas: a.sesionesIncluidas || null, reemplazaA: a.id };
+      nuevoAc.cargos = P.generarCargos(nuevoAc);
+      try {
+        await runTransaction(db, async (tx) => {
+          const ar = doc(db, 'cuentasAcuerdos', a.id); const as = await tx.get(ar);
+          const cs = await tx.get(doc(db, 'cuentasPagos', a.pacienteId));
+          const apl = cs.exists() ? cs.data().aplicado || {} : {};
+          const cargos = as.data().cargos || [];
+          const salen = cargos.filter((c) => c.periodo >= desde);
+          if (salen.some((c) => (apl[P.claveCargo(a.id, c.id)] || 0) > 0)) throw new Error('Hay meses desde esa fecha con pagos aplicados. Corregí esos cobros o elegí un mes posterior.');
+          tx.update(ar, { cargos: cargos.filter((c) => c.periodo < desde), hasta: P.sumarMeses(desde, -1), actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
+          tx.set(doc(db, 'cuentasAcuerdos', nuevoAc.id), { ...nuevoAc, moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() });
+        });
+        S.cuenta = await leerCuenta(S.sel); cerrarModal(); renderCuenta(`Precio nuevo desde ${P.nombreMes(desde)}. Lo pactado antes se conserva.`);
+      } catch (e) { $('cp-zona').innerHTML = `<div class="aviso err">${E(e.message)}</div>`; }
+    };
+  });
+}
+async function anularAcuerdo(id) {
+  const motivo = prompt('Motivo para anular este acuerdo:'); if (!motivo || !motivo.trim()) return;
+  try {
+    await runTransaction(db, async (tx) => {
+      const cs = await tx.get(doc(db, 'cuentasPagos', S.sel)); const apl = cs.exists() ? cs.data().aplicado || {} : {};
+      if (Object.entries(apl).some(([k, v]) => k.startsWith(id + '|') && v > 0)) throw new Error('El acuerdo tiene pagos aplicados: corregí esos cobros primero.');
+      tx.update(doc(db, 'cuentasAcuerdos', id), { estado: 'anulado', motivoAnulacion: motivo.trim(), anuladoPor: operador(), anuladoEn: serverTimestamp() });
+    });
+    S.cuenta = await leerCuenta(S.sel); renderCuenta('Acuerdo anulado.');
+  } catch (e) { alert(e.message); }
+}
+async function masSesion(id) {
+  try {
+    await runTransaction(db, async (tx) => {
+      const r = doc(db, 'cuentasAcuerdos', id); const s = await tx.get(r); const a = s.data();
+      const n = (a.sesionesCargadas || 0) + 1;
+      tx.update(r, { sesionesCargadas: n, cargos: [...(a.cargos || []), { id: 's' + n, tipo: 'sesion', periodo: null, vence: P.hoyISO(), monto: a.valorSesion, etiqueta: `Sesión ${n} (${P.fechaAR(P.hoyISO())})` }], actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
+    });
+    S.cuenta = await leerCuenta(S.sel); renderCuenta('Sesión agregada a la cuenta.');
+  } catch (e) { alert('No se pudo agregar: ' + e.message); }
+}
+
+// ═══ Caja y cuenta por período ═════════════════════════════════════════
+let CAJA = null;
+async function cargarTodo() {
+  const [m, a, g] = await Promise.all([getDocs(collection(db, 'cuentasMovimientos')), getDocs(collection(db, 'cuentasAcuerdos')),
+    getDocs(collection(db, 'pagos')).catch(() => null)]);
+  CAJA = { movs: m.docs.map((d) => ({ id: d.id, ...d.data() })), acuerdos: a.docs.map((d) => ({ id: d.id, ...d.data() })),
+    agenda: g ? g.docs.map((d) => { const p = d.data(); const pesos = P.desdeMilesArs(p.monto) * (p.tipo === 'devolucion' ? -1 : 1); const md = p.metodoPago === 'efectivo' ? 'efectivo' : p.metodoPago === 'transferencia' ? 'transferencia' : 'otro';
+      return { id: d.id, tipo: 'agenda', pacienteId: String(p.pacienteKey || '').replace(/^dni:/, ''), fechaCobro: p.fechaEfectiva, dinero: pesos, medios: { efectivo: 0, transferencia: 0, otro: 0, [md]: pesos } }; }) : [] };
+}
+function initCaja() {
+  if (!$('cj-desde').value) { const h = P.hoyISO(); $('cj-desde').value = P.mesDe(h) + '-01'; $('cj-hasta').value = h; }
+  if (!CAJA) { $('cj-out').innerHTML = '<p class="vacio">Cargando…</p>'; cargarTodo().then(renderCaja).catch((e) => { $('cj-out').innerHTML = `<div class="aviso err">No se pudo leer (${E(e.code || e.message)}).</div>`; }); }
+  else renderCaja();
+}
+$('t-caja').addEventListener('click', (e) => {
+  const r = e.target.closest('[data-rango]'); if (!r) return;
+  const h = P.hoyISO(), m = P.mesDe(h);
+  if (r.dataset.rango === 'hoy') { $('cj-desde').value = h; $('cj-hasta').value = h; }
+  if (r.dataset.rango === 'mes') { $('cj-desde').value = m + '-01'; $('cj-hasta').value = h; }
+  if (r.dataset.rango === 'mesant') { const a = P.sumarMeses(m, -1); $('cj-desde').value = a + '-01'; $('cj-hasta').value = new Date(Date.UTC(+a.slice(0, 4), +a.slice(5, 7), 0)).toISOString().slice(0, 10); }
+  renderCaja();
+});
+['cj-desde', 'cj-hasta', 'cj-medio', 'cj-pac'].forEach((id) => $(id).addEventListener('input', () => CAJA && renderCaja()));
+$('cj-imprimir').onclick = () => window.print();
+function renderCaja() {
+  const desde = $('cj-desde').value, hasta = $('cj-hasta').value, medio = $('cj-medio').value || null, q = $('cj-pac').value.trim();
+  const filtraPac = (m) => !q || P.coincideBusqueda({ id: m.pacienteId || '', nombre: m.pacienteId ? nombreDe(m.pacienteId) : (m.compradorNombre || '') }, q);
+  const todos = [...CAJA.movs, ...CAJA.agenda].filter(filtraPac);
+  const c = P.caja(todos, { desde, hasta, medio });
+  const fila = (r) => `<tr><td>${r.fecha ? P.fechaAR(r.fecha) : '<b>Total</b>'}</td><td class="num">${P.formatearPesos(r.efectivo)}</td><td class="num">${P.formatearPesos(r.transferencia)}</td><td class="num">${P.formatearPesos(r.otro)}</td><td class="num">${P.formatearPesos(r.sinConsignar)}</td><td class="num">${P.formatearPesos(r.devoluciones)}</td><td class="num"><b>${P.formatearPesos(r.neto)}</b></td><td class="num">${r.operaciones}</td></tr>`;
+  // Cuenta por período: un renglón por paciente y mes cubierto.
+  const porPac = new Map();
+  CAJA.acuerdos.forEach((a) => { if (!porPac.has(a.pacienteId)) porPac.set(a.pacienteId, { acuerdos: [], movs: [] }); porPac.get(a.pacienteId).acuerdos.push(a); });
+  CAJA.movs.forEach((m) => { if (m.pacienteId && porPac.has(m.pacienteId)) porPac.get(m.pacienteId).movs.push(m); });
+  const periodos = [];
+  porPac.forEach((v, pid) => {
+    if (q && !P.coincideBusqueda({ id: pid, nombre: nombreDe(pid) }, q)) return;
+    const st = P.estadoCuenta({ acuerdos: v.acuerdos, movimientos: v.movs });
+    const meses = new Map();
+    st.cargos.filter((x) => x.tipo === 'mes' && (!desde || x.periodo >= P.mesDe(desde)) && (!hasta || x.periodo <= P.mesDe(hasta))).forEach((x) => {
+      const r = meses.get(x.periodo) || { pid, periodo: x.periodo, acordado: 0, aplicado: 0 }; r.acordado += x.monto; r.aplicado += Math.min(x.aplicado, x.monto); meses.set(x.periodo, r);
+    });
+    meses.forEach((r) => periodos.push({ ...r, pendiente: r.acordado - r.aplicado, estado: r.aplicado >= r.acordado ? 'cubierto' : r.aplicado > 0 ? 'parcial' : 'pendiente' }));
+  });
+  const estF = $('cj-estado') ? $('cj-estado').value : '';
+  const pf = periodos.filter((r) => !estF || r.estado === estF).sort((a, b) => a.periodo.localeCompare(b.periodo) || nombreDe(a.pid).localeCompare(nombreDe(b.pid)));
+  $('cj-out').innerHTML = `
+    <div class="card"><h3>Caja · ${P.fechaAR(desde)} a ${P.fechaAR(hasta)}${medio ? ' · ' + MEDIOS[medio] : ''}${q ? ' · ' + E(q) : ''}</h3>
+      <p class="ayuda">Por fecha real de cobro. Una operación combinada cuenta una vez y se reparte por medio. La venta de vouchers entra a caja; los canjes y el uso de crédito van aparte.</p>
+      <div style="overflow-x:auto"><table class="t"><thead><tr><th>Fecha</th><th class="num">Efectivo</th><th class="num">Transferencia</th><th class="num">Otros</th><th class="num">Medio sin consignar</th><th class="num">Devoluciones</th><th class="num">Neto</th><th class="num">Op.</th></tr></thead>
+      <tbody>${c.filas.map(fila).join('') || '<tr><td colspan="8" class="vacio">Sin cobros en el período.</td></tr>'}</tbody>
+      <tfoot>${c.filas.length ? fila({ ...c.total, fecha: '' }) : ''}</tfoot></table></div></div>
+    <div class="card"><h3>Aplicaciones sin dinero (canjes y crédito)</h3>
+      ${c.aplicacionesSinDinero.length ? `<table class="t">${c.aplicacionesSinDinero.map((m) => `<tr><td>${P.fechaAR(m.fechaCobro)}</td><td>${E(m.pacienteId ? nombreDe(m.pacienteId) : '')}</td><td>${m.voucher && m.voucher.monto ? 'Canje ' + E(m.voucher.id) + ' ' + P.formatearPesos(m.voucher.monto) : ''}${m.creditoUsado ? ' Crédito ' + P.formatearPesos(m.creditoUsado) : ''}</td></tr>`).join('')}</table>` : '<p class="vacio">Ninguna en el período.</p>'}</div>
+    <div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h3>Cuenta por período</h3>
+      <select class="input no-print" id="cj-estado" style="max-width:200px"><option value="">Todos los estados</option><option value="cubierto">Cubierto</option><option value="parcial">Parcial</option><option value="pendiente">Pendiente</option></select></div>
+      <div style="overflow-x:auto"><table class="t"><thead><tr><th>Mes</th><th>Paciente</th><th class="num">Acordado</th><th class="num">Aplicado</th><th class="num">Pendiente</th><th>Estado</th></tr></thead>
+      <tbody>${pf.map((r) => `<tr><td>${E(P.nombreMes(r.periodo))}</td><td>${E(nombreDe(r.pid))}</td><td class="num">${P.formatearPesos(r.acordado)}</td><td class="num">${P.formatearPesos(r.aplicado)}</td><td class="num">${P.formatearPesos(r.pendiente)}</td><td>${chip(r.estado)}</td></tr>`).join('') || '<tr><td colspan="6" class="vacio">Sin cargos mensuales en el período.</td></tr>'}</tbody></table></div></div>`;
+  if (estF) $('cj-estado').value = estF;
+  $('cj-estado').onchange = renderCaja;
+}
+
+// ═══ Vouchers ══════════════════════════════════════════════════════════
+let VCH = [];
+async function renderVouchers() {
+  $('vc-out').innerHTML = '<p class="vacio">Cargando…</p>';
+  try { VCH = (await getDocs(collection(db, 'vouchersPagos'))).docs.map((d) => ({ id: d.id, ...d.data() })); }
+  catch (e) { $('vc-out').innerHTML = `<div class="aviso err">No se pudo leer (${E(e.code || e.message)}).</div>`; return; }
+  pintarVouchers();
+}
+function pintarVouchers() {
+  const q = P.normalizarNombre($('vc-buscar').value);
+  const l = VCH.filter((v) => !q || P.normalizarNombre([v.id, v.compradorNombre, v.beneficiarioNombre].join(' ')).includes(q)).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  $('vc-out').innerHTML = l.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>Código</th><th>Fecha</th><th>Comprador → beneficiario</th><th>Valor</th><th class="num">Disponible</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${l.map((v) => { const est = P.estadoVoucher(v); return `<tr><td><b>${E(v.id)}</b>${v.origen === 'cortesia' ? ' <span class="chip info">Cortesía</span>' : ''}</td><td>${P.fechaAR(v.fecha)}</td><td>${E(v.compradorNombre || '—')} → ${E(v.beneficiarioNombre || 'Sin consignar')}</td>
+      <td>${v.tipo === 'servicio' ? E(v.servicio) + ' × ' + v.unidades : P.formatearPesos(v.nominal)}</td><td class="num">${v.tipo === 'servicio' ? v.unidadesDisponibles + ' u.' : P.formatearPesos(v.saldo)}</td>
+      <td><span class="chip ${est === 'disponible' ? 'ok' : est === 'parcial' ? 'warn' : 'neutro'}">${P.ETIQUETA_VOUCHER[est]}</span></td><td><button class="btn chico" data-vc="${E(v.id)}">Ver</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="vacio">No hay vouchers.</p>';
+}
+$('vc-buscar').addEventListener('input', pintarVouchers);
+$('vc-out').addEventListener('click', (e) => { const b = e.target.closest('[data-vc]'); if (b) verVoucher(b.dataset.vc); });
+$('vc-nuevo').onclick = () => modalVoucher();
+function camposMedios(pref) {
+  return `<div class="seg">${['efectivo', 'transferencia', 'combinado'].map((m, i) => `<label><input type="radio" name="${pref}-medio" value="${m}" ${i === 1 ? 'checked' : ''}>${MEDIOS[m]}</label>`).join('')}</div>
+    <div class="fila2"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="${pref}-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="${pref}-tr" inputmode="numeric"></label></div>`;
+}
+function leerMedios(pref) {
+  const ef = leerPesos($(pref + '-ef')), tr = leerPesos($(pref + '-tr'));
+  if (!ef.ok || !tr.ok) return { err: (ef.error || tr.error) };
+  return { medios: { efectivo: ef.pesos || 0, transferencia: tr.pesos || 0, otro: 0 }, dinero: (ef.pesos || 0) + (tr.pesos || 0) };
+}
+function modalVoucher() {
+  const opId = nuevoId('vv');
+  const sug = 'VC-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+  abrirModal(`<h2>Nuevo voucher</h2><div class="sub">El dinero entra a caja cuando se cobra la venta. Una cortesía no genera ingreso.</div>
+    <div class="seg">${[['venta', 'Venta'], ['cortesia', 'Cortesía del espacio']].map(([v, t], i) => `<label><input type="radio" name="vorig" value="${v}" ${i === 0 ? 'checked' : ''}>${t}</label>`).join('')}</div>
+    <div class="fila2"><label class="campo"><span>Código único</span><input class="input" id="vn-cod" value="${sug}"></label><label class="campo"><span>Fecha</span><input class="input" type="date" id="vn-fecha" value="${P.hoyISO()}"></label></div>
+    <div class="seg">${[['importe', 'Por importe'], ['servicio', 'Por servicio']].map(([v, t], i) => `<label><input type="radio" name="vtipo" value="${v}" ${i === 0 ? 'checked' : ''}>${t}</label>`).join('')}</div>
+    <div class="fila2" id="vn-imp"><label class="campo"><span>Valor nominal (pesos)</span><input class="input" id="vn-nominal" inputmode="numeric"></label><span></span></div>
+    <div class="fila2 oculto" id="vn-serv"><label class="campo"><span>Servicio cubierto</span><input class="input" id="vn-servicio"></label><label class="campo"><span>Unidades</span><input class="input" type="number" min="1" id="vn-unid" value="1"></label><label class="campo"><span>Valor de referencia por unidad (pesos)</span><input class="input" id="vn-valref" inputmode="numeric"></label></div>
+    <div class="fila2"><label class="campo"><span>Comprador</span><input class="input" id="vn-comprador"></label><label class="campo"><span>Beneficiario (si se conoce)</span><input class="input" id="vn-benef"></label>
+      <label class="campo"><span>Vigencia hasta (si se acordó)</span><input class="input" type="date" id="vn-vence"></label></div>
+    <div id="vn-venta"><label class="campo"><span>Precio real de venta (pesos)</span><input class="input" id="vn-precio" inputmode="numeric"></label>
+      <p class="ayuda">Cobrado hoy (puede ser una seña; el resto se registra después):</p>${camposMedios('vn')}</div>
+    <div id="vn-zona"></div><div class="pie"><button class="btn" id="vn-no">Cancelar</button><button class="btn pri" id="vn-ok">Guardar voucher</button></div>`, (bg) => {
+    const val = (n) => bg.querySelector(`input[name=${n}]:checked`).value;
+    bg.addEventListener('change', () => { $('vn-imp').classList.toggle('oculto', val('vtipo') !== 'importe'); $('vn-serv').classList.toggle('oculto', val('vtipo') !== 'servicio'); $('vn-venta').classList.toggle('oculto', val('vorig') !== 'venta'); });
+    $('vn-no').onclick = cerrarModal;
+    $('vn-ok').onclick = async () => {
+      const cod = P.normalizarCodigo($('vn-cod').value);
+      const tipo = val('vtipo'), origen = val('vorig');
+      const nominal = tipo === 'importe' ? leerPesos($('vn-nominal')).pesos : (leerPesos($('vn-valref')).pesos || 0) * (+$('vn-unid').value || 1);
+      const precio = origen === 'venta' ? leerPesos($('vn-precio')).pesos : 0;
+      const md = origen === 'venta' ? leerMedios('vn') : { medios: { efectivo: 0, transferencia: 0, otro: 0 }, dinero: 0 };
+      const err = !cod ? 'Falta el código.' : tipo === 'importe' && !(nominal > 0) ? 'Indicá el valor nominal.' : tipo === 'servicio' && !$('vn-servicio').value.trim() ? 'Indicá el servicio.' : origen === 'venta' && !(precio > 0) ? 'Indicá el precio real de venta.' : md.err ? md.err : md.dinero > precio && origen === 'venta' ? 'Lo cobrado supera el precio de venta.' : null;
+      if (err) { $('vn-zona').innerHTML = `<div class="aviso err">${E(err)}</div>`; return; }
+      const v = { codigo: cod, tipo, origen, fecha: $('vn-fecha').value || P.hoyISO(), nominal: tipo === 'importe' ? nominal : nominal || null, saldo: tipo === 'importe' ? nominal : 0,
+        servicio: tipo === 'servicio' ? $('vn-servicio').value.trim() : null, unidades: tipo === 'servicio' ? (+$('vn-unid').value || 1) : null, unidadesDisponibles: tipo === 'servicio' ? (+$('vn-unid').value || 1) : null,
+        precioVenta: precio, compradorNombre: $('vn-comprador').value.trim(), beneficiarioNombre: $('vn-benef').value.trim(), vence: $('vn-vence').value || null,
+        anulado: false, moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() };
+      $('vn-ok').disabled = true;
+      try {
+        await runTransaction(db, async (tx) => {
+          const vr = doc(db, 'vouchersPagos', cod);
+          if ((await tx.get(vr)).exists()) throw new Error('Ya existe un voucher con ese código.');
+          tx.set(vr, v);
+          if (md.dinero > 0) tx.set(doc(db, 'cuentasMovimientos', opId), { id: opId, tipo: 'venta_voucher', pacienteId: null, compradorNombre: v.compradorNombre, fechaCobro: v.fecha, medios: md.medios, dinero: md.dinero,
+            voucher: { id: cod, monto: 0 }, voucherId: cod, creditoUsado: 0, creditoOrigen: [], aplicaciones: [], aCredito: 0, periodosDeclarados: [], revierte: null,
+            registradoEn: serverTimestamp(), registradoMs: Date.now(), operador: operador(), moneda: P.MONEDA, unidad: P.UNIDAD });
+        });
+        cerrarModal(); CAJA = null; await renderVouchers(); verVoucher(cod);
+      } catch (e) { $('vn-zona').innerHTML = `<div class="aviso err">${E(e.message)}</div>`; $('vn-ok').disabled = false; }
+    };
+  });
+}
+async function verVoucher(cod) {
+  const v = VCH.find((x) => x.id === cod); if (!v) return;
+  const movs = (await getDocs(query(collection(db, 'cuentasMovimientos'), where('voucherId', '==', cod)))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const ventas = movs.filter((m) => m.tipo === 'venta_voucher' || m.tipo === 'devolucion_voucher');
+  const canjes = movs.filter((m) => m.tipo !== 'venta_voucher' && m.tipo !== 'devolucion_voucher');
+  const cobrado = ventas.reduce((s, m) => s + (m.dinero || 0), 0);
+  const est = P.estadoVoucher(v);
+  const usado = v.tipo === 'servicio' ? `${v.unidades - v.unidadesDisponibles} u.` : P.formatearPesos((v.nominal || 0) - (v.saldo || 0));
+  abrirModal(`<h2>Voucher ${E(cod)}</h2><div class="sub">${E(v.origen === 'cortesia' ? 'Cortesía del espacio' : 'Venta')} · ${P.fechaAR(v.fecha)} · <span class="chip ${est === 'disponible' ? 'ok' : 'neutro'}">${P.ETIQUETA_VOUCHER[est]}</span></div>
+    <table class="t"><tr><td>Valor</td><td class="num">${v.tipo === 'servicio' ? E(v.servicio) + ' × ' + v.unidades : P.formatearPesos(v.nominal)}</td></tr><tr><td>Disponible</td><td class="num">${v.tipo === 'servicio' ? v.unidadesDisponibles + ' u.' : P.formatearPesos(v.saldo)}</td></tr>
+    <tr><td>Precio de venta</td><td class="num">${P.formatearPesos(v.precioVenta)}</td></tr><tr><td>Cobrado</td><td class="num">${P.formatearPesos(cobrado)}</td></tr><tr><td>Utilizado</td><td class="num">${usado}</td></tr>
+    <tr><td>Comprador → beneficiario</td><td class="num">${E(v.compradorNombre || 'Sin consignar')} → ${E(v.beneficiarioNombre || 'Sin consignar')}</td></tr>${v.vence ? `<tr><td>Vence</td><td class="num">${P.fechaAR(v.vence)}</td></tr>` : ''}</table>
+    <h3 style="font-size:16px;margin-top:12px">Cómo se abonó</h3>${ventas.length ? ventas.map((m) => `<p>${P.fechaAR(m.fechaCobro)} · ${P.formatearPesos(m.dinero)} · ${E(Object.entries(m.medios || {}).filter(([, x]) => x).map(([k, x]) => MEDIOS[k] + ' ' + P.formatearPesos(x)).join(' + '))} <span class="ayuda">${E(m.operador || '')}</span></p>`).join('') : `<p class="ayuda">${v.origen === 'cortesia' ? 'Cortesía: ingreso de caja cero.' : 'Sin cobros registrados.'}</p>`}
+    <h3 style="font-size:16px">Canjes</h3>${canjes.length ? canjes.map((m) => `<p>${P.fechaAR(m.fechaCobro)} · ${E(m.pacienteId ? nombreDe(m.pacienteId) : '')} · ${m.voucher.monto < 0 ? 'Reversión ' : ''}${P.formatearPesos(Math.abs(m.voucher.monto))}${m.voucher.unidades ? ' (' + m.voucher.unidades + ' u.)' : ''}</p>`).join('') : '<p class="ayuda">Sin canjes.</p>'}
+    ${v.origen === 'venta' && !v.anulado && cobrado < v.precioVenta ? `<div class="card"><b>Registrar otra entrega de la compra</b>${camposMedios('ve')}<div class="fila2"><label class="campo"><span>Fecha</span><input class="input" type="date" id="ve-fecha" value="${P.hoyISO()}"></label></div><button class="btn pri" id="ve-ok">Registrar entrega</button></div>` : ''}
+    ${!v.anulado ? `<details><summary class="ayuda">Anular / devolver</summary><p class="ayuda">${canjes.length ? `Ya se utilizó ${usado}: devolvé solo lo que corresponda a la parte sin usar.` : 'Sin canjes previos.'}</p>
+      <label class="campo"><span>Importe a devolver (pesos, 0 si no hay devolución)</span><input class="input" id="vd-monto" inputmode="numeric" value="0"></label><label class="campo"><span>Motivo</span><input class="input" id="vd-motivo"></label><button class="btn peligro" id="vd-ok">Anular voucher</button></details>` : ''}
+    <div id="vd-zona"></div><div class="pie"><button class="btn" onclick="document.getElementById('modal-raiz').innerHTML=''">Cerrar</button></div>`, () => {
+    const op = { id: nuevoId('vv') };
+    $('ve-ok') && ($('ve-ok').onclick = () => {
+      const md = leerMedios('ve'); if (md.err || !(md.dinero > 0)) { $('vd-zona').innerHTML = `<div class="aviso err">${E(md.err || 'Ingresá el importe.')}</div>`; return; }
+      if (cobrado + md.dinero > v.precioVenta) { $('vd-zona').innerHTML = '<div class="aviso err">Supera el precio de venta.</div>'; return; }
+      confirmarConReintento({ ...op, tipo: 'venta_voucher', pacienteId: null, compradorNombre: v.compradorNombre, fechaCobro: $('ve-fecha').value || P.hoyISO(), medios: md.medios, dinero: md.dinero,
+        voucher: { id: cod, monto: 0 }, voucherId: cod, creditoUsado: 0, creditoOrigen: [], aplicaciones: [], aCredito: 0, periodosDeclarados: [], revierte: null }, $('ve-ok'), $('vd-zona'), async () => { CAJA = null; await renderVouchers(); verVoucher(cod); });
+    });
+    $('vd-ok') && ($('vd-ok').onclick = async () => {
+      const r = leerPesos($('vd-monto')); const motivo = $('vd-motivo').value.trim();
+      if (!r.ok || (r.pesos || 0) > cobrado) { $('vd-zona').innerHTML = `<div class="aviso err">La devolución no puede superar lo cobrado (${P.formatearPesos(cobrado)}).</div>`; return; }
+      if (motivo.length < 3) { $('vd-zona').innerHTML = '<div class="aviso err">Escribí el motivo.</div>'; return; }
+      if (!confirm(`Anular ${cod}${r.pesos ? ' y devolver ' + P.formatearPesos(r.pesos) : ''}. Lo ya utilizado (${usado}) queda registrado. ¿Confirmás?`)) return;
+      try {
+        await runTransaction(db, async (tx) => {
+          const vr = doc(db, 'vouchersPagos', cod);
+          const vs = await tx.get(vr); if (vs.data().anulado) throw new Error('Ya estaba anulado.');
+          tx.update(vr, { anulado: true, saldo: 0, unidadesDisponibles: v.tipo === 'servicio' ? 0 : null, motivoAnulacion: motivo, anuladoPor: operador(), anuladoEn: serverTimestamp() });
+          if (r.pesos > 0) tx.set(doc(db, 'cuentasMovimientos', op.id), { id: op.id, tipo: 'devolucion_voucher', pacienteId: null, compradorNombre: v.compradorNombre, fechaCobro: P.hoyISO(),
+            medios: { efectivo: 0, transferencia: -r.pesos, otro: 0 }, dinero: -r.pesos, voucher: { id: cod, monto: 0 }, voucherId: cod, creditoUsado: 0, creditoOrigen: [], aplicaciones: [], aCredito: 0,
+            periodosDeclarados: [], revierte: null, motivo, registradoEn: serverTimestamp(), registradoMs: Date.now(), operador: operador(), moneda: P.MONEDA, unidad: P.UNIDAD });
+        });
+        CAJA = null; cerrarModal(); renderVouchers();
+      } catch (e) { $('vd-zona').innerHTML = `<div class="aviso err">${E(e.message)}</div>`; }
+    });
+  });
+}
+
+// ═══ Operadores (solo Gimena) ══════════════════════════════════════════
+async function renderOperadores() {
+  const s = await getDoc(doc(db, 'pagosConfig', 'operadores')).catch(() => null);
+  const emails = s && s.exists() ? s.data().emails || [] : [];
+  $('op-lista').innerHTML = emails.length ? emails.map((e) => `<div class="acciones" style="padding:4px 0"><span style="flex:1">${E(e)}</span><button class="btn chico peligro" data-quitar="${E(e)}">Quitar</button></div>`).join('') : '<p class="vacio">Solo vos tenés acceso.</p>';
+  $('op-lista').onclick = async (ev) => { const b = ev.target.closest('[data-quitar]'); if (!b) return; await setDoc(doc(db, 'pagosConfig', 'operadores'), { emails: emails.filter((x) => x !== b.dataset.quitar), actualizadoPor: operador(), actualizadoEn: serverTimestamp() }); renderOperadores(); };
+  $('op-agregar').onclick = async () => {
+    const e = $('op-email').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
+    await setDoc(doc(db, 'pagosConfig', 'operadores'), { emails: [...new Set([...emails, e])], actualizadoPor: operador(), actualizadoEn: serverTimestamp() }); $('op-email').value = ''; renderOperadores();
+  };
+}
+
+// ═══ Importación de la planilla ════════════════════════════════════════
+const IMP = { items: [], meta: null, huella: null, filtro: 'todas', loteId: null };
+function cargarPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); }; s.onerror = () => rej(new Error('No se pudo cargar el lector de PDF.')); document.head.appendChild(s); });
+}
+async function leerPdf(buf) {
+  const lib = await cargarPdfJs();
+  const pdf = await lib.getDocument({ data: new Uint8Array(buf) }).promise;
+  const paginas = [];
+  for (let i = 1; i <= pdf.numPages; i++) { const tc = await (await pdf.getPage(i)).getTextContent(); paginas.push(tc.items.map((it) => ({ str: it.str, x: it.transform[4], y: it.transform[5] }))); }
+  return paginas;
+}
+$('imp-archivo').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  $('imp-out').innerHTML = '<p class="vacio">Leyendo el PDF en este navegador…</p>';
+  try {
+    const buf = await f.arrayBuffer();
+    const huella = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const paginas = typeof window.__leerPdfPrueba === 'function' ? await window.__leerPdfPrueba(buf) : await leerPdf(buf);
+    await prepararImportacion(paginas, huella, f.name);
+  } catch (err) { console.error(err); $('imp-out').innerHTML = `<div class="aviso err">${E(err.message || 'No se pudo leer el PDF.')}</div>`; }
+  e.target.value = '';
+});
+async function prepararImportacion(paginas, huella, nombreArchivo) {
+  const meta = P.leerEncabezado(paginas);
+  const filas = P.leerFilas(paginas), notas = P.leerNotas(paginas);
+  if (!filas.length) throw new Error('No se encontraron renglones con el formato de la planilla.');
+  const loteRef = doc(db, 'importacionesPagos', meta.docId);
+  const [ls, fs] = await Promise.all([getDoc(loteRef), getDocs(collection(db, 'importacionesPagos', meta.docId, 'filas'))]);
+  const lote = ls.exists() ? ls.data() : null;
+  const guardadas = fs.docs.map((d) => ({ clave: d.id, ...d.data() }));
+  const leidas = [
+    ...filas.map((f) => ({ tipo: 'fila', clave: P.claveFila(meta.docId, f.renglon), hash: P.hashFila(f), ...f })),
+    ...notas.map((n) => ({ tipo: 'nota', clave: P.claveNota(meta.docId, n), hash: P.hashNota(n), seccion: n.seccion, referencia: n.referencia, texto: n.texto, lineas: n.lineas, lectura: n.lectura, pagina: n.pagina })),
+  ];
+  const comparadas = P.compararReimportacion(leidas, guardadas);
+  // Vínculo de cada nota con su(s) renglón(es): la nota «dic» del 44 queda
+  // enlazada al mismo antecedente que el renglón 44.
+  const porRenglon = new Map(comparadas.filter((x) => x.tipo === 'fila').map((x) => [x.renglon, x]));
+  IMP.items = comparadas.map((x) => {
+    const prev = x.previo;
+    const it = { ...x, estado: prev ? prev.estado || 'pendiente' : 'pendiente', creados: prev ? prev.creados || [] : [], vinculadoA: prev ? prev.vinculadoA || null : null };
+    if (x.tipo === 'fila') {
+      const prop = P.interpretarAnotacion(x.anotacion, { mesPlanilla: meta.mesPlanilla });
+      const vin = P.vincularPaciente(x.nombre, S.pacientes);
+      it.prop = prop; it.vin = vin;
+      it.d = prev && prev.decision ? { ...prev.decision } : { pacienteId: vin.estado === 'clara' ? vin.candidatos[0] : null, interpretacion: prop.interpretacion, importe: prop.importe, escalaConfirmada: prop.cifras.length ? prop.cifras[0].completo : true, periodos: prop.periodos.length ? prop.periodos : (prop.interpretacion === 'monto_acordado' && meta.mesPlanilla ? [meta.mesPlanilla] : []), sesiones: prop.sesiones };
+    } else {
+      it.renglones = P.referenciaRenglones(x.referencia);
+      it.lineasInt = P.interpretarNota(x, { mesPlanilla: meta.mesPlanilla });
+      const unico = it.renglones.length === 1 ? porRenglon.get(it.renglones[0]) : null;
+      it.vin = unico ? { estado: 'renglon', candidatos: [] } : P.vincularPaciente(x.referencia.replace(/\[.*\]/, ''), S.pacientes);
+      it.d = prev && prev.decision ? { ...prev.decision } : { pacienteId: null, renglonVinculado: unico ? unico.renglon : null, crearLineas: [], escalaConfirmada: false };
+      if (unico) unico.notas = [...(unico.notas || []), x.clave];
+    }
+    return it;
+  });
+  // Paciente de la nota de un solo renglón = el del renglón.
+  IMP.items.filter((x) => x.tipo === 'nota' && x.d.renglonVinculado && !x.d.pacienteId).forEach((x) => { const f = porRenglon.get(x.d.renglonVinculado); if (f) x.d.pacienteId = IMP.items.find((y) => y.clave === f.clave).d.pacienteId; });
+  IMP.meta = { ...meta, nombreArchivo, huellaYaVista: lote && (lote.huellas || []).includes(huella), loteAnterior: lote };
+  IMP.huella = huella;
+  renderImportacion();
+}
+const SIT = { nuevo: ['info', 'Nuevo'], ya_importado: ['ok', 'Ya importado'], modificado: ['warn', 'Modificado para revisar'] };
+const VIN = { clara: ['ok', 'Coincidencia clara'], probable: ['warn', 'Probable: confirmá'], multiple: ['warn', 'Varias coincidencias'], sin_encontrar: ['err', 'Sin encontrar'], renglon: ['info', 'Del renglón'] };
+const LEC = (l) => /^Ambas/.test(l) ? ['ok', l] : /Solo en 2/.test(l) ? ['warn', l] : ['info', l || '—'];
+function filtrar(x) {
+  const f = IMP.filtro;
+  if (f === 'claras') return x.vin && x.vin.estado === 'clara' && x.estado !== 'confirmada';
+  if (f === 'revisar') return x.estado !== 'confirmada' && x.estado !== 'omitida' && ((x.prop && x.prop.porRevisar) || !x.d.pacienteId || x.situacion === 'modificado' || (x.vin && x.vin.estado !== 'clara'));
+  if (f === 'pendientes') return x.estado !== 'confirmada' && x.estado !== 'omitida';
+  if (f === 'confirmadas') return x.estado === 'confirmada';
+  if (f === 'notas') return x.tipo === 'nota';
+  return true;
+}
+function selectPaciente(x) {
+  const cands = new Set([...(x.vin ? x.vin.candidatos : []), x.d.pacienteId].filter(Boolean));
+  return `<select class="input" data-f="pacienteId"><option value="">— Elegir —</option>${[...cands].map((id) => `<option value="${E(id)}" ${x.d.pacienteId === id ? 'selected' : ''}>${E(nombreDe(id))}</option>`).join('')}<option value="__buscar">Buscar otro…</option></select>`;
+}
+function itemHtml(x) {
+  const [sk, st] = SIT[x.situacion] || ['neutro', x.situacion];
+  const [vk, vt] = x.vin ? VIN[x.vin.estado] || ['neutro', ''] : ['neutro', ''];
+  const dis = x.estado === 'confirmada' ? 'disabled' : '';
+  const cab = `<div class="imp-cab">${x.tipo === 'fila' ? `<b>${x.renglon}</b><b>${E(x.nombre)}</b>` : `<b>Nota ${x.seccion === 'margen' ? 'al margen' : 'al pie'}</b><b>${E(x.referencia)}</b>`}
+    <span class="chip ${LEC(x.lectura)[0]}">${E(LEC(x.lectura)[1])}</span><span class="chip ${sk}">${st}</span><span class="chip ${vk}">${vt}</span>
+    ${x.estado === 'confirmada' ? '<span class="chip ok">Confirmada</span>' : x.estado === 'omitida' ? '<span class="chip neutro">Omitida</span>' : x.estado === 'revisada' ? '<span class="chip info">Revisión guardada</span>' : ''}
+    <span class="ayuda">pág. ${x.pagina}</span></div>`;
+  if (x.tipo === 'nota') {
+    return `<div class="imp-item ${x.estado}" data-clave="${E(x.clave)}"><input type="checkbox" class="imp-sel" ${dis} aria-label="Seleccionar"><div>${cab}
+      <div style="margin:6px 0"><span class="lit">${E(x.texto)}</span></div>
+      ${x.lineasInt.map((l, i) => `<div class="ayuda">${l.tachado ? '<span class="chip neutro">Tachado</span> ' : ''}<span class="chip ${l.clase === 'deuda' ? 'err' : l.clase === 'observacion' ? 'neutro' : 'ok'}">${{ pago: 'Pago', entrega_parcial: 'Entrega parcial', deuda: 'Meses adeudados', observacion: 'Observación' }[l.clase]}</span> ${E(l.linea)}${l.periodos.length ? ' · ' + E(l.periodos.map((m) => P.nombreMes(m)).join(', ')) : ''}${l.importe && !l.tachado && (l.clase === 'pago' || l.clase === 'entrega_parcial') ? ` · <label><input type="checkbox" data-linea="${i}" ${(x.d.crearLineas || []).includes(i) ? 'checked' : ''} ${dis}> Crear pago histórico de ${P.formatearPesos(l.importe)}${l.cifra && !l.cifra.completo ? ` (${E(l.cifra.literal)} en miles)` : ''}</label>` : ''}</div>`).join('')}
+      <div class="imp-grid"><label class="campo"><span>Paciente ${x.d.renglonVinculado ? '(del renglón ' + x.d.renglonVinculado + ')' : x.renglones.length > 1 ? '(nota compartida: pendiente de asignación)' : '(nombre abreviado: identificá)'}</span>${selectPaciente(x)}</label>
+      <label class="campo"><span>Escala</span><label><input type="checkbox" data-f="escalaConfirmada" ${x.d.escalaConfirmada ? 'checked' : ''} ${dis}> Escala validada</label></label></div></div></div>`;
+  }
+  const p = x.prop;
+  return `<div class="imp-item ${x.estado}" data-clave="${E(x.clave)}"><input type="checkbox" class="imp-sel" ${dis} aria-label="Seleccionar"><div>${cab}
+    <div style="margin:6px 0">Anotación: <span class="lit">${E(x.anotacion || '(en blanco)')}</span> <span class="chip neutro">${{ blanco: 'En blanco', guion: 'Guion', marca: 'Marca', texto: 'Texto' }[p.clase]}</span>${p.sesiones ? ` <span class="chip info">${p.sesiones} sesiones</span>` : ''}${(x.notas || []).length ? ' <span class="chip info">Tiene nota al margen</span>' : ''}</div>
+    <div class="ayuda">${E(p.motivo)}${p.faltantes.length ? ' · Falta: ' + E(p.faltantes.join(', ')) : ''}</div>
+    <div class="imp-grid">
+      <label class="campo"><span>Paciente</span>${selectPaciente(x)}</label>
+      <label class="campo"><span>Interpretación</span><select class="input" data-f="interpretacion" ${dis}>${Object.entries(P.INTERPRETACIONES).map(([k, t]) => `<option value="${k}" ${x.d.interpretacion === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="campo"><span>Importe propuesto (pesos)${p.cifras[0] && !p.cifras[0].completo ? ` · original «${E(p.cifras[0].literal)}»` : ''}</span><input class="input" data-f="importe" value="${x.d.importe ? x.d.importe.toLocaleString('es-AR') : ''}" ${dis}>
+        <label class="ayuda"><input type="checkbox" data-f="escalaConfirmada" ${x.d.escalaConfirmada ? 'checked' : ''} ${dis}> Escala validada</label></label>
+      <label class="campo"><span>Períodos (AAAA-MM, separados por coma)</span><input class="input" data-f="periodos" value="${E((x.d.periodos || []).join(', '))}" ${dis}></label>
+    </div></div></div>`;
+}
+function renderImportacion(aviso) {
+  const m = IMP.meta;
+  const r = P.resumenLote(IMP.items.map((x) => ({ tipo: x.tipo, pacienteId: x.d.pacienteId, estado: x.estado, interpretacion: x.d.interpretacion, importeConfirmado: x.estado === 'confirmada' ? x.importeConfirmado || 0 : 0 })));
+  const lista = IMP.items.filter(filtrar);
+  $('imp-out').innerHTML = `
+    <div class="card"><h3>${E(m.nombreArchivo)} · planilla del ${P.fechaAR(m.fecha)}</h3>
+      ${m.huellaYaVista ? '<div class="aviso info">Este mismo archivo ya se había abierto: se recuperaron las revisiones guardadas.</div>' : m.loteAnterior ? '<div class="aviso warn">Ya hay un lote de esta planilla: se comparó renglón por renglón (Ya importado / Modificado / Nuevo).</div>' : ''}
+      ${aviso ? `<div class="aviso ok">${E(aviso)}</div>` : ''}
+      <div class="resumen-lote">
+        <div class="kpi"><span>Renglones leídos</span><b>${r.leidas}</b>${m.renglonesDeclarados ? `<small>la planilla declara ${m.renglonesDeclarados}</small>` : ''}</div><div class="kpi"><span>Notas</span><b>${r.notas}</b></div>
+        <div class="kpi"><span>Vinculadas</span><b>${r.vinculadas}</b></div><div class="kpi"><span>Confirmadas</span><b>${r.confirmadas}</b></div><div class="kpi"><span>Pendientes</span><b>${r.pendientes}</b></div><div class="kpi"><span>Omitidas</span><b>${r.omitidas}</b></div>
+      </div>
+      ${Object.keys(r.importes).length ? `<p class="ayuda">Importes confirmados: ${Object.entries(r.importes).map(([k, v]) => `${P.INTERPRETACIONES[k] || k} ${P.formatearPesos(v)}`).join(' · ')}</p>` : ''}
+      <p class="ayuda">Confirmar la escala no confirma que el dinero se cobró. Un pago histórico sin día queda fuera de los cierres diarios. La importación nunca crea pacientes.</p></div>
+    <div class="imp-tool"><select class="input" id="imp-filtro" style="max-width:240px">${[['todas', 'Todas'], ['claras', 'Coincidencias claras'], ['revisar', 'Por revisar'], ['pendientes', 'Pendientes'], ['confirmadas', 'Confirmadas'], ['notas', 'Notas']].map(([v, t]) => `<option value="${v}" ${IMP.filtro === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <button class="btn chico" id="imp-sel-todo">Seleccionar visibles</button><button class="btn chico" id="imp-escala">Validar escala de seleccionadas</button>
+      <button class="btn chico" id="imp-guardar">Guardar revisión</button><button class="btn chico" id="imp-omitir">Omitir seleccionadas</button><button class="btn pri" id="imp-confirmar">Confirmar seleccionadas</button></div>
+    <div id="imp-zona"></div>
+    <div id="imp-lista">${lista.map(itemHtml).join('') || '<p class="vacio">Nada en este filtro.</p>'}</div>`;
+  $('imp-filtro').onchange = (e) => { IMP.filtro = e.target.value; renderImportacion(); };
+  $('imp-sel-todo').onclick = () => $$('.imp-sel:not(:disabled)').forEach((c) => { c.checked = true; });
+  $('imp-escala').onclick = () => { seleccionados().forEach((x) => { x.d.escalaConfirmada = true; }); renderImportacion('Escala validada en las seleccionadas (no confirma cobros).'); };
+  $('imp-guardar').onclick = () => guardarRevision(IMP.items.filter((x) => x.estado !== 'confirmada'), 'revisada');
+  $('imp-omitir').onclick = () => { const s = seleccionados(); s.forEach((x) => { x.estado = 'omitida'; }); guardarRevision(s, 'omitida'); };
+  $('imp-confirmar').onclick = confirmarSeleccionados;
+}
+const itemDe = (el) => IMP.items.find((x) => x.clave === el.closest('[data-clave]').dataset.clave);
+const seleccionados = () => $$('.imp-sel:checked').map(itemDe);
+$('imp-out').addEventListener('change', (e) => {
+  const el = e.target; if (!el.closest('[data-clave]')) return;
+  const x = itemDe(el);
+  if (el.dataset.linea != null) { const i = +el.dataset.linea; x.d.crearLineas = el.checked ? [...new Set([...(x.d.crearLineas || []), i])] : (x.d.crearLineas || []).filter((n) => n !== i); return; }
+  const f = el.dataset.f; if (!f) return;
+  if (f === 'pacienteId' && el.value === '__buscar') {
+    const q = prompt('Buscar paciente (nombre, apellido o DNI):'); el.value = x.d.pacienteId || '';
+    if (!q) return;
+    const res = S.pacientes.filter((p) => P.coincideBusqueda(p, q)).slice(0, 8);
+    if (!res.length) { alert('Sin resultados. La importación no crea pacientes: cargala primero en Pacientes.'); return; }
+    x.vin = { ...x.vin, candidatos: [...new Set([...res.map((p) => p.id), ...(x.vin.candidatos || [])])] };
+    if (res.length === 1) x.d.pacienteId = res[0].id;
+    renderImportacion(); return;
+  }
+  if (f === 'escalaConfirmada') x.d.escalaConfirmada = el.checked;
+  else if (f === 'importe') { const r = P.parsearPesos(el.value); x.d.importe = r.ok ? r.pesos : x.d.importe; }
+  else if (f === 'periodos') x.d.periodos = el.value.split(/[ ,;]+/).map((s) => s.trim()).filter((s) => /^\d{4}-\d{2}$/.test(s));
+  else x.d[f] = el.value || null;
+});
+async function guardarLote() {
+  const m = IMP.meta;
+  const prev = m.loteAnterior || {};
+  const loteId = IMP.loteId || (IMP.loteId = nuevoId('lote'));
+  const lotes = [...(prev.lotes || [])];
+  if (!lotes.some((l) => l.loteId === loteId)) lotes.push({ loteId, operador: operador(), fechaMs: Date.now(), huella: IMP.huella, archivo: m.nombreArchivo });
+  const r = P.resumenLote(IMP.items.map((x) => ({ tipo: x.tipo, pacienteId: x.d.pacienteId, estado: x.estado, interpretacion: x.d.interpretacion, importeConfirmado: x.importeConfirmado || 0 })));
+  await setDoc(doc(db, 'importacionesPagos', m.docId), { docId: m.docId, centro: m.centro, tipo: m.tipo, fechaPlanilla: m.fecha, huellas: [...new Set([...(prev.huellas || []), IMP.huella])], lotes, resumen: r, actualizadoEn: serverTimestamp(), actualizadoPor: operador() }, { merge: true });
+  m.loteAnterior = { ...prev, lotes, huellas: [...new Set([...(prev.huellas || []), IMP.huella])] };
+}
+const filaDoc = (x) => ({ tipo: x.tipo, renglon: x.renglon || null, nombre: x.nombre || null, anotacion: x.anotacion != null ? x.anotacion : null, seccion: x.seccion || null, referencia: x.referencia || null, texto: x.texto || null,
+  lectura: x.lectura || '', pagina: x.pagina, hash: x.hash, decision: x.d, estado: x.estado, creados: x.creados || [], vinculadoA: x.vinculadoA || null, importeConfirmado: x.importeConfirmado || null, loteId: IMP.loteId, actualizadoPor: operador(), actualizadoEn: serverTimestamp() });
+async function guardarRevision(items, estadoNuevo) {
+  try {
+    await guardarLote();
+    for (let i = 0; i < items.length; i += 400) {
+      const b = writeBatch(db);
+      items.slice(i, i + 400).forEach((x) => { if (estadoNuevo === 'revisada' && x.estado === 'pendiente') x.estado = 'revisada'; b.set(doc(db, 'importacionesPagos', IMP.meta.docId, 'filas', x.clave), filaDoc(x)); });
+      await b.commit();
+    }
+    renderImportacion(`Revisión guardada (${items.length}). Podés seguir más tarde: al volver a elegir el archivo se recupera.`);
+  } catch (e) { $('imp-zona').innerHTML = `<div class="aviso err">No se pudo guardar (${E(e.code || e.message)}). Reintentá: no se duplica.</div>`; }
+}
+const origenDe = (x) => ({ docId: IMP.meta.docId, fechaPlanilla: IMP.meta.fecha, renglon: x.renglon || null, referencia: x.referencia || null, pagina: x.pagina, lectura: x.lectura || '', clave: x.clave, loteId: IMP.loteId });
+// Cada interpretación confirmada usa un id derivado de la clave del renglón:
+// reintentar después de un corte completa solo lo que falta.
+async function confirmarItem(x) {
+  const d = x.d, creados = [];
+  if (!d.pacienteId) throw new Error('falta vincular el paciente');
+  const lit = x.tipo === 'fila' ? x.anotacion : x.texto;
+  if (x.tipo === 'nota') {
+    const aid = 'imp_' + x.clave;
+    await setDoc(doc(db, 'cuentasAntecedentes', aid), { pacienteId: d.pacienteId, clase: 'solo_observacion', literal: x.texto, lineas: x.lineasInt, origen: origenDe(x), estado: 'por_conciliar', creadoPor: operador(), creadoEn: serverTimestamp() });
+    creados.push(aid);
+    for (const i of d.crearLineas || []) {
+      const l = x.lineasInt[i]; if (!l || l.tachado || !l.importe) continue;
+      if (l.cifra && !l.cifra.completo && !d.escalaConfirmada) throw new Error('validá la escala de la nota');
+      const id = 'imp_' + x.clave + '_l' + i;
+      await escribirHistorico(id, d.pacienteId, l.importe, l.periodos, l.linea, origenDe(x));
+      creados.push(id);
+    }
+    return { creados, importe: 0 };
+  }
+  const tieneCifraMiles = x.prop.cifras.length && !x.prop.cifras[0].completo;
+  if (['monto_acordado', 'pago_historico', 'tarifa_sesion'].includes(d.interpretacion)) {
+    if (!(d.importe > 0)) throw new Error('falta el importe');
+    if (tieneCifraMiles && !d.escalaConfirmada) throw new Error('validá la escala');
+  }
+  if (d.interpretacion === 'monto_acordado') {
+    const ps = (d.periodos || []).sort();
+    if (!ps.length) throw new Error('indicá el período');
+    const a = { id: 'imp_' + x.clave, pacienteId: d.pacienteId, concepto: `Plan mensual${d.sesiones ? ` (${d.sesiones} sesiones)` : ''} · planilla ${P.fechaAR(IMP.meta.fecha)}`, modalidad: 'mensual', montoMensual: d.importe, desde: ps[0], hasta: ps[ps.length - 1], estado: 'vigente', sesionesIncluidas: d.sesiones || null };
+    a.cargos = P.generarCargos(a);
+    await setDoc(doc(db, 'cuentasAcuerdos', a.id), { ...a, literal: lit, origen: origenDe(x), moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() });
+    const cr = doc(db, 'cuentasPagos', d.pacienteId);
+    if (!(await getDoc(cr)).exists()) await setDoc(cr, { pacienteId: d.pacienteId, aplicado: {}, credito: 0, revertidos: {}, version: 0, actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
+    creados.push(a.id);
+  } else if (d.interpretacion === 'tarifa_sesion') {
+    const a = { id: 'imp_' + x.clave, pacienteId: d.pacienteId, concepto: `Tarifa por sesión · planilla ${P.fechaAR(IMP.meta.fecha)}`, modalidad: 'sesion', valorSesion: d.importe, sesionesCargadas: 0, estado: 'vigente', cargos: [] };
+    await setDoc(doc(db, 'cuentasAcuerdos', a.id), { ...a, literal: lit, origen: origenDe(x), moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() });
+    creados.push(a.id);
+  } else if (d.interpretacion === 'pago_historico') {
+    // ¿Ya hay un cobro equivalente cargado por otro circuito? Se propone vincularlo.
+    const id = 'imp_' + x.clave;
+    const ya = (await getDocs(query(collection(db, 'cuentasMovimientos'), where('pacienteId', '==', d.pacienteId)))).docs.map((s) => ({ id: s.id, ...s.data() }))
+      .find((m) => m.id !== id && m.dinero === d.importe && m.tipo !== 'reversion');
+    if (ya && confirm(`${nombreDe(d.pacienteId)} ya tiene un cobro de ${P.formatearPesos(ya.dinero)} (${P.fechaAR(ya.fechaCobro)}, id ${ya.id}). ¿Vincular el renglón ${x.renglon} a ese cobro en vez de crear otro?`)) {
+      x.vinculadoA = ya.id; return { creados, importe: d.importe };
+    }
+    await escribirHistorico(id, d.pacienteId, d.importe, d.periodos || [], lit, origenDe(x));
+    creados.push(id);
+  }
+  // Voucher, deuda, observación y sin importe: antecedente visible en la cuenta, sin inventar saldos.
+  if (['voucher', 'deuda_anotada', 'solo_observacion', 'sin_importe'].includes(d.interpretacion) || x.notas?.length) {
+    const aid = 'imp_' + x.clave + '_ant';
+    await setDoc(doc(db, 'cuentasAntecedentes', aid), { pacienteId: d.pacienteId, clase: d.interpretacion, literal: lit || '(en blanco)', claseLiteral: x.prop.clase, componentes: x.prop.cifras.map((c) => c.literal),
+      importePropuesto: d.importe || null, escalaConfirmada: !!d.escalaConfirmada, sesiones: d.sesiones || null, faltantes: x.prop.faltantes, notas: x.notas || [], origen: origenDe(x), estado: 'por_conciliar', creadoPor: operador(), creadoEn: serverTimestamp() });
+    creados.push(aid);
+  }
+  return { creados, importe: ['monto_acordado', 'pago_historico', 'tarifa_sesion'].includes(d.interpretacion) ? d.importe : 0 };
+}
+async function escribirHistorico(id, pacienteId, importe, periodos, literal, origen) {
+  await runTransaction(db, async (tx) => {
+    const r = doc(db, 'cuentasMovimientos', id);
+    if ((await tx.get(r)).exists()) return;
+    tx.set(r, { id, tipo: 'historico', pacienteId, fechaCobro: null, medioDesconocido: true, medios: { efectivo: 0, transferencia: 0, otro: 0 }, dinero: importe, voucher: null, creditoUsado: 0, creditoOrigen: [],
+      aplicaciones: [], aCredito: 0, periodosDeclarados: periodos || [], validado: true, literal, origen, revierte: null, registradoEn: serverTimestamp(), registradoMs: Date.now(), operador: operador(), moneda: P.MONEDA, unidad: P.UNIDAD });
+  });
+}
+async function confirmarSeleccionados() {
+  const sel = seleccionados();
+  if (!sel.length) { $('imp-zona').innerHTML = '<div class="aviso warn">Seleccioná al menos un renglón o nota.</div>'; return; }
+  $('imp-confirmar').disabled = true;
+  const errores = [];
+  let ok = 0;
+  try { await guardarLote(); } catch (e) { $('imp-zona').innerHTML = `<div class="aviso err">No se pudo guardar el lote (${E(e.code || e.message)}).</div>`; $('imp-confirmar').disabled = false; return; }
+  for (const x of sel) {
+    try {
+      const r = await confirmarItem(x);
+      x.creados = [...new Set([...(x.creados || []), ...r.creados])]; x.importeConfirmado = r.importe; x.estado = 'confirmada';
+      await setDoc(doc(db, 'importacionesPagos', IMP.meta.docId, 'filas', x.clave), filaDoc(x));
+      ok++;
+    } catch (e) { errores.push(`${x.tipo === 'fila' ? 'Renglón ' + x.renglon : 'Nota ' + x.referencia}: ${e.message}`); }
+  }
+  try { await guardarLote(); } catch (_) {}
+  CAJA = null;
+  renderImportacion(`${ok} confirmada${ok === 1 ? '' : 's'}.`);
+  if (errores.length) $('imp-zona').innerHTML = `<div class="aviso warn"><b>Quedaron pendientes ${errores.length}:</b><br>${errores.map(E).join('<br>')}</div>`;
+}
+window.__pagos = { S, IMP, prepararImportacion, ejecutarOperacion };
+</script>
+</body>
+</html>
