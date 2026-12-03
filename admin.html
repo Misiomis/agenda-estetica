@@ -19916,6 +19916,22 @@ li.letra:first-child { padding-top: 0; }
             return { clave, entrada, pac, dni, nombre, phone, historia, ultima, dias: ultima ? diasEntre(ultima.fecha, hoy) : null };
         }
 
+        // Monto acordado (Pagos) para mostrar en la ficha: "$ 200.000 por mes".
+        const _montoCuenta = new Map();
+        async function _montoCuentaCargar(dni) {
+            _montoCuenta.set(dni, '');
+            try {
+                const s = await getDocs(query(collection(db, 'cuentasAcuerdos'), where('pacienteId', '==', dni)));
+                const $p = (n) => '$ ' + Math.round(n || 0).toLocaleString('es-AR');
+                const txt = s.docs.map(x => x.data()).filter(a => a.estado !== 'anulado')
+                    .sort((a, b) => String(b.hasta || b.desde || '').localeCompare(String(a.hasta || a.desde || '')))
+                    .map(a => a.modalidad === 'mensual' ? `${$p(a.montoMensual)} por mes` : a.modalidad === 'sesion' ? `${$p(a.valorSesion)} por sesión` : `${$p(a.total)} total`)
+                    .filter((t, i, arr) => arr.indexOf(t) === i).slice(0, 2).join(' · ');
+                _montoCuenta.set(dni, txt);
+                if (txt && _f360.clave && _f360Datos(_f360.clave).dni === dni) _f360Render();
+            } catch (_) { /* sin permiso o sin conexión: la ficha sigue igual */ }
+        }
+
         function _f360Render() {
             if (!_f360.clave) return;
             const d = _f360Datos(_f360.clave);
@@ -19925,7 +19941,9 @@ li.letra:first-child { padding-top: 0; }
                 d.dni ? `DNI <b>${escapeHtml(d.dni)}</b>` : '<span class="p360-badge warn">Sin DNI</span>',
                 d.phone ? `Tel. <b>${escapeHtml(d.phone)}</b>` : '<span class="p360-badge warn">Sin teléfono</span>',
                 d.pac ? (d.pac.membershipActive ? `<span class="p360-badge memb">⭐ Membresía · ${_fmtHoras(d.pac.hoursBalance)}</span>` : '<span class="p360-badge neutro">Ocasional</span>') : '<span class="p360-badge neutro">Sin ficha en Pacientes</span>',
+                ...(d.dni && _montoCuenta.get(d.dni) ? [`💳 Monto acordado <b>${escapeHtml(_montoCuenta.get(d.dni))}</b> <a href="#" onclick="abrirPagos('${escapeHtml(d.dni)}');return false" title="Ver o editar en Pagos">editar</a>`] : []),
             ].join(' · ');
+            if (d.dni && !_montoCuenta.has(d.dni)) _montoCuentaCargar(d.dni);
             document.getElementById('f360-acciones').innerHTML = `
                 ${num ? `<a class="p360-btn wa" href="https://wa.me/${num}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
                 ${d.dni ? `<button class="p360-btn" onclick="f360EditarFicha('${escapeHtml(d.dni)}')">✏️ Editar ficha</button>

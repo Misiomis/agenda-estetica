@@ -375,6 +375,7 @@ function acuerdoHtml(a, st) {
     ${cs.length ? `<table class="t">${cs.map((x) => `<tr><td>${E(P.etiquetaCargo(x))}${x.vence ? ` <span class="ayuda">vence ${P.fechaAR(x.vence)}</span>` : ''}</td><td class="num">${P.formatearPesos(x.monto)}</td><td class="num">quedan ${P.formatearPesos(x.pendiente)}</td><td class="num">${chip(x.estado)}</td></tr>`).join('')}</table>` : '<p class="ayuda">Sin cargos todavía.</p>'}
     ${(a.mesesCubiertos || []).length ? `<p class="ayuda">Cubre: ${E(P.textoMeses(a.mesesCubiertos))} (sin desglose mensual)</p>` : ''}
     <div class="acciones no-print" style="margin-top:6px">
+      ${a.modalidad !== 'total' ? `<button class="btn chico" data-acc="editar-monto" data-id="${E(a.id)}">✏️ Editar monto</button>` : ''}
       ${a.modalidad === 'mensual' ? `<button class="btn chico" data-acc="cambiar-precio" data-id="${E(a.id)}">Cambiar precio desde…</button>` : ''}
       ${a.modalidad === 'sesion' ? `<button class="btn chico" data-acc="mas-sesion" data-id="${E(a.id)}">+ Sesión realizada</button>` : ''}
       ${cs.every((x) => x.aplicado === 0) ? `<button class="btn chico peligro" data-acc="anular-acuerdo" data-id="${E(a.id)}">Anular</button>` : ''}
@@ -406,6 +407,7 @@ $('detalle').addEventListener('click', (e) => {
   if (acc === 'anular-acuerdo') anularAcuerdo(b.dataset.id);
   if (acc === 'mas-sesion') masSesion(b.dataset.id);
   if (acc === 'cambiar-precio') modalCambiarPrecio(b.dataset.id);
+  if (acc === 'editar-monto') modalEditarMonto(b.dataset.id);
 });
 
 // ═══ Modal genérico ════════════════════════════════════════════════════
@@ -716,6 +718,40 @@ function modalCambiarPrecio(acuerdoId) {
     };
   });
 }
+// Corregir el monto de un acuerdo (por ejemplo, uno cargado de la planilla).
+// Si todavía no tiene pagos aplicados, el acuerdo queda anulado con el motivo
+// y se crea uno igual con el monto nuevo: el historial conserva el anterior.
+function modalEditarMonto(acuerdoId) {
+  const a = S.cuenta.acuerdos.find((x) => x.id === acuerdoId); if (!a) return;
+  const actual = a.modalidad === 'mensual' ? a.montoMensual : a.valorSesion;
+  abrirModal(`<h2>Editar monto</h2><div class="sub">${E(a.concepto)} · hoy ${P.formatearPesos(actual)} ${a.modalidad === 'mensual' ? 'por mes' : 'por sesión'}</div>
+    <label class="campo"><span>Monto nuevo (ej.: 200 o 200.000 = $ 200.000)</span><input class="input" id="em-monto" inputmode="numeric" value="${actual ? actual.toLocaleString('es-AR') : ''}"></label>
+    <label class="campo"><span>Concepto</span><input class="input" id="em-concepto" value="${E(a.concepto)}"></label>
+    <div id="em-zona"></div>
+    <div class="pie"><button class="btn" id="em-no">Cancelar</button><button class="btn pri" id="em-ok">Guardar</button></div>`, () => {
+    $('em-no').onclick = cerrarModal;
+    // Como en la planilla: «200» = $ 200.000 (menos de 10.000 se lee en miles).
+    const montoEm = () => { const p = leerPesos($('em-monto')).pesos; return p > 0 && p < 10000 ? p * 1000 : p; };
+    $('em-monto').addEventListener('input', () => { const p = montoEm(); $('em-zona').innerHTML = p > 0 ? `<p class="ayuda">Queda en <b>${P.formatearPesos(p)}</b>.</p>` : ''; });
+    $('em-ok').onclick = async () => {
+      const monto = montoEm(), concepto = $('em-concepto').value.trim() || a.concepto;
+      if (!(monto > 0)) { $('em-zona').innerHTML = '<div class="aviso err">Escribí el monto en pesos.</div>'; return; }
+      const nuevo = { ...a, id: nuevoId('ac'), concepto, reemplazaA: a.id };
+      ['cargos', 'creadoEn', 'actualizadoEn', 'actualizadoPor', 'anuladoEn', 'anuladoPor', 'motivoAnulacion'].forEach((k) => delete nuevo[k]);
+      if (a.modalidad === 'mensual') { nuevo.montoMensual = monto; nuevo.cargos = P.generarCargos(nuevo); }
+      else { nuevo.valorSesion = monto; nuevo.cargos = (a.cargos || []).map((c) => ({ ...c, monto })); }
+      try {
+        await runTransaction(db, async (tx) => {
+          const cs = await tx.get(doc(db, 'cuentasPagos', a.pacienteId)); const apl = cs.exists() ? cs.data().aplicado || {} : {};
+          if (Object.entries(apl).some(([k, v]) => k.startsWith(a.id + '|') && v > 0)) throw new Error(a.modalidad === 'mensual' ? 'Este acuerdo ya tiene pagos aplicados: usá «Cambiar precio desde…» para los meses siguientes.' : 'Esta tarifa ya tiene pagos aplicados: corregí esos cobros primero.');
+          tx.update(doc(db, 'cuentasAcuerdos', a.id), { estado: 'anulado', motivoAnulacion: `Monto corregido a ${P.formatearPesos(monto)}`, anuladoPor: operador(), anuladoEn: serverTimestamp() });
+          tx.set(doc(db, 'cuentasAcuerdos', nuevo.id), { ...nuevo, moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() });
+        });
+        S.cuenta = await leerCuenta(S.sel); cerrarModal(); renderCuenta(`Monto actualizado: ${P.formatearPesos(monto)}.`);
+      } catch (e) { $('em-zona').innerHTML = `<div class="aviso err">${E(e.message)}</div>`; }
+    };
+  });
+}
 async function anularAcuerdo(id) {
   const motivo = prompt('Motivo para anular este acuerdo:'); if (!motivo || !motivo.trim()) return;
   try {
@@ -976,13 +1012,13 @@ async function prepararImportacion(paginas, huella, nombreArchivo) {
       const prop = P.interpretarAnotacion(x.anotacion, { mesPlanilla: meta.mesPlanilla });
       const vin = P.vincularPaciente(x.nombre, S.pacientes);
       it.prop = prop; it.vin = vin;
-      it.d = prev && prev.decision ? { ...prev.decision } : { pacienteId: vin.estado === 'clara' ? vin.candidatos[0] : null, interpretacion: prop.interpretacion, importe: prop.importe, escalaConfirmada: prop.cifras.length ? prop.cifras[0].completo : true, periodos: prop.periodos.length ? prop.periodos : (prop.interpretacion === 'monto_acordado' && meta.mesPlanilla ? [meta.mesPlanilla] : []), sesiones: prop.sesiones };
+      it.d = prev && prev.decision ? { ...prev.decision } : { pacienteId: vin.candidatos.length === 1 && (vin.estado === 'clara' || vin.estado === 'probable') ? vin.candidatos[0] : null, interpretacion: prop.interpretacion, importe: prop.importe, escalaConfirmada: true, periodos: prop.periodos.length ? prop.periodos : (prop.interpretacion === 'monto_acordado' && meta.mesPlanilla ? [meta.mesPlanilla] : []), sesiones: prop.sesiones };
     } else {
       it.renglones = P.referenciaRenglones(x.referencia);
       it.lineasInt = P.interpretarNota(x, { mesPlanilla: meta.mesPlanilla });
       const unico = it.renglones.length === 1 ? porRenglon.get(it.renglones[0]) : null;
       it.vin = unico ? { estado: 'renglon', candidatos: [] } : P.vincularPaciente(x.referencia.replace(/\[.*\]/, ''), S.pacientes);
-      it.d = prev && prev.decision ? { ...prev.decision } : { pacienteId: null, renglonVinculado: unico ? unico.renglon : null, crearLineas: [], escalaConfirmada: false };
+      it.d = prev && prev.decision ? { ...prev.decision } : { pacienteId: null, renglonVinculado: unico ? unico.renglon : null, crearLineas: [], escalaConfirmada: true };
       if (unico) unico.notas = [...(unico.notas || []), x.clave];
     }
     return it;
@@ -1053,6 +1089,8 @@ function renderImportacion(aviso) {
     <div class="imp-tool"><select class="input" id="imp-filtro" style="max-width:240px">${[['todas', 'Todas'], ['claras', 'Coincidencias claras'], ['revisar', 'Por revisar'], ['pendientes', 'Pendientes'], ['confirmadas', 'Confirmadas'], ['notas', 'Notas']].map(([v, t]) => `<option value="${v}" ${IMP.filtro === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <button class="btn chico" id="imp-sel-todo">Seleccionar visibles</button><button class="btn chico" id="imp-escala">Validar escala de seleccionadas</button>
       <button class="btn chico" id="imp-guardar">Guardar revisión</button><button class="btn chico" id="imp-omitir">Omitir seleccionadas</button><button class="btn pri" id="imp-confirmar">Confirmar seleccionadas</button></div>
+    <div class="card" style="margin:8px 0"><b>Carga rápida</b><p class="ayuda" style="margin:4px 0 8px">Carga de una vez todos los renglones que ya tienen paciente (los números sueltos se leen en miles: «200» = $ 200.000). Los que no tienen paciente quedan en «Por revisar» para que los elijas.</p>
+      <button class="btn pri" id="imp-todo">Cargar todos los precios (${IMP.items.filter(listoParaCargar).length})</button> <span class="ayuda">Falta elegir paciente: ${IMP.items.filter((x) => x.tipo === 'fila' && x.estado !== 'confirmada' && x.estado !== 'omitida' && !x.d.pacienteId && x.d.interpretacion !== 'sin_importe').length}</span></div>
     <div id="imp-zona"></div>
     <div id="imp-lista">${lista.map(itemHtml).join('') || '<p class="vacio">Nada en este filtro.</p>'}</div>`;
   $('imp-filtro').onchange = (e) => { IMP.filtro = e.target.value; renderImportacion(); };
@@ -1060,10 +1098,12 @@ function renderImportacion(aviso) {
   $('imp-escala').onclick = () => { seleccionados().forEach((x) => { x.d.escalaConfirmada = true; }); renderImportacion('Escala validada en las seleccionadas (no confirma cobros).'); };
   $('imp-guardar').onclick = () => guardarRevision(IMP.items.filter((x) => x.estado !== 'confirmada'), 'revisada');
   $('imp-omitir').onclick = () => { const s = seleccionados(); s.forEach((x) => { x.estado = 'omitida'; }); guardarRevision(s, 'omitida'); };
-  $('imp-confirmar').onclick = confirmarSeleccionados;
+  $('imp-confirmar').onclick = () => confirmarSeleccionados();
+  $('imp-todo').onclick = () => confirmarSeleccionados(IMP.items.filter(listoParaCargar));
 }
 const itemDe = (el) => IMP.items.find((x) => x.clave === el.closest('[data-clave]').dataset.clave);
 const seleccionados = () => $$('.imp-sel:checked').map(itemDe);
+const listoParaCargar = (x) => x.estado !== 'confirmada' && x.estado !== 'omitida' && !!x.d.pacienteId && (x.tipo === 'nota' || x.d.interpretacion !== 'sin_importe');
 $('imp-out').addEventListener('change', (e) => {
   const el = e.target; if (!el.closest('[data-clave]')) return;
   const x = itemDe(el);
@@ -1172,10 +1212,10 @@ async function escribirHistorico(id, pacienteId, importe, periodos, literal, ori
       aplicaciones: [], aCredito: 0, periodosDeclarados: periodos || [], validado: true, literal, origen, revierte: null, registradoEn: serverTimestamp(), registradoMs: Date.now(), operador: operador(), moneda: P.MONEDA, unidad: P.UNIDAD });
   });
 }
-async function confirmarSeleccionados() {
-  const sel = seleccionados();
+async function confirmarSeleccionados(lista) {
+  const sel = lista || seleccionados();
   if (!sel.length) { $('imp-zona').innerHTML = '<div class="aviso warn">Seleccioná al menos un renglón o nota.</div>'; return; }
-  $('imp-confirmar').disabled = true;
+  $('imp-confirmar').disabled = true; if ($('imp-todo')) $('imp-todo').disabled = true;
   const errores = [];
   let ok = 0;
   try { await guardarLote(); } catch (e) { $('imp-zona').innerHTML = `<div class="aviso err">No se pudo guardar el lote (${E(e.code || e.message)}).</div>`; $('imp-confirmar').disabled = false; return; }
