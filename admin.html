@@ -3242,6 +3242,10 @@
                         <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6.5"/><path d="M9 5.2V9l2.8 1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         Movimientos
                     </button>
+                    <button class="btn-nav nav-sub" id="btn-pagos" onclick="abrirPagos()">
+                        <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="4" width="14" height="10" rx="1.8"/><path d="M2 7.4h14M5 11.2h3" stroke-linecap="round"/></svg>
+                        Pagos
+                    </button>
                 </div>
             </div>
         </aside>
@@ -15856,7 +15860,7 @@ li.letra:first-child { padding-top: 0; }
             { id: 'pacientes', label: 'Pacientes y Fichas', items: [['centro-gestion', '🧭 Centro de gestión'], ['clientes', '👥 Directorio'], ['control-sesiones', '⏱️ Control de sesiones'], ['buscador-sesiones', '🔎 Sesiones'], ['buscador-servicios', '✨ Buscador de servicios'], ['buscar', '🔍 Buscar turnos']] },
             { id: 'seguimiento', label: 'Seguimiento y Consultas', items: [['recordatorios', '🔔 Recordatorios y retorno'], ['recomendaciones', '✨ Recomendaciones'], ['consultas', '💬 Consultas web'], ['control-consultas', '✅ Control de consultas']] },
             { id: 'recursos', label: 'Recursos del Espacio', items: [['servicios', '🧩 Servicios y boxes'], ['pedidos-kit', '🧴 Pedidos de kit'], ['cursos', '🎓 Mis cursos']] },
-            { id: 'gestion', label: 'Gestión y Cierre', items: [['export', '⬇ Exportar / Jornadas'], ['@movimientos', '🕘 Movimientos']] },
+            { id: 'gestion', label: 'Gestión y Cierre', items: [['export', '⬇ Exportar / Jornadas'], ['@movimientos', '🕘 Movimientos'], ['@pagos', '💳 Pagos']] },
         ];
         const _navUltima = {};
         const _grupoDeSeccion = (s) => NAV_GRUPOS.find(g => g.items.some(([id]) => id === s)) || null;
@@ -15876,10 +15880,17 @@ li.letra:first-child { padding-top: 0; }
             bar.hidden = false;
             bar.innerHTML = `<span class="subtabs-titulo">${escapeHtml(g.label)}</span>` + g.items.map(([id, label]) =>
                 id.startsWith('@')
-                    ? `<button type="button" class="subtab" onclick="mostrarUltimosMovimientos()">${label}</button>`
+                    ? `<button type="button" class="subtab" onclick="${id === '@pagos' ? 'abrirPagos()' : 'mostrarUltimosMovimientos()'}">${label}</button>`
                     : `<button type="button" class="subtab${id === s ? ' activo' : ''}" ${id === s ? 'aria-current="page"' : ''} onclick="navegar('${id}')">${label}</button>`
             ).join('');
         }
+        // Pagos vive en /pagos.html (se puede guardar en favoritos). El
+        // paciente elegido viaja por almacenamiento local de corta duración,
+        // nunca en la URL (ni DNI ni importes).
+        window.abrirPagos = (pacienteId) => {
+            try { if (pacienteId) localStorage.setItem('pagos_abrir', JSON.stringify({ id: String(pacienteId), t: Date.now() })); } catch (_) {}
+            window.location.href = 'pagos.html';
+        };
         window.navegarGrupo = (gid) => {
             const g = NAV_GRUPOS.find(x => x.id === gid);
             if (g) window.navegar(_navUltima[gid] || g.items[0][0]);
@@ -19918,7 +19929,8 @@ li.letra:first-child { padding-top: 0; }
             document.getElementById('f360-acciones').innerHTML = `
                 ${num ? `<a class="p360-btn wa" href="https://wa.me/${num}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
                 ${d.dni ? `<button class="p360-btn" onclick="f360EditarFicha('${escapeHtml(d.dni)}')">✏️ Editar ficha</button>
-                <button class="p360-btn" onclick="f360EditarDni('${escapeHtml(d.dni)}')" title="Corrige el DNI con «Cambiar ID»: migra la ficha, no la duplica">🪪 Editar DNI</button>` : ''}
+                <button class="p360-btn" onclick="f360EditarDni('${escapeHtml(d.dni)}')" title="Corrige el DNI con «Cambiar ID»: migra la ficha, no la duplica">🪪 Editar DNI</button>
+                <button class="p360-btn" onclick="abrirPagos('${escapeHtml(d.dni)}')" title="Abre Pagos con esta persona seleccionada">💳 Ver cuenta</button>` : ''}
                 ${d.ultima ? `<button class="p360-btn pri" onclick="abrirRecomendacionPostSesion('${d.ultima.id}')">✨ Recomendación post-sesión</button>` : ''}`;
             document.querySelectorAll('#f360-tabs [data-tab]').forEach(b => {
                 const on = b.dataset.tab === _f360.tab;

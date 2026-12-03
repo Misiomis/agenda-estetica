@@ -30,6 +30,30 @@ service cloud.firestore {
          || request.auth.token.email == "doctora.mimart@gmail.com");
     }
 
+    // Pagos (pagos.html): Gimena y el personal que ella autorice en
+    // pagosConfig/operadores. La lista se lee del lado del servidor: una
+    // cuenta que no figura no puede leer ni escribir nada de Pagos, aunque
+    // tenga sesión iniciada.
+    function esOperadorPagos() {
+      return esAdmin() || (request.auth != null
+        && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/pagosConfig/operadores)
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/pagosConfig/operadores).data.emails);
+    }
+
+    // Un movimiento de Pagos: importes en pesos enteros y los medios suman el
+    // total cobrado. El operador es quien inició sesión.
+    function _movimientoPagosValido() {
+      let d = request.resource.data;
+      return d.tipo in ['cobro', 'canje', 'historico', 'reversion', 'venta_voucher', 'devolucion_voucher']
+        && d.id == request.resource.id
+        && d.dinero is int
+        && d.medios.efectivo is int && d.medios.transferencia is int && d.medios.otro is int
+        && (d.tipo == 'historico' || d.medios.efectivo + d.medios.transferencia + d.medios.otro == d.dinero)
+        && d.operador == request.auth.token.email
+        && d.moneda == 'ARS' && d.unidad == 'peso';
+    }
+
     match /clients/{clientId} {
       allow read:   if true;
       allow write:  if esAdmin();
@@ -243,7 +267,9 @@ service cloud.firestore {
            ));
     }
     match /pagos/{pagoId} {
-      allow read: if esAdmin();
+      // Los operadores de Pagos ven también los cobros de "Precio y pagos"
+      // de la agenda (solo lectura), con el mismo id.
+      allow read: if esAdmin() || esOperadorPagos();
       allow create: if esAdmin() && _pagoValido();
       allow update, delete: if false;
     }
@@ -446,6 +472,52 @@ service cloud.firestore {
       allow read:   if esDoctora();
       allow create, update: if esDoctora();
       allow delete: if false;
+    }
+
+    // ── Pagos (pagos.html) — todo privado, separado de "clients" ──────────
+    // Quién puede operar: solo Gimena edita la lista.
+    match /pagosConfig/{docId} {
+      allow read:  if esOperadorPagos();
+      allow write: if esAdmin();
+    }
+    // Movimientos confirmados: inmutables. Una corrección es SIEMPRE un
+    // movimiento nuevo vinculado (revierte), nunca se edita ni se borra.
+    // Como el id es la clave de la operación, un reintento o doble envío no
+    // puede crear un segundo movimiento (sería un update, que está prohibido).
+    match /cuentasMovimientos/{opId} {
+      allow read:   if esOperadorPagos();
+      allow create: if esOperadorPagos() && _movimientoPagosValido();
+      allow update, delete: if false;
+    }
+    // Estado de cada cuenta para validar dentro de la transacción.
+    match /cuentasPagos/{pacienteId} {
+      allow read, create, update: if esOperadorPagos();
+      allow delete: if false;
+    }
+    // Acuerdos: se crean y solo se cambian sus cargos futuros / estado.
+    match /cuentasAcuerdos/{acuerdoId} {
+      allow read, create: if esOperadorPagos();
+      allow update: if esOperadorPagos()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['cargos', 'hasta', 'sesionesCargadas', 'estado', 'motivoAnulacion', 'anuladoPor', 'anuladoEn', 'actualizadoEn', 'actualizadoPor']);
+      allow delete: if false;
+    }
+    match /cuentasAntecedentes/{id} {
+      allow read, create, update: if esOperadorPagos();
+      allow delete: if false;
+    }
+    match /vouchersPagos/{codigo} {
+      allow read, create, update: if esOperadorPagos();
+      allow delete: if false;
+    }
+    // Importación de planillas: lote y renglones revisados.
+    match /importacionesPagos/{docId} {
+      allow read, create, update: if esOperadorPagos();
+      allow delete: if false;
+      match /filas/{clave} {
+        allow read, create, update: if esOperadorPagos();
+        allow delete: if false;
+      }
     }
 
   }
