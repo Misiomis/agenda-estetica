@@ -11903,7 +11903,7 @@ li.letra:first-child { padding-top: 0; }
                 // de fila elegido (los títulos de box son cortos y conocidos).
                 // Se calcula UNA sola vez y se usa igual acá y al dibujar, para
                 // que lo medido sea exactamente lo que se traza.
-                var THEAD_PT = colBoxes.some(function(b){ return b.label.length > 16; }) ? 7.5 : 9;
+                var THEAD_PT = colBoxes.some(function(b){ return b.label.length > 16; }) ? 9 : 10.5;
 
                 // ── Mide cuánto ocupa un turno completo (thead + filas + "sin
                 // box") a un tamaño de fuente candidato, sin dibujar nada. ──
@@ -11916,7 +11916,7 @@ li.letra:first-child { padding-top: 0; }
                     });
                     var theadH = Math.max(7, theadLines * mmPerPt(THEAD_PT) + CELL_PAD * 2);
 
-                    var servPt = Math.max(3.5, cellPt - 1.5);
+                    var servPt = Math.max(9, cellPt - 1);
                     var rowHeights = times.map(function(hora) {
                         var maxLines = 0;
                         colBoxes.forEach(function(b) {
@@ -11943,10 +11943,10 @@ li.letra:first-child { padding-top: 0; }
 
                     var noBoxH = 0;
                     if (incluirNoBox && noBoxRes.length) {
-                        doc.setFont('helvetica', 'normal'); doc.setFontSize(Math.max(6.5, cellPt - 1.5));
+                        doc.setFont('helvetica', 'normal'); doc.setFontSize(Math.max(9, cellPt - 1.5));
                         var noBoxTxt = noBoxRes.map(function(r){ return (_hn(r)||'—') + ' ' + _nd(r); }).join('     ·     ');
                         var noBoxLines = doc.splitTextToSize(noBoxTxt, CONTENT_W).length;
-                        noBoxH = 4 + noBoxLines * mmPerPt(Math.max(6.5, cellPt - 1.5)) + 3;
+                        noBoxH = 4 + noBoxLines * mmPerPt(Math.max(9, cellPt - 1.5)) + 3;
                     }
 
                     if (incluirNoBox && _marcasPdf.length) noBoxH += 6 + _marcasPdf.length * 5;
@@ -11957,7 +11957,10 @@ li.letra:first-child { padding-top: 0; }
                 // Prueba tamaños de fuente de mayor a menor y usa el más grande
                 // que hace entrar el turno completo — nunca se elige un tamaño
                 // que fuerce a partir la tabla entre páginas.
-                var FONT_CANDIDATES = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6, 5.5, 5, 4.5, 4];
+                // Piso de legibilidad: nunca menos de 10 pt para el nombre. Si
+                // así no entra en una hoja, sigue en otra hoja (repitiendo
+                // encabezados) en vez de achicar hasta quedar ilegible.
+                var FONT_CANDIDATES = [12, 11.5, 11, 10.5, 10];
                 function elegirLayout(times, availableH, incluirNoBox) {
                     var last = null;
                     for (var i = 0; i < FONT_CANDIDATES.length; i++) {
@@ -11979,7 +11982,7 @@ li.letra:first-child { padding-top: 0; }
                     // las celdas (menos margen interno) y se vuelve a probar.
                     if (layout.total > availableH + 0.5) { CELL_PAD = 0.9; layout = elegirLayout(times, availableH, incluirNoBox); }
                     var paginar = layout.total > availableH + 0.5;
-                    if (paginar) { CELL_PAD = 2.2; layout = medirLayout(times, 8, incluirNoBox); }
+                    if (paginar) { CELL_PAD = 2.2; layout = medirLayout(times, 11, incluirNoBox); }
 
                     var dibujarThead = function() {
                     doc.setDrawColor(17,17,17); doc.setLineWidth(0.6);
@@ -12071,7 +12074,7 @@ li.letra:first-child { padding-top: 0; }
                         doc.setDrawColor(210,210,210); doc.setLineWidth(0.3);
                         doc.line(MARGIN_L, y, PAGE_W - MARGIN_R, y);
                         y += 4;
-                        var noBoxPt = Math.max(6.5, layout.cellPt - 1.5);
+                        var noBoxPt = Math.max(9, layout.cellPt - 1.5);
                         doc.setFont('helvetica', 'normal'); doc.setFontSize(noBoxPt); doc.setTextColor(100,100,100);
                         var noBoxTxt = noBoxRes.map(function(r){ return (_hn(r)||'—') + ' ' + _nd(r); }).join('     ·     ');
                         var noBoxLines = doc.splitTextToSize(noBoxTxt, CONTENT_W);
