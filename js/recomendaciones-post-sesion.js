@@ -140,6 +140,21 @@ Las estrías mejoran de forma progresiva: con cada sesión y con tu rutina en ca
 
 Mimar T · de Gimena Knack
 Farmacéutica y Dermatocosmiatra`,
+  // Negritas con *…* (formato de WhatsApp).
+  meso_corporal: `💚 Qué lindo haberte recibido en Espacio MimarT. Te dejo por escrito los cuidados para después de tu *mesoterapia corporal*, así los tenés a mano en casa.
+
+*Hoy, dejá descansar la piel*
+La zona tratada puede quedar un poquito sensible. Durante las primeras horas, evitá frotarla o masajearla y elegí ropa cómoda que no te roce. Acordate también de *tomar agua a lo largo del día*. Si te cuesta acordarte, tener una botellita cerca ayuda.
+
+*Tu crema Midermus*
+Cuando los puntitos de las aplicaciones hayan cerrado y la piel ya no esté irritada, podés empezar a usar la *crema Midermus* para mantenerla hidratada. Aplicala sobre la piel limpia y seca, con movimientos suaves, sin presionar.
+
+*Tus sesiones de drenaje linfático*
+Para complementar tu tratamiento, la *Dra. Cecilia te recomienda al menos 3 sesiones de drenaje linfático*. Podés comenzarlas una vez que la zona tratada se haya recuperado.
+
+Gracias por confiar en nosotras y por dedicarte este ratito para vos. Te mando un abrazo, 💚
+*Gimena Knack*
+Farmacéutica y Dermatocosmiatra · *Espacio MimarT*`,
   ultracavitacion: `✨ Cuidados posteriores a tu sesión de Ultracavitación
 
 Hoy realizamos un tratamiento de ultracavitación con tecnología Sveltia, que utiliza ondas de ultrasonido para trabajar sobre la adiposidad localizada, favoreciendo la remodelación del contorno corporal.
@@ -202,6 +217,7 @@ export const PLANTILLAS_POST_SESION = {
   radiofrecuencia: { titulo: 'Radiofrecuencia / Tensado — después de la sesión', icono: '🔆', categoria: 'radiofrecuencia', momento: 'despues' },
   ultracavitacion: { titulo: 'Ultracavitación (Sveltia) — después de la sesión', icono: '🌀', categoria: 'corporal', momento: 'despues' },
   estrias_pechos: { titulo: 'Estrías en pechos — después de la sesión', icono: '🌸', categoria: 'corporal', momento: 'despues' },
+  meso_corporal: { titulo: 'Mesoterapia corporal — después de la sesión', icono: '💉', categoria: 'corporal', momento: 'despues' },
   drenaje_masajes: { titulo: 'Drenaje linfático / Masajes / Detox', icono: '🌿', categoria: 'drenaje', momento: 'despues' },
 };
 ORDEN_PLANTILLAS_HIFU.forEach((clave) => {
@@ -231,7 +247,8 @@ const REGLAS = [
   [/estr[ií]a/i, ['estrias_pechos', 'agua']],
   [/hi-?fu/i, ['hifu_facial_despues', 'hifu_corporal_despues', 'hifu_facial_antes', 'hifu_corporal_antes']],
   [/fraxis/i, ['fraxis_facial', 'fraxis_corporal']],
-  [/meso/i, ['mesoterapia', 'kit_facial', 'facial_despues']],
+  [/meso.*(corp|abdom|piern|glut|brazo|flanc|cintur)|(corp|abdom|piern|glut|brazo|flanc|cintur).*meso/i, ['meso_corporal', 'drenaje_masajes', 'agua']],
+  [/meso/i, ['mesoterapia', 'kit_facial', 'facial_despues', 'meso_corporal']],
   [/peeling|dermapl|limpieza/i, ['limpieza_peeling', 'kit_facial', 'facial_despues']],
   [/facial|rostro|cutis/i, ['facial_despues', 'limpieza_peeling', 'kit_facial', 'facial_antes']],
   [/cavita|ultras|sveltia/i, ['ultracavitacion', 'agua', 'drenaje_masajes']],
