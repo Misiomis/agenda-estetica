@@ -277,7 +277,39 @@ export function construirReversion(orig, { id, motivo, operador, fecha }) {
     creditoUsado: neg(orig.creditoUsado), creditoOrigen: (orig.creditoOrigen || []).map((x) => ({ op: x.op, monto: -x.monto })),
     aplicaciones: (orig.aplicaciones || []).map((a) => ({ ...a, monto: -a.monto })), aCredito: neg(orig.aCredito),
     periodosDeclarados: [], motivo, operador,
+    categoria: orig.categoria || null, detalle: orig.detalle || null,
   };
+}
+
+// ── Cobros por concepto (maquillaje, jornadas, kit) ───────────────────────
+export const CATEGORIAS_COBRO = {
+  tratamiento: 'Tratamientos / planes', maquillaje: 'Maquillaje', jornada: 'Jornada única',
+  jornada_doctora: 'Jornada con la Dra.', kit: 'Kit',
+};
+export const JORNADAS = ['Jornada Crio', 'Jornada Detox', 'Jornada Radiofrecuencia'];
+export const KITS = ['Kit facial post-tratamiento', 'Kit de rutina domiciliaria'];
+export const categoriaDe = (m) => (m && m.categoria && CATEGORIAS_COBRO[m.categoria] ? m.categoria : 'tratamiento');
+// Categoría de un cobro según los acuerdos a los que se aplica: si todos son
+// de la misma categoría, esa; si no, «tratamiento».
+export function categoriaPorAplicaciones(aplicaciones, acuerdos) {
+  const cats = [...new Set((aplicaciones || []).map((a) => categoriaDe((acuerdos || []).find((x) => x.id === a.acuerdoId))))];
+  return cats.length === 1 ? cats[0] : 'tratamiento';
+}
+// Caja por concepto: solo dinero, por fecha real de cobro, con el detalle.
+export function cajaPorCategoria(movimientos, { desde, hasta } = {}) {
+  const out = {};
+  Object.keys(CATEGORIAS_COBRO).forEach((k) => { out[k] = { efectivo: 0, transferencia: 0, otro: 0, neto: 0, operaciones: 0, items: [] }; });
+  movimientos.forEach((m) => {
+    const f = m.fechaCobro; const d = m.dinero || 0;
+    if (!f || !d || (desde && f < desde) || (hasta && f > hasta)) return;
+    const r = out[categoriaDe(m)];
+    const md = m.medios || {};
+    r.efectivo += md.efectivo || 0; r.transferencia += md.transferencia || 0; r.otro += md.otro || 0; r.neto += d;
+    if (m.tipo === 'reversion' && m.esEdicion) r.operaciones -= 1; // el cobro editado no cuenta dos veces
+    else r.operaciones += d > 0 ? 1 : 0;
+    r.items.push(m);
+  });
+  return out;
 }
 
 // Mensaje después de confirmar: «Registraste $70.000. Quedan $50.000 de noviembre de 2026».
@@ -309,6 +341,15 @@ export function caja(movimientos, { desde, hasta, medio = null } = {}) {
     const r = fila(f);
     r.operaciones += 1;
     const md = m.medios || {};
+    // Una edición anula el cobro anterior en su mismo día y medio: la caja de
+    // ese día queda con el importe corregido (no figura como devolución).
+    if (d < 0 && m.esEdicion) {
+      r.operaciones -= 2;
+      if (!medio || medio === 'efectivo') r.efectivo += md.efectivo || 0;
+      if (!medio || medio === 'transferencia') r.transferencia += md.transferencia || 0;
+      if (!medio || medio === 'otro') r.otro += md.otro || 0;
+      return;
+    }
     if (d < 0) { r.devoluciones += d; return; }
     if (m.medioDesconocido) { r.sinConsignar += d; return; }
     if (!medio || medio === 'efectivo') r.efectivo += md.efectivo || 0;
