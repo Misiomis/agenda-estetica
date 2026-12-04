@@ -140,6 +140,53 @@ Las estrías mejoran de forma progresiva: con cada sesión y con tu rutina en ca
 
 Mimar T · de Gimena Knack
 Farmacéutica y Dermatocosmiatra`,
+  radiante_antes: `☀️ *Mimar T Radiante* · Cuidados previos a tu sesión de bronceado
+
+¡Qué lindo que te sumes a lucir una piel dorada y luminosa! ✨ Para que el color quede parejo y te dure más, te dejamos algunos cuidados para los días previos.
+
+🧽 *1 o 2 días antes (24 a 48 h)*
+Exfoliá suavemente todo el cuerpo con una esponja o guante suave. Así retirás las células muertas y el bronceado se asienta de forma uniforme.
+
+🪒 *Depilación*
+Si querés depilarte (cera o depilación definitiva), hacelo con anticipación, nunca el mismo día de la sesión.
+
+🚿 *El día de tu sesión*
+• Vení con la piel limpia y seca, *sin cremas, aceites ni perfumes*.
+• Si usás antitranspirante, aplicalo solo debajo de la axila y evitá los productos en aerosol.
+
+👗 *Qué ropa traer*
+Elegí ropa suelta y cómoda, preferentemente oscura, para evitar marcas de roce y que no se manche.
+
+🧔 *Hombres*
+Vení con la barba rasurada o perfilada.
+
+💡 La preparación de la piel es clave para un resultado uniforme y duradero.
+
+¡Te esperamos! 💛
+Mimar T · de Gimena Knack`,
+  radiante_despues: `🌿 *Mimar T Radiante* · Cuidados después de tu sesión de bronceado
+
+¡Ya estás radiante! ✨ Ahora, unos cuidados simples para que el color se desarrolle bien y te dure mucho más.
+
+💧 *Hasta tu primer baño*
+• Evitá mojar la piel.
+• Evitá transpirar en exceso y la actividad física intensa.
+• Dejá actuar el producto el tiempo que te indicó la profesional.
+
+🙌 *A las 2 horas de la sesión (indispensable)*
+Lavá tus manos y tus pies, así evitás que se acumule color en palmas, uñas y plantas.
+
+🚿 *Tu primer baño*
+Cuando se cumpla el tiempo indicado, duchate con agua y jabón por todo el cuerpo para retirar el excedente. Es normal que el agua salga con color: el bronceado queda en tu piel. 😉
+
+🧴 *Los días siguientes*
+• Hidratá tu piel todos los días, al menos 2 veces al día. Una piel hidratada mantiene el tono parejo por más tiempo.
+• Evitá exfoliaciones, peelings, saunas y piscinas con cloro para prolongar el bronceado.
+
+🌱 Cuanto más cuides tu piel, más va a durar tu bronceado.
+
+Gracias por elegirnos 💛
+Mimar T · de Gimena Knack`,
   // Negritas con *…* (formato de WhatsApp).
   meso_corporal: `💚 Qué lindo haberte recibido en Espacio MimarT. Te dejo por escrito los cuidados para después de tu *mesoterapia corporal*, así los tenés a mano en casa.
 
@@ -217,6 +264,8 @@ export const PLANTILLAS_POST_SESION = {
   radiofrecuencia: { titulo: 'Radiofrecuencia / Tensado — después de la sesión', icono: '🔆', categoria: 'radiofrecuencia', momento: 'despues' },
   ultracavitacion: { titulo: 'Ultracavitación (Sveltia) — después de la sesión', icono: '🌀', categoria: 'corporal', momento: 'despues' },
   estrias_pechos: { titulo: 'Estrías en pechos — después de la sesión', icono: '🌸', categoria: 'corporal', momento: 'despues' },
+  radiante_antes: { titulo: 'Mimar T Radiante (bronceado) — antes de la sesión', icono: '☀️', categoria: 'corporal', momento: 'antes' },
+  radiante_despues: { titulo: 'Mimar T Radiante (bronceado) — después de la sesión', icono: '🌿', categoria: 'corporal', momento: 'despues' },
   meso_corporal: { titulo: 'Mesoterapia corporal — después de la sesión', icono: '💉', categoria: 'corporal', momento: 'despues' },
   drenaje_masajes: { titulo: 'Drenaje linfático / Masajes / Detox', icono: '🌿', categoria: 'drenaje', momento: 'despues' },
 };
@@ -245,6 +294,7 @@ export function construirRecomendacion(clave, nombrePaciente) {
 // primera). Las demás quedan disponibles igual en el selector.
 const REGLAS = [
   [/estr[ií]a/i, ['estrias_pechos', 'agua']],
+  [/radiante|bronce|autobronc|spray ?tan/i, ['radiante_despues', 'radiante_antes']],
   [/hi-?fu/i, ['hifu_facial_despues', 'hifu_corporal_despues', 'hifu_facial_antes', 'hifu_corporal_antes']],
   [/fraxis/i, ['fraxis_facial', 'fraxis_corporal']],
   [/meso.*(corp|abdom|piern|glut|brazo|flanc|cintur)|(corp|abdom|piern|glut|brazo|flanc|cintur).*meso/i, ['meso_corporal', 'drenaje_masajes', 'agua']],
