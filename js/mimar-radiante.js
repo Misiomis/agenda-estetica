@@ -60,7 +60,7 @@ export function validarTurno(t, turnos, excluirId) {
 
 export function mensajeConfirmacion(t, fechaLarga) {
   const pila = String(t.nombre || '').trim().split(/\s+/)[0] || '';
-  return `¡Hola${pila ? ', ' + pila : ''}! ☀️ Te esperamos el ${fechaLarga} a las ${t.hora} hs en Espacio MimarT · *Mimar Radiante*${t.tratamiento ? ' para tu ' + t.tratamiento : ''}.\n\n🧤 Recordá exfoliarte con *guante exfoliante* 24 a 48 h antes, y venir con la piel limpia, sin cremas ni perfumes.
+  return `¡Hola${pila ? ', ' + pila : ''}! ☀️ Te esperamos el ${fechaLarga} a las ${t.hora} hs en Espacio MimarT · *Mimar Radiante*${t.tratamiento ? ' para tu ' + t.tratamiento : ''}.\n\n🧤 Un día o dos antes, pasá el *guante exfoliante* por todo el cuerpo. Ese día vení con la piel limpia, sin cremas ni perfumes.
 
 ¿Nos confirmás tu asistencia? 💛\nSi necesitás reprogramar, avisanos por este medio. ¡Gracias!`;
 }

@@ -144,8 +144,8 @@ Farmacéutica y Dermatocosmiatra`,
 
 ¡Qué lindo que te sumes a lucir una piel dorada y luminosa! ✨ Para que el color quede parejo y te dure más, te dejamos algunos cuidados para los días previos.
 
-🧤 *1 o 2 días antes (24 a 48 h): usá guante exfoliante*
-Exfoliá todo el cuerpo con un *guante exfoliante*, con movimientos circulares y sin frotar fuerte, insistiendo en codos, rodillas, tobillos y manos. Así retirás las células muertas y el bronceado se asienta parejo y dura más.
+🧤 *1 o 2 días antes*
+Pasá un *guante exfoliante* por todo el cuerpo, con movimientos circulares suaves, prestando atención a codos, rodillas, tobillos y manos. La piel queda lisa y renovada, y el color se asienta parejo y dura más.
 
 🪒 *Depilación*
 Si querés depilarte (cera o depilación definitiva), hacelo con anticipación, nunca el mismo día de la sesión.
