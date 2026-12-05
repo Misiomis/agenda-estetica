@@ -373,7 +373,7 @@ function acuerdoHtml(a, st) {
   const cs = st.cargos.filter((x) => x.acuerdoId === a.id);
   const mod = a.modalidad === 'mensual' ? `${P.formatearPesos(a.montoMensual)} por mes` : a.modalidad === 'total' ? `Total ${P.formatearPesos(a.total)}${a.cuotas > 1 ? ' en ' + a.cuotas + ' cuotas' : ''}` : `${P.formatearPesos(a.valorSesion)} por sesión`;
   return `<div style="border-top:1px solid #eef2ef;padding:8px 0">
-    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between"><b>${E(a.concepto)}</b><span class="ayuda">${E(mod)}${a.sesionesIncluidas ? ' · ' + a.sesionesIncluidas + ' sesiones' : ''}</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between"><b>${E(a.concepto)}</b><span class="ayuda">${E(mod)}${a.sesionesIncluidas ? ' · ' + a.sesionesIncluidas + ' sesiones' : ''}${textoSesiones(a.sesionesFaciales, a.sesionesCorporales) ? ' · ' + textoSesiones(a.sesionesFaciales, a.sesionesCorporales) : ''}</span></div>
     ${cs.length ? `<table class="t">${cs.map((x) => `<tr><td>${E(P.etiquetaCargo(x))}${x.vence ? ` <span class="ayuda">vence ${P.fechaAR(x.vence)}</span>` : ''}</td><td class="num">${P.formatearPesos(x.monto)}</td><td class="num">quedan ${P.formatearPesos(x.pendiente)}</td><td class="num">${chip(x.estado)}</td></tr>`).join('')}</table>` : '<p class="ayuda">Sin cargos todavía.</p>'}
     ${(a.mesesCubiertos || []).length ? `<p class="ayuda">Cubre: ${E(P.textoMeses(a.mesesCubiertos))} (sin desglose mensual)</p>` : ''}
     <div class="acciones no-print" style="margin-top:6px">
@@ -848,73 +848,143 @@ function cargarJsPdf() {
 }
 const sinAcentos = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
 const txtPdf = (t) => String(t || '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E -ÿ]/g, '').replace(/\s+/g, ' ').trim();
-async function generarComprobante(m) {
-  const jsPDF = await cargarJsPdf();
+// Datos del comprobante: los usan el PDF y la imagen, así los dos dicen lo mismo.
+function acuerdoDelCobro(m) { const a0 = (m.aplicaciones || [])[0]; return a0 ? S.cuenta.acuerdos.find((x) => x.id === a0.acuerdoId) || null : null; }
+function textoSesiones(f, c) {
+  f = +f || 0; c = +c || 0; if (!f && !c) return '';
+  const p = [f ? f + (f === 1 ? ' facial' : ' faciales') : '', c ? c + (c === 1 ? ' corporal' : ' corporales') : ''].filter(Boolean);
+  return (f + c) + (f + c === 1 ? ' sesión' : ' sesiones') + ' (' + p.join(' y ') + ')';
+}
+function datosComprobante(m, ses) {
   const st = estadoActual();
   const nombre = nombreDe(m.pacienteId);
   const numero = 'MT-' + (m.fechaCobro || '').replace(/-/g, '').slice(2) + '-' + P.hashTexto(m.id).slice(0, 5).toUpperCase();
-  const d = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'portrait' });
-  const W = 148, L = 14, R = W - 14;
-  const verde = [29, 59, 48], dorado = [176, 132, 40], gris = [95, 95, 95];
-  d.setFillColor(...verde); d.rect(0, 0, W, 30, 'F');
-  d.setTextColor(255, 255, 255); d.setFont('helvetica', 'bold'); d.setFontSize(18); d.text('Espacio Mimar T', L, 14);
-  d.setFont('helvetica', 'normal'); d.setFontSize(10); d.text('Comprobante de pago', L, 22);
-  d.setFontSize(9); d.text('N.º ' + numero, R, 14, { align: 'right' }); d.text('Fecha: ' + P.fechaAR(m.fechaCobro), R, 22, { align: 'right' });
-  let y = 42;
-  const fila = (etq, val, negrita) => {
-    d.setFont('helvetica', 'normal'); d.setFontSize(9); d.setTextColor(...gris); d.text(etq, L, y);
-    d.setFont('helvetica', negrita ? 'bold' : 'normal'); d.setFontSize(11); d.setTextColor(20, 20, 20);
-    const lines = d.splitTextToSize(txtPdf(val), R - L - 38); d.text(lines, L + 38, y); y += Math.max(1, lines.length) * 5.2 + 2.5;
-  };
-  fila('Recibimos de', nombre, true);
+  const filas = [['Recibimos de', nombre, true]];
   const cat = P.categoriaDe(m);
   const cargosTocados = (m.aplicaciones || []).map((a) => ({ a, cg: st.cargos.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId) }));
-  const concepto = cat !== 'tratamiento' ? P.CATEGORIAS_COBRO[cat] + (m.detalle ? ' - ' + m.detalle : '') : (m.concepto || (cargosTocados[0] && cargosTocados[0].cg ? cargosTocados[0].cg.concepto : 'Tratamiento'));
-  fila('Concepto', concepto);
+  filas.push(['Concepto', cat !== 'tratamiento' ? P.CATEGORIAS_COBRO[cat] + (m.detalle ? ' - ' + m.detalle : '') : (m.concepto || (cargosTocados[0] && cargosTocados[0].cg ? cargosTocados[0].cg.concepto : 'Tratamiento'))]);
+  const sesTxt = textoSesiones(ses && ses.f, ses && ses.c);
+  if (sesTxt) filas.push(['Equivale a', sesTxt, true]);
   const medios = [];
   if (m.medios && m.medios.efectivo) medios.push('Efectivo ' + P.formatearPesos(m.medios.efectivo));
   if (m.medios && m.medios.transferencia) medios.push('Transferencia ' + P.formatearPesos(m.medios.transferencia));
   if (m.medios && m.medios.otro) medios.push('Otro ' + P.formatearPesos(m.medios.otro));
   if (m.voucher && m.voucher.monto) medios.push('Voucher ' + m.voucher.id + ' ' + P.formatearPesos(m.voucher.monto));
   if (m.creditoUsado) medios.push('Saldo a favor ' + P.formatearPesos(m.creditoUsado));
-  fila('Forma de pago', medios.join(' + ') || '-');
-  if (m.referencia) fila('Referencia', m.referencia);
+  filas.push(['Forma de pago', medios.join(' + ') || '-']);
+  if (m.referencia) filas.push(['Referencia', m.referencia]);
   const aplic = cargosTocados.filter((x) => x.cg && x.cg.tipo !== 'total').map((x) => P.etiquetaCargo(x.cg) + ' ' + P.formatearPesos(x.a.monto));
-  if (aplic.length) fila('Corresponde a', aplic.join(', '));
-  if (m.aCredito) fila('Queda a favor', P.formatearPesos(m.aCredito));
-  // Importe
-  y += 3; d.setDrawColor(...dorado); d.setLineWidth(0.6); d.line(L, y, R, y); y += 10;
+  if (aplic.length) filas.push(['Corresponde a', aplic.join(', ')]);
+  if (m.aCredito) filas.push(['Queda a favor', P.formatearPesos(m.aCredito)]);
   const total = (m.dinero || 0) + (m.voucher ? m.voucher.monto : 0) + (m.creditoUsado || 0);
-  d.setFont('helvetica', 'normal'); d.setFontSize(10); d.setTextColor(...gris); d.text('Importe recibido', L, y);
-  d.setFont('helvetica', 'bold'); d.setFontSize(20); d.setTextColor(...verde); d.text(P.formatearPesos(total), R, y + 1, { align: 'right' }); y += 10;
-  const pendTocados = cargosTocados.reduce((s, x) => s + (x.cg ? x.cg.pendiente : 0), 0);
-  if (cargosTocados.length) { d.setFont('helvetica', 'bold'); d.setFontSize(10); d.setTextColor(pendTocados ? 150 : 40, pendTocados ? 60 : 110, pendTocados ? 40 : 60);
-    d.text(pendTocados ? 'Saldo pendiente de este concepto: ' + P.formatearPesos(pendTocados) : 'Pagado en su totalidad', L, y); y += 8; }
-  d.setDrawColor(...dorado); d.line(L, y, R, y);
-  // Pie
-  d.setFont('helvetica', 'italic'); d.setFontSize(10); d.setTextColor(...verde); d.text('Gracias por elegirnos y dedicarte este momento.', W / 2, 172, { align: 'center' });
-  d.setFont('helvetica', 'bold'); d.setFontSize(10); d.setTextColor(20, 20, 20); d.text('Gimena Knack', W / 2, 182, { align: 'center' });
-  d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(...gris); d.text('Farmacéutica y Dermatocosmiatra - Espacio Mimar T', W / 2, 187, { align: 'center' });
-  d.setFontSize(7.5); d.text('Comprobante interno de pago. No válido como factura.', W / 2, 200, { align: 'center' });
+  const pend = cargosTocados.reduce((acc, x) => acc + (x.cg ? x.cg.pendiente : 0), 0);
+  const estado = cargosTocados.length ? (pend ? 'Saldo pendiente de este concepto: ' + P.formatearPesos(pend) : 'Pagado en su totalidad') : '';
   const limpio = sinAcentos(nombre).replace(/[^A-Za-z0-9 ]/g, '').replace(/\s+/g, ' ').trim() || 'Paciente';
-  const archivo = `Comprobante Espacio MimarT - ${limpio} - ${P.fechaAR(m.fechaCobro).replace(/\//g, '-')}.pdf`;
-  return { blob: d.output('blob'), archivo, numero };
+  const base = 'Comprobante Espacio MimarT - ' + limpio + ' - ' + P.fechaAR(m.fechaCobro).replace(/\//g, '-');
+  return { nombre, numero, fecha: P.fechaAR(m.fechaCobro), filas, total: P.formatearPesos(total), estado, pend, base };
+}
+const PIE = ['Gracias por elegirnos y dedicarte este momento.', 'Gimena Knack', 'Farmacéutica y Dermatocosmiatra - Espacio Mimar T', 'Comprobante interno de pago. No válido como factura.'];
+async function generarComprobante(m, ses) {
+  const jsPDF = await cargarJsPdf();
+  const D = datosComprobante(m, ses);
+  const d = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'portrait' });
+  const W = 148, L = 14, R = W - 14;
+  const verde = [29, 59, 48], dorado = [176, 132, 40], gris = [95, 95, 95];
+  d.setFillColor(...verde); d.rect(0, 0, W, 30, 'F');
+  d.setTextColor(255, 255, 255); d.setFont('helvetica', 'bold'); d.setFontSize(18); d.text('Espacio Mimar T', L, 14);
+  d.setFont('helvetica', 'normal'); d.setFontSize(10); d.text('Comprobante de pago', L, 22);
+  d.setFontSize(9); d.text('N.º ' + D.numero, R, 14, { align: 'right' }); d.text('Fecha: ' + D.fecha, R, 22, { align: 'right' });
+  let y = 42;
+  for (const [etq, val, negrita] of D.filas) {
+    d.setFont('helvetica', 'normal'); d.setFontSize(9); d.setTextColor(...gris); d.text(etq, L, y);
+    d.setFont('helvetica', negrita ? 'bold' : 'normal'); d.setFontSize(11); d.setTextColor(20, 20, 20);
+    const lines = d.splitTextToSize(txtPdf(val), R - L - 38); d.text(lines, L + 38, y); y += Math.max(1, lines.length) * 5.2 + 2.5;
+  }
+  y += 3; d.setDrawColor(...dorado); d.setLineWidth(0.6); d.line(L, y, R, y); y += 10;
+  d.setFont('helvetica', 'normal'); d.setFontSize(10); d.setTextColor(...gris); d.text('Importe recibido', L, y);
+  d.setFont('helvetica', 'bold'); d.setFontSize(20); d.setTextColor(...verde); d.text(D.total, R, y + 1, { align: 'right' }); y += 10;
+  if (D.estado) { d.setFont('helvetica', 'bold'); d.setFontSize(10); d.setTextColor(D.pend ? 150 : 40, D.pend ? 60 : 110, D.pend ? 40 : 60); d.text(D.estado, L, y); y += 8; }
+  d.setDrawColor(...dorado); d.line(L, y, R, y);
+  d.setFont('helvetica', 'italic'); d.setFontSize(10); d.setTextColor(...verde); d.text(PIE[0], W / 2, 172, { align: 'center' });
+  d.setFont('helvetica', 'bold'); d.setFontSize(10); d.setTextColor(20, 20, 20); d.text(PIE[1], W / 2, 182, { align: 'center' });
+  d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(...gris); d.text(PIE[2], W / 2, 187, { align: 'center' });
+  d.setFontSize(7.5); d.text(PIE[3], W / 2, 200, { align: 'center' });
+  return { blob: d.output('blob'), archivo: D.base + '.pdf', numero: D.numero };
+}
+// Misma hoja, como imagen JPG: se ve directo en el chat aunque el celular no abra PDF.
+async function generarComprobanteImagen(m, ses) {
+  const D = datosComprobante(m, ses);
+  const S_ = 7.3; // px por mm (A5 = 148 × 210 mm → 1080 × 1533 px)
+  const W = Math.round(148 * S_), H = Math.round(210 * S_), L = 14 * S_, R = W - 14 * S_;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const F = (peso, mm, estilo) => `${estilo || ''} ${peso} ${Math.round(mm * S_ * 0.3528 * 1.0)}px Helvetica, Arial, sans-serif`;
+  const T = (t, x, y, al) => { g.textAlign = al || 'left'; g.fillText(t, x, y); };
+  const envolver = (t, ancho) => { const pal = String(t).split(/\s+/); const out = []; let l = ''; for (const p of pal) { const k = l ? l + ' ' + p : p; if (g.measureText(k).width > ancho && l) { out.push(l); l = p; } else l = k; } if (l) out.push(l); return out; };
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#1D3B30'; g.fillRect(0, 0, W, 30 * S_);
+  g.fillStyle = '#fff'; g.font = F('bold', 18); T('Espacio Mimar T', L, 14 * S_);
+  g.font = F('normal', 10); T('Comprobante de pago', L, 22 * S_);
+  g.font = F('normal', 9); T('N.º ' + D.numero, R, 14 * S_, 'right'); T('Fecha: ' + D.fecha, R, 22 * S_, 'right');
+  let y = 42 * S_;
+  for (const [etq, val, negrita] of D.filas) {
+    g.font = F('normal', 9); g.fillStyle = '#5F5F5F'; T(etq, L, y);
+    g.font = F(negrita ? 'bold' : 'normal', 11); g.fillStyle = '#141414';
+    const lines = envolver(val, R - L - 38 * S_); lines.forEach((ln, i) => T(ln, L + 38 * S_, y + i * 5.2 * S_)); y += (Math.max(1, lines.length) * 5.2 + 2.5) * S_;
+  }
+  const linea = (yy) => { g.strokeStyle = '#B08428'; g.lineWidth = 0.6 * S_; g.beginPath(); g.moveTo(L, yy); g.lineTo(R, yy); g.stroke(); };
+  y += 3 * S_; linea(y); y += 10 * S_;
+  g.font = F('normal', 10); g.fillStyle = '#5F5F5F'; T('Importe recibido', L, y);
+  g.font = F('bold', 20); g.fillStyle = '#1D3B30'; T(D.total, R, y + 1 * S_, 'right'); y += 10 * S_;
+  if (D.estado) { g.font = F('bold', 10); g.fillStyle = D.pend ? '#963C28' : '#286E3C'; T(D.estado, L, y); y += 8 * S_; }
+  linea(y);
+  g.font = F('normal', 10, 'italic'); g.fillStyle = '#1D3B30'; T(PIE[0], W / 2, 172 * S_, 'center');
+  g.font = F('bold', 10); g.fillStyle = '#141414'; T(PIE[1], W / 2, 182 * S_, 'center');
+  g.font = F('normal', 8.5); g.fillStyle = '#5F5F5F'; T(PIE[2], W / 2, 187 * S_, 'center');
+  g.font = F('normal', 7.5); T(PIE[3], W / 2, 200 * S_, 'center');
+  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
+  return { blob, archivo: D.base + '.jpg', numero: D.numero };
 }
 async function comprobante(movId) {
   const m = S.cuenta.movs.find((x) => x.id === movId); if (!m) return;
-  abrirModal(`<h2>Comprobante</h2><div class="sub">${E(nombreDe(m.pacienteId))} · ${P.fechaAR(m.fechaCobro)}</div><div id="cp-z"><p class="vacio">Generando PDF…</p></div>
+  const ac = acuerdoDelCobro(m);
+  const ses = { f: (ac && ac.sesionesFaciales) || '', c: (ac && ac.sesionesCorporales) || '' };
+  abrirModal(`<h2>Comprobante</h2><div class="sub">${E(nombreDe(m.pacienteId))} · ${P.fechaAR(m.fechaCobro)}</div>
+    <div class="fila2"><label class="campo"><span>Sesiones faciales</span><input class="input" id="cp-f" type="number" min="0" max="99" value="${E(ses.f)}" placeholder="0"></label>
+      <label class="campo"><span>Sesiones corporales</span><input class="input" id="cp-c" type="number" min="0" max="99" value="${E(ses.c)}" placeholder="0"></label></div>
+    <p class="ayuda" id="cp-ses"></p>
+    <div id="cp-z"><p class="vacio">Generando…</p></div>
     <div class="pie"><button class="btn" id="cpr-no">Cerrar</button></div>`, () => { $('cpr-no').onclick = cerrarModal; });
-  try {
-    const { blob, archivo, numero } = await generarComprobante(m);
-    const file = new File([blob], archivo, { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
-    const puedeCompartir = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-    $('cp-z').innerHTML = `<p>Comprobante <b>N.º ${E(numero)}</b> listo.<br><span class="ayuda">${E(archivo)}</span></p>
-      <div class="acciones" style="display:flex;gap:8px;flex-wrap:wrap">${puedeCompartir ? '<button class="btn pri" id="cp-share">📲 Compartir por WhatsApp</button>' : ''}
-      <a class="btn ${puedeCompartir ? '' : 'pri'}" id="cp-dl" href="${url}" download="${E(archivo)}">⬇️ Descargar PDF</a><a class="btn" href="${url}" target="_blank" rel="noopener">👁️ Ver</a></div>
-      ${puedeCompartir ? '' : '<p class="ayuda">Descargalo y adjuntalo en WhatsApp (clip 📎 → Documento).</p>'}`;
-    if (puedeCompartir) $('cp-share').onclick = async () => { try { await navigator.share({ files: [file], title: archivo }); } catch (_) { /* cancelado */ } };
-  } catch (e) { $('cp-z').innerHTML = `<div class="aviso err">${E(e.message || 'No se pudo generar el PDF.')}</div>`; }
+  const urls = [];
+  const armar = async () => {
+    ses.f = +$('cp-f').value || 0; ses.c = +$('cp-c').value || 0;
+    $('cp-ses').textContent = textoSesiones(ses.f, ses.c) ? 'El comprobante dice: «Equivale a ' + textoSesiones(ses.f, ses.c) + '».' : 'Opcional: completá las sesiones para que figuren en el comprobante.';
+    try {
+      const [pdf, img] = await Promise.all([generarComprobante(m, ses), generarComprobanteImagen(m, ses)]);
+      urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+      const fPdf = new File([pdf.blob], pdf.archivo, { type: 'application/pdf' }), fImg = new File([img.blob], img.archivo, { type: 'image/jpeg' });
+      const uPdf = URL.createObjectURL(pdf.blob), uImg = URL.createObjectURL(img.blob); urls.push(uPdf, uImg);
+      const puede = (f) => !!(navigator.canShare && navigator.canShare({ files: [f] }));
+      $('cp-z').innerHTML = `<p>Comprobante <b>N.º ${E(pdf.numero)}</b> listo.</p>
+        <img src="${uImg}" alt="Vista previa del comprobante" style="width:100%;max-width:260px;display:block;margin:0 auto 10px;border:1px solid #e5e0d4;border-radius:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b style="width:100%;font-size:.85rem">📷 Como foto (se ve en cualquier celular)</b>
+          ${puede(fImg) ? '<button class="btn pri" id="cp-share-img">📲 Compartir foto</button>' : ''}<a class="btn ${puede(fImg) ? '' : 'pri'}" href="${uImg}" download="${E(img.archivo)}" id="cp-dl-img">⬇️ Descargar foto</a></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><b style="width:100%;font-size:.85rem">📄 Como PDF</b>
+          ${puede(fPdf) ? '<button class="btn" id="cp-share">📲 Compartir PDF</button>' : ''}<a class="btn" id="cp-dl" href="${uPdf}" download="${E(pdf.archivo)}">⬇️ Descargar PDF</a><a class="btn" href="${uPdf}" target="_blank" rel="noopener">👁️ Ver</a></div>
+        ${puede(fImg) ? '' : '<p class="ayuda">En la compu: descargá la foto y en WhatsApp tocá el clip 📎 → Fotos y videos.</p>'}`;
+      const compartir = (f) => async () => { try { await navigator.share({ files: [f], title: f.name }); } catch (_) { /* cancelado */ } };
+      if ($('cp-share-img')) $('cp-share-img').onclick = compartir(fImg);
+      if ($('cp-share')) $('cp-share').onclick = compartir(fPdf);
+    } catch (e) { $('cp-z').innerHTML = `<div class="aviso err">${E(e.message || 'No se pudo generar el comprobante.')}</div>`; }
+  };
+  let tmr = null, guardado = JSON.stringify([ses.f || 0, ses.c || 0]);
+  const alCambiar = () => { clearTimeout(tmr); tmr = setTimeout(async () => {
+    await armar();
+    // Se recuerda en el acuerdo para el próximo comprobante.
+    const k = JSON.stringify([ses.f, ses.c]);
+    if (ac && k !== guardado) { guardado = k; try { await setDoc(doc(db, 'cuentasAcuerdos', ac.id), { sesionesFaciales: ses.f || null, sesionesCorporales: ses.c || null }, { merge: true }); ac.sesionesFaciales = ses.f || null; ac.sesionesCorporales = ses.c || null; } catch (_) { /* sin permiso: el comprobante igual sale */ } }
+  }, 350); };
+  $('cp-f').addEventListener('input', alCambiar); $('cp-c').addEventListener('input', alCambiar);
+  await armar();
 }
 
 // ═══ Acuerdos ══════════════════════════════════════════════════════════
