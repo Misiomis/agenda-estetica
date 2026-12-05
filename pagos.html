@@ -645,16 +645,14 @@ function modalBorrarRastro(revId) {
       try {
         await runTransaction(db, async (tx) => {
           const rref = doc(db, 'cuentasMovimientos', r.id), oref = doc(db, 'cuentasMovimientos', r.revierte);
-          const cref = doc(db, 'cuentasPagos', r.pacienteId);
-          const [rs, os, cs] = [await tx.get(rref), await tx.get(oref), await tx.get(cref)];
+          // El estado de la cuenta no se toca: entre los dos suman cero.
+          const [rs, os] = [await tx.get(rref), await tx.get(oref)];
           if (!rs.exists()) throw new Error('Ese registro ya no existe. Actualizá la cuenta.');
-          const c = cs.exists() ? cs.data() : null;
-          if (c && os.exists()) { const rev = { ...(c.revertidos || {}) }; delete rev[r.revierte]; tx.update(cref, { revertidos: rev, version: (c.version || 0) + 1, actualizadoEn: serverTimestamp(), actualizadoPor: operador() }); }
           if (os.exists()) tx.delete(oref);
           tx.delete(rref);
         });
         S.cuenta = await leerCuenta(S.sel); cerrarModal(); renderCuenta('Registro borrado del historial.');
-      } catch (err) { $('br-ok').disabled = false; $('br-zona').innerHTML = `<div class="aviso err">${E(err.message || String(err))}</div>`; }
+      } catch (err) { $('br-ok').disabled = false; $('br-zona').innerHTML = `<div class="aviso err">${E(/permission|insufficient/i.test(err.message || '') ? 'Firebase todavía no tiene las reglas nuevas: pegalas en Firestore → Reglas → Publicar.' : (err.message || String(err)))}</div>`; }
     };
   });
 }
