@@ -268,14 +268,15 @@ export function consumirCredito(movimientos, monto) {
 
 // La reversión espeja la operación original con signo contrario.
 export function construirReversion(orig, { id, motivo, operador, fecha }) {
-  const neg = (n) => -(n || 0);
+  // 0 - n y no -n: -0 viaja a Firestore como decimal y no como entero.
+  const neg = (n) => 0 - (n || 0);
   return {
     id, tipo: 'reversion', revierte: orig.id, tipoOriginal: orig.tipo, pacienteId: orig.pacienteId,
     fechaCobro: fecha, medios: { efectivo: neg(orig.medios?.efectivo), transferencia: neg(orig.medios?.transferencia), otro: neg(orig.medios?.otro) },
     dinero: neg(orig.dinero), voucher: orig.voucher ? { id: orig.voucher.id, monto: neg(orig.voucher.monto), unidades: neg(orig.voucher.unidades) } : null,
     voucherId: orig.voucher ? orig.voucher.id : null,
-    creditoUsado: neg(orig.creditoUsado), creditoOrigen: (orig.creditoOrigen || []).map((x) => ({ op: x.op, monto: -x.monto })),
-    aplicaciones: (orig.aplicaciones || []).map((a) => ({ ...a, monto: -a.monto })), aCredito: neg(orig.aCredito),
+    creditoUsado: neg(orig.creditoUsado), creditoOrigen: (orig.creditoOrigen || []).map((x) => ({ op: x.op, monto: 0 - (x.monto || 0) })),
+    aplicaciones: (orig.aplicaciones || []).map((a) => ({ ...a, monto: 0 - (a.monto || 0) })), aCredito: neg(orig.aCredito),
     periodosDeclarados: [], motivo, operador,
     categoria: orig.categoria || null, detalle: orig.detalle || null,
   };

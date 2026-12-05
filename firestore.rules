@@ -43,14 +43,19 @@ service cloud.firestore {
 
     // Un movimiento de Pagos: importes en pesos enteros y los medios suman el
     // total cobrado. El operador es quien inició sesión.
+    // Pesos enteros: un 0 negativo (-0) llega como decimal, por eso se
+    // acepta cualquier número sin centavos.
+    function _pesos(x) {
+      return x is int || (x is float && x == math.floor(x));
+    }
     function _movimientoPagosValido() {
       let d = request.resource.data;
       return d.tipo in ['cobro', 'canje', 'historico', 'reversion', 'venta_voucher', 'devolucion_voucher']
         && d.id == request.resource.id
-        && d.dinero is int
-        && d.medios.efectivo is int && d.medios.transferencia is int && d.medios.otro is int
+        && _pesos(d.dinero)
+        && _pesos(d.medios.efectivo) && _pesos(d.medios.transferencia) && _pesos(d.medios.otro)
         && (d.tipo == 'historico' || d.medios.efectivo + d.medios.transferencia + d.medios.otro == d.dinero)
-        && d.operador == request.auth.token.email
+        && d.operador.lower() == request.auth.token.email.lower()
         && d.moneda == 'ARS' && d.unidad == 'peso';
     }
 
@@ -497,26 +502,29 @@ service cloud.firestore {
     // Acuerdos: se crean y solo se cambian sus cargos futuros / estado.
     match /cuentasAcuerdos/{acuerdoId} {
       allow read, create: if esOperadorPagos();
-      allow update: if esOperadorPagos()
+      // Gimena (esAdmin) puede cambiar cualquier dato; el resto del personal
+      // solo cargos, sesiones y estado.
+      allow update: if esAdmin() || (esOperadorPagos()
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['cargos', 'hasta', 'sesionesCargadas', 'estado', 'motivoAnulacion', 'anuladoPor', 'anuladoEn', 'actualizadoEn', 'actualizadoPor']);
-      allow delete: if false;
+             .hasOnly(['cargos', 'hasta', 'sesionesCargadas', 'estado', 'motivoAnulacion', 'anuladoPor', 'anuladoEn', 'actualizadoEn', 'actualizadoPor', 'detalle', 'categoria', 'nota']));
+      allow delete: if esAdmin();
     }
+    // Antecedentes, vouchers e importaciones: solo Gimena puede borrar.
     match /cuentasAntecedentes/{id} {
       allow read, create, update: if esOperadorPagos();
-      allow delete: if false;
+      allow delete: if esAdmin();
     }
     match /vouchersPagos/{codigo} {
       allow read, create, update: if esOperadorPagos();
-      allow delete: if false;
+      allow delete: if esAdmin();
     }
     // Importación de planillas: lote y renglones revisados.
     match /importacionesPagos/{docId} {
       allow read, create, update: if esOperadorPagos();
-      allow delete: if false;
+      allow delete: if esAdmin();
       match /filas/{clave} {
         allow read, create, update: if esOperadorPagos();
-        allow delete: if false;
+        allow delete: if esAdmin();
       }
     }
 
