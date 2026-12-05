@@ -492,7 +492,15 @@ service cloud.firestore {
     match /cuentasMovimientos/{opId} {
       allow read:   if esOperadorPagos();
       allow create: if esOperadorPagos() && _movimientoPagosValido();
-      allow update, delete: if false;
+      allow update: if false;
+      // Borrar del historial: solo Gimena, y solo el par «movimiento anulado
+      // + su anulación», que entre los dos suman cero. Un cobro vigente no
+      // se puede borrar nunca.
+      allow delete: if esAdmin() && (
+        (resource.data.tipo == 'reversion'
+          && !existsAfter(/databases/$(database)/documents/cuentasMovimientos/$(resource.data.revierte)))
+        || (resource.data.pacienteId != null
+          && get(/databases/$(database)/documents/cuentasPagos/$(resource.data.pacienteId)).data.revertidos.keys().hasAny([opId])));
     }
     // Estado de cada cuenta para validar dentro de la transacción.
     match /cuentasPagos/{pacienteId} {

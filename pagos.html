@@ -230,7 +230,9 @@ const $$ = (sel, r = document) => [...r.querySelectorAll(sel)];
 const nuevoId = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 const MEDIOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', otro: 'Otro medio', combinado: 'Combinado' };
 const ESTADO_CHIP = { cubierto: ['ok', 'Cubierto'], parcial: ['warn', 'Parcial'], pendiente: ['err', 'Pendiente'] };
-const TIPO_MOV = { cobro: 'Cobro', canje: 'Canje de voucher', historico: 'Pago histórico', reversion: 'Corrección', venta_voucher: 'Venta de voucher', devolucion_voucher: 'Devolución de voucher', agenda: 'Precio y pagos (agenda)' };
+// Describe un movimiento vinculado sin mostrar su código interno.
+function refMov(id) { const o = (S.cuenta && S.cuenta.movs || []).find((x) => x.id === id); return o ? `el ${(TIPO_MOV[o.tipo] || 'movimiento').toLowerCase()} del ${P.fechaAR(o.fechaCobro)} de ${P.formatearPesos(o.dinero)}` : 'un movimiento anterior'; }
+const TIPO_MOV = { cobro: 'Cobro', canje: 'Canje de voucher', historico: 'Pago histórico', reversion: 'Anulación', venta_voucher: 'Venta de voucher', devolucion_voucher: 'Devolución de voucher', agenda: 'Precio y pagos (agenda)' };
 
 const S = { user: null, esAdmin: false, pacientes: [], porId: new Map(), conCuenta: new Set(), sel: null, cuenta: null, tab: 'cuentas' };
 
@@ -386,18 +388,19 @@ function movHtml(m, st) {
   const total = (m.dinero || 0) + (m.voucher ? m.voucher.monto : 0) + (m.creditoUsado || 0);
   const medios = m.tipo === 'agenda' ? (MEDIOS[m.medio] || m.medio || 'Sin medio') : m.medioDesconocido ? 'Medio sin consignar' :
     Object.entries(m.medios || {}).filter(([, v]) => v).map(([k, v]) => `${MEDIOS[k]} ${P.formatearPesos(v)}`).join(' + ');
-  const extra = [m.voucher && m.voucher.monto ? `Voucher ${m.voucher.id}: ${P.formatearPesos(m.voucher.monto)}` : '', m.creditoUsado ? `Crédito a favor: ${P.formatearPesos(m.creditoUsado)}${(m.creditoOrigen || []).length ? ' (de ' + m.creditoOrigen.map((x) => x.op).join(', ') + ')' : ''}` : '', m.aCredito ? `Quedó a favor: ${P.formatearPesos(m.aCredito)}` : ''].filter(Boolean).join(' · ');
+  const extra = [m.voucher && m.voucher.monto ? `Voucher ${m.voucher.id}: ${P.formatearPesos(m.voucher.monto)}` : '', m.creditoUsado ? `Crédito a favor: ${P.formatearPesos(m.creditoUsado)}${''}` : '', m.aCredito ? `Quedó a favor: ${P.formatearPesos(m.aCredito)}` : ''].filter(Boolean).join(' · ');
   const apl = (m.aplicaciones || []).map((a) => { const cg = st.cargos.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId); return `${cg ? P.etiquetaCargo(cg) : a.cargoId} ${P.formatearPesos(a.monto)}`; }).join(', ');
   const cat = P.categoriaDe(m);
   const esEditado = revertido && S.cuenta.movs.some((x) => x.revierte === m.id && x.esEdicion);
   const editable = !revertido && m.tipo === 'cobro' && !(m.voucher && m.voucher.monto) && !m.creditoUsado;
   return `<div class="mov${revertido ? ' revertido' : ''}">
-    <div><b>${E(m.tipo === 'reversion' && m.esEdicion ? 'Edición (anula el registro anterior)' : TIPO_MOV[m.tipo] || m.tipo)}</b> · ${E(P.fechaAR(m.fechaCobro))}${cat !== 'tratamiento' && m.tipo !== 'agenda' ? ` <span class="chip info">${E(P.CATEGORIAS_COBRO[cat])}${m.detalle ? ' · ' + E(m.detalle) : ''}</span>` : ''}${revertido ? ` <span class="chip neutro">${esEditado ? 'Editado' : 'Revertido'}</span>` : ''}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Edita' : 'Corrige'} ${E(m.revierte)}</span>` : ''}${m.editaA ? ` <span class="chip info">Versión editada de ${E(m.editaA)}</span>` : ''}${m.concepto && cat === 'tratamiento' ? `<div class="meta">${E(m.concepto)}</div>` : ''}
+    <div><b>${E(m.tipo === 'reversion' && m.esEdicion ? 'Edición (anula el registro anterior)' : TIPO_MOV[m.tipo] || m.tipo)}</b> · ${E(P.fechaAR(m.fechaCobro))}${cat !== 'tratamiento' && m.tipo !== 'agenda' ? ` <span class="chip info">${E(P.CATEGORIAS_COBRO[cat])}${m.detalle ? ' · ' + E(m.detalle) : ''}</span>` : ''}${revertido ? ` <span class="chip neutro">${esEditado ? 'Editado' : 'Revertido'}</span>` : ''}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Reemplaza' : 'Anula'} ${E(refMov(m.revierte))}</span>` : ''}${m.editaA ? ` <span class="chip info">Corrige ${E(refMov(m.editaA))}</span>` : ''}${m.concepto && cat === 'tratamiento' ? `<div class="meta">${E(m.concepto)}</div>` : ''}
       <div class="meta">${E(medios)}${extra ? ' · ' + E(extra) : ''}</div>
       ${apl ? `<div class="meta">Aplicado a: ${E(apl)}</div>` : ''}${(m.periodosDeclarados || []).length ? `<div class="meta">Declara: ${E(P.textoMeses(m.periodosDeclarados))} · sin desglose mensual</div>` : ''}
       ${m.motivo ? `<div class="meta">Motivo: ${E(m.motivo)}</div>` : ''}${m.referencia ? `<div class="meta">Ref. transferencia: ${E(m.referencia)}</div>` : ''}${m.observacion ? `<div class="meta">${E(m.observacion)}</div>` : ''}
-      <div class="meta">Registró ${E(m.operador || '—')} · id ${E(m.id)}</div></div>
+      <div class="meta">Registró ${E(m.operador || '—')}</div></div>
     <div class="num"><b class="monto">${P.formatearPesos(total)}</b>
+      ${m.tipo === 'reversion' && !m.esEdicion && esAdminPagos() ? `<br><span class="no-print"><button class="btn chico" data-acc="borrar-rastro" data-id="${E(m.id)}">🗑 Borrar del historial</button></span>` : ''}
       ${!revertido && m.tipo !== 'reversion' && m.tipo !== 'agenda' && m.tipo !== 'historico' ? `<br><span class="no-print" style="display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
         <button class="btn chico" data-acc="comprobante" data-id="${E(m.id)}">🧾 Comprobante</button>
         ${editable ? `<button class="btn chico" data-acc="editar-mov" data-id="${E(m.id)}">✏️ Editar</button>` : ''}
@@ -411,6 +414,7 @@ $('detalle').addEventListener('click', (e) => {
   if (acc === 'voucher') modalPago({ conVoucher: true });
   if (acc === 'monto') modalAcuerdo();
   if (acc === 'corregir') modalCorregir(b.dataset.id);
+  if (acc === 'borrar-rastro') modalBorrarRastro(b.dataset.id);
   if (acc === 'puntual') modalPuntual();
   if (acc === 'editar-mov') modalEditarMov(b.dataset.id);
   if (acc === 'comprobante') comprobante(b.dataset.id);
@@ -623,20 +627,52 @@ function modalPago({ conVoucher = false } = {}) {
   });
 }
 
+// ═══ Borrar del historial (solo Gimena) ═══════════════════════════════
+// Borra juntos el movimiento anulado y su anulación. Como entre los dos
+// suman cero, los saldos, el crédito y los vouchers no cambian.
+const esAdminPagos = () => ADMIN_EMAILS.includes(((S.user && S.user.email) || '').toLowerCase());
+function modalBorrarRastro(revId) {
+  const r = S.cuenta.movs.find((x) => x.id === revId); if (!r || r.tipo !== 'reversion' || !esAdminPagos()) return;
+  const o = S.cuenta.movs.find((x) => x.id === r.revierte);
+  abrirModal(`<h2>Borrar del historial</h2><div class="sub">${o ? E(TIPO_MOV[o.tipo] || 'Movimiento') + ' del ' + P.fechaAR(o.fechaCobro) + ' · ' + P.formatearPesos(o.dinero) : 'Movimiento anulado'}</div>
+    <p>Se borran para siempre el movimiento anulado y su anulación. No quedan en el historial, en la caja ni en los comprobantes. Los saldos de la paciente no cambian.</p>
+    <label class="campo"><span>Para confirmar, escribí BORRAR</span><input class="input" id="br-txt" maxlength="10" autocomplete="off"></label>
+    <div id="br-zona"></div><div class="pie"><button class="btn" id="br-no">Cancelar</button><button class="btn pri" id="br-ok" style="background:#B3261E;border-color:#B3261E">Borrar definitivamente</button></div>`, () => {
+    $('br-no').onclick = cerrarModal;
+    $('br-ok').onclick = async () => {
+      if ($('br-txt').value.trim().toUpperCase() !== 'BORRAR') { $('br-zona').innerHTML = '<div class="aviso err">Escribí BORRAR para confirmar.</div>'; return; }
+      $('br-ok').disabled = true;
+      try {
+        await runTransaction(db, async (tx) => {
+          const rref = doc(db, 'cuentasMovimientos', r.id), oref = doc(db, 'cuentasMovimientos', r.revierte);
+          const cref = doc(db, 'cuentasPagos', r.pacienteId);
+          const [rs, os, cs] = [await tx.get(rref), await tx.get(oref), await tx.get(cref)];
+          if (!rs.exists()) throw new Error('Ese registro ya no existe. Actualizá la cuenta.');
+          const c = cs.exists() ? cs.data() : null;
+          if (c && os.exists()) { const rev = { ...(c.revertidos || {}) }; delete rev[r.revierte]; tx.update(cref, { revertidos: rev, version: (c.version || 0) + 1, actualizadoEn: serverTimestamp(), actualizadoPor: operador() }); }
+          if (os.exists()) tx.delete(oref);
+          tx.delete(rref);
+        });
+        S.cuenta = await leerCuenta(S.sel); cerrarModal(); renderCuenta('Registro borrado del historial.');
+      } catch (err) { $('br-ok').disabled = false; $('br-zona').innerHTML = `<div class="aviso err">${E(err.message || String(err))}</div>`; }
+    };
+  });
+}
+
 // ═══ Corregir (movimiento vinculado) ═══════════════════════════════════
 function modalCorregir(movId) {
   const m = S.cuenta.movs.find((x) => x.id === movId); if (!m) return;
   const opId = nuevoId('rev');
-  abrirModal(`<h2>Corregir movimiento</h2><div class="sub">${E(TIPO_MOV[m.tipo])} del ${P.fechaAR(m.fechaCobro)} · id ${E(m.id)}</div>
+  abrirModal(`<h2>Anular movimiento</h2><div class="sub">${E(TIPO_MOV[m.tipo])} del ${P.fechaAR(m.fechaCobro)} · ${P.formatearPesos(m.dinero)}</div>
     <p>Se registra una corrección vinculada que deja sin efecto este movimiento: devuelve lo aplicado a cada período${m.voucher ? ', repone el saldo del voucher' : ''}${m.creditoUsado ? ', devuelve el crédito usado' : ''}${m.dinero ? ' y figura como devolución en la caja de hoy' : ''}. El registro original se conserva.</p>
     <label class="campo"><span>Motivo (obligatorio)</span><input class="input" id="cr-motivo" maxlength="160"></label>
-    <div id="cr-zona"></div><div class="pie"><button class="btn" id="cr-no">Cancelar</button><button class="btn pri" id="cr-ok">Registrar corrección</button></div>`, () => {
+    <div id="cr-zona"></div><div class="pie"><button class="btn" id="cr-no">Cancelar</button><button class="btn pri" id="cr-ok">Anular movimiento</button></div>`, () => {
     $('cr-no').onclick = cerrarModal;
     $('cr-ok').onclick = () => {
       const motivo = $('cr-motivo').value.trim();
       if (motivo.length < 3) { $('cr-zona').innerHTML = '<div class="aviso err">Escribí el motivo.</div>'; return; }
       const op = P.construirReversion({ ...m, id: m.id }, { id: opId, motivo, operador: operador(), fecha: P.hoyISO() });
-      confirmarConReintento(op, $('cr-ok'), $('cr-zona'), async () => { S.cuenta = await leerCuenta(S.sel); cerrarModal(); renderCuenta('Corrección registrada. Los saldos se actualizaron.'); });
+      confirmarConReintento(op, $('cr-ok'), $('cr-zona'), async () => { S.cuenta = await leerCuenta(S.sel); cerrarModal(); renderCuenta('Movimiento anulado. Los saldos se actualizaron.'); });
     };
   });
 }
@@ -738,7 +774,7 @@ function modalEditarMov(movId) {
   const ef0 = (m.medios && m.medios.efectivo) || 0, tr0 = (m.medios && m.medios.transferencia) || 0;
   const med0 = ef0 && tr0 ? 'combinado' : tr0 ? 'transferencia' : 'efectivo';
   const fmt = (n) => (n ? n.toLocaleString('es-AR') : '');
-  abrirModal(`<h2>Editar pago</h2><div class="sub">${E(TIPO_MOV[m.tipo])} del ${P.fechaAR(m.fechaCobro)} · ${P.formatearPesos(m.dinero)} · id ${E(m.id)}</div>
+  abrirModal(`<h2>Editar pago</h2><div class="sub">${E(TIPO_MOV[m.tipo])} del ${P.fechaAR(m.fechaCobro)} · ${P.formatearPesos(m.dinero)}</div>
     <div class="seg" role="radiogroup" aria-label="Medio">${['efectivo', 'transferencia', 'combinado'].map((x) => `<label><input type="radio" name="emedio" value="${x}" ${x === med0 ? 'checked' : ''}>${MEDIOS[x]}</label>`).join('')}</div>
     <div id="ed-simple"><label class="campo"><span>Importe (pesos)</span><input class="input" id="ed-monto" inputmode="numeric" value="${fmt(ef0 + tr0)}"></label></div>
     <div id="ed-comb" class="fila2 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="ed-ef" inputmode="numeric" value="${fmt(ef0)}"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="ed-tr" inputmode="numeric" value="${fmt(tr0)}"></label></div>
