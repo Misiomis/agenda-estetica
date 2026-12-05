@@ -4894,6 +4894,20 @@
                 aviso: (m) => window.mostrarAviso ? window.mostrarAviso(m) : alert(m),
                 pacientes: () => todasLosPacientes,
                 numeroWhatsApp: (t) => (typeof numeroWhatsApp === 'function' ? numeroWhatsApp(t) : String(t || '').replace(/\D/g, '')),
+                // Última sesión de drenaje / masajes / detox / presoterapia en la
+                // agenda de boxes, antes del día del turno de Radiante.
+                ultimoDrenaje: ({ dni, nombre, antesDe }) => {
+                    const n = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+                    const d = String(dni || '').replace(/\D/g, ''), nom = n(nombre);
+                    let ult = null;
+                    for (const r of todasLasReservas) {
+                        if (!r.fecha || r.fecha >= antesDe || !esReservaActiva(r)) continue;
+                        if (!/drenaj|linf|detox|presoter|drenapress/i.test(r.servicio || '')) continue;
+                        const ok = d ? String(r.dni || '').replace(/\D/g, '') === d : n(r.nombre || r.paciente) === nom;
+                        if (ok && (!ult || r.fecha > ult.fecha)) ult = { fecha: r.fecha, servicio: r.servicio };
+                    }
+                    return ult;
+                },
             });
         });
         // Todo el resto de los datos de este panel (reservas, historias,
