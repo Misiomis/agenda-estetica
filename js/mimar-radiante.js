@@ -22,6 +22,20 @@ export const PASO = 30;
 export const DURACIONES = [30, 60, 90, 120];
 const ETIQ_DUR = { 30: '30 min', 60: '1 h', 90: '1 h 30 min', 120: '2 h' };
 
+// Servicios de bronceado: se toman de «Servicios» del panel (nombre con
+// bronceado / radiante / tan). Si no hay ninguno cargado, estos dos.
+export const SERVICIOS_DEFECTO = [
+  { id: 'full', nombre: 'Bronceado Full Body', duracion: 60, detalle: 'Cuerpo completo' },
+  { id: 'zonas', nombre: 'Bronceado Zonas visibles', duracion: 30, detalle: 'Rostro, escote, brazos y piernas' },
+];
+export function serviciosDeBronceado(docs) {
+  const out = (docs || []).filter((x) => x && x.nombre && x.activo !== false && /bronce|radiante|\btan\b|autobronc/i.test(x.nombre))
+    .map((x) => ({ id: x.id, nombre: String(x.nombre).trim(), duracion: DURACIONES.includes(Number(x.duracion)) ? Number(x.duracion) : (/zona|visible|rostro|facial/i.test(x.nombre) ? 30 : 60),
+      detalle: /zona|visible/i.test(x.nombre) ? 'Solo zonas visibles' : /full|complet|cuerpo/i.test(x.nombre) ? 'Cuerpo completo' : '' }));
+  out.sort((a, b) => b.duracion - a.duracion || a.nombre.localeCompare(b.nombre));
+  return out.length ? out : SERVICIOS_DEFECTO;
+}
+
 export const aMin = (h) => { const [a, b] = String(h || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
 export const aHora = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 export const horarios = () => { const out = []; for (let m = INICIO_MIN; m < FIN_MIN; m += PASO) out.push(aHora(m)); return out; };
@@ -46,7 +60,9 @@ export function validarTurno(t, turnos, excluirId) {
 
 export function mensajeConfirmacion(t, fechaLarga) {
   const pila = String(t.nombre || '').trim().split(/\s+/)[0] || '';
-  return `¡Hola${pila ? ', ' + pila : ''}! ☀️ Te esperamos el ${fechaLarga} a las ${t.hora} hs en Espacio MimarT · *Mimar Radiante*${t.tratamiento ? ' para tu ' + t.tratamiento : ''}.\n\n¿Nos confirmás tu asistencia? 💛\nSi necesitás reprogramar, avisanos por este medio. ¡Gracias!`;
+  return `¡Hola${pila ? ', ' + pila : ''}! ☀️ Te esperamos el ${fechaLarga} a las ${t.hora} hs en Espacio MimarT · *Mimar Radiante*${t.tratamiento ? ' para tu ' + t.tratamiento : ''}.\n\n🧤 Recordá exfoliarte con *guante exfoliante* 24 a 48 h antes, y venir con la piel limpia, sin cremas ni perfumes.
+
+¿Nos confirmás tu asistencia? 💛\nSi necesitás reprogramar, avisanos por este medio. ¡Gracias!`;
 }
 
 // Días entre dos fechas ISO (b - a).
@@ -133,6 +149,15 @@ const CSS = `
 .mr-modal input:focus,.mr-modal select:focus,.mr-modal textarea:focus{outline:none;border-color:#C49A45;box-shadow:0 0 0 3px rgba(196,154,69,.18)}
 .mr-modal textarea{min-height:80px;resize:vertical}
 .mr-fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mr-ov{--g50:#FCF8EF;--g100:#F7EDD6;--g200:#EEDDB3;--g300:#E2C47F;--g400:#D4AF5F;--g500:#C49A45;--g600:#A9812F;--g700:#86641F;--g800:#5E4514;--g900:#3B2B0C}
+.mr-servs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.mr-serv{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--g200);background:#fffdf8;color:var(--g900);cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s,background .15s}
+.mr-serv b{font-size:.9rem}
+.mr-serv span{font-size:.75rem;color:var(--g700)}
+.mr-serv:hover{border-color:var(--g400)}
+.mr-serv.on{background:linear-gradient(135deg,#FFF8E6,#F6E7BE);border-color:var(--g500);box-shadow:0 0 0 2px rgba(196,154,69,.28)}
+.mr-serv:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
+@media (max-width:420px){.mr-servs{grid-template-columns:1fr}}
 .mr-err{color:#a8433a;font-size:13px;font-weight:600;min-height:18px;margin:0 0 8px}
 .mr-acc{display:flex;gap:8px;flex-wrap:wrap}
 .mr-acc button,.mr-acc a{flex:1 1 120px;min-height:46px;border-radius:12px;font:800 14px inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:10px 12px;gap:6px}
@@ -155,6 +180,8 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
   let sinPermiso = false;
   let moviendo = null; // turno que se está moviendo (modo celular / a otro día)
   const previas = new Map(); // clave paciente → última sesión de Radiante anterior
+  let servicios = SERVICIOS_DEFECTO;
+  const cargarServicios = (async () => { try { const s = await getDocs(collection(db, 'services')); const d = []; s.forEach((x) => d.push({ id: x.id, ...x.data() })); servicios = serviciosDeBronceado(d); } catch (_) { /* quedan los de defecto */ } })();
 
   contenedor.innerHTML = `<div class="mr-wrap">
     <div class="mr-head">
@@ -341,8 +368,14 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
     catch (e) { console.error(e); aviso('No se pudo eliminar.'); }
   }
 
-  function abrirModal(t) {
+  async function abrirModal(t) {
     const nuevo = !t.id;
+    await cargarServicios;
+    const sinTrat = !String(t.tratamiento || '').trim();
+    let elegido = servicios.find((x) => x.nombre.toLowerCase() === String(t.tratamiento || '').trim().toLowerCase()) || (sinTrat && nuevo ? servicios[0] : null);
+    if (elegido && nuevo) t = { ...t, duracionMinutos: elegido.duracion };
+    const otroTxt = !elegido && !sinTrat ? t.tratamiento : '';
+    const opcServ = servicios.map((x) => `<button type="button" class="mr-serv${elegido && elegido.id === x.id ? ' on' : ''}" data-serv="${esc(x.id)}" aria-pressed="${elegido && elegido.id === x.id}"><b>${esc(x.nombre)}</b><span>${esc(ETIQ_DUR[x.duracion] || x.duracion + ' min')}${x.detalle ? ' · ' + esc(x.detalle) : ''}</span></button>`).join('');
     const opcHora = horarios().map((h) => `<option${h === t.hora ? ' selected' : ''}>${h}</option>`).join('');
     const opcDur = DURACIONES.map((d) => `<option value="${d}"${d === Number(t.duracionMinutos || 60) ? ' selected' : ''}>${ETIQ_DUR[d]}</option>`).join('');
     const lista = (pacientes() || []).filter((p) => p && p.fullName).slice(0, 2000);
@@ -358,8 +391,12 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
         <div><label for="mrHora">Hora</label><select id="mrHora">${opcHora}</select></div>
       </div>
       <div class="mr-fila2">
+      </div>
+      <label>Servicio</label>
+      <div class="mr-servs" role="group" aria-label="Servicio de bronceado">${opcServ}</div>
+      <div class="mr-fila2">
         <div><label for="mrDur">Duración</label><select id="mrDur">${opcDur}</select></div>
-        <div><label for="mrTrat">Tratamiento</label><input id="mrTrat" placeholder="Ej: bronceado full body" value="${esc(t.tratamiento || '')}"></div>
+        <div><label for="mrTrat">Otro servicio</label><input id="mrTrat" placeholder="Opcional" value="${esc(otroTxt)}"></div>
       </div>
       <label for="mrNota">Nota</label>
       <textarea id="mrNota" placeholder="Opcional">${esc(t.nota || '')}</textarea>
@@ -374,6 +411,12 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
       const p = lista.find((x) => x.fullName === q('mrNom').value);
       if (p && !q('mrTel').value) q('mrTel').value = p.phone || p.telefono || '';
     });
+    ov.querySelectorAll('[data-serv]').forEach((b) => { b.onclick = () => {
+      elegido = servicios.find((x) => x.id === b.dataset.serv) || null;
+      ov.querySelectorAll('[data-serv]').forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', String(on)); });
+      if (elegido) { q('mrDur').value = String(elegido.duracion); q('mrTrat').value = ''; }
+    }; });
+    q('mrTrat').addEventListener('input', () => { if (q('mrTrat').value.trim()) { elegido = null; ov.querySelectorAll('[data-serv]').forEach((o) => { o.classList.remove('on'); o.setAttribute('aria-pressed', 'false'); }); } });
     ov.querySelector('[data-a="cerrar"]').onclick = cerrar;
     ov.querySelector('[data-a="guardar"]').onclick = async (ev) => {
       const btn = ev.currentTarget;
@@ -383,7 +426,7 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
         duracionMinutos: Number(q('mrDur').value),
         nombre: q('mrNom').value.trim().replace(/\s+/g, ' '),
         telefono: q('mrTel').value.trim(),
-        tratamiento: q('mrTrat').value.trim(),
+        tratamiento: q('mrTrat').value.trim() || (elegido ? elegido.nombre : ''),
         nota: q('mrNota').value.trim(),
       };
       let delDia = turnos;
