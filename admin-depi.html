@@ -777,6 +777,34 @@
         .inf-tabla tr.sel td { background: rgba(74,222,128,0.08); }
         .inf-tabla tr.fut td { opacity: .85; }
         .inf-tabla tr.vacio td { opacity: .45; }
+        .exp-sug { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; border-radius: 12px; border: 1px solid rgba(251,191,36,0.30); background: rgba(251,191,36,0.06); font-size: 13px; color: var(--texto); }
+        .exp-meses { display: grid; gap: 14px; }
+        .exp-anio-t { font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--texto-suave); margin-bottom: 8px; }
+        .exp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+        .exp-mes { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 11px 12px 10px; border-radius: 12px; border: 1.5px solid var(--borde); background: rgba(255,255,255,0.025); color: var(--texto); font: inherit; cursor: pointer; text-align: left; transition: border-color .15s, background .15s, transform .15s, box-shadow .15s; }
+        .exp-mes b { font-size: 15px; font-weight: 800; letter-spacing: .02em; }
+        .exp-mes span { font-size: 11px; color: var(--texto-suave); }
+        .exp-mes i { position: absolute; top: 7px; right: 8px; font-style: normal; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,0.08); color: var(--texto-suave); }
+        .exp-mes.inicio i { background: rgba(251,191,36,0.16); color: rgba(251,191,36,0.95); }
+        .exp-mes.hoy i { background: rgba(74,222,128,0.14); color: rgba(74,222,128,0.95); }
+        .exp-mes.vacio { opacity: .55; }
+        .exp-mes:hover { border-color: rgba(74,222,128,0.45); transform: translateY(-1px); }
+        .exp-mes.sel { border-color: rgba(74,222,128,0.55); background: rgba(74,222,128,0.10); opacity: 1; }
+        .exp-mes.sel span { color: rgba(74,222,128,0.85); }
+        .exp-mes.ancla, .exp-mes.exacto { box-shadow: 0 0 0 2px rgba(74,222,128,0.35); }
+        .exp-mes:focus-visible { outline: 2px solid rgba(74,222,128,0.8); outline-offset: 2px; }
+        .exp-fechas { margin-top: 14px; font-size: 13px; color: var(--texto-suave); }
+        .exp-fechas summary { cursor: pointer; font-weight: 700; }
+        .exp-rango { margin-top: 12px; font-size: 13px; color: var(--texto-suave); min-height: 18px; }
+        .exp-rango b { color: var(--texto); }
+        @media (max-width: 520px) { .exp-grid { grid-template-columns: repeat(3, 1fr); } .exp-mes { padding: 10px 9px 9px; } .exp-mes i { position: static; margin-top: 2px; } }
+        .sexo-seg { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 6px; min-width: 210px; }
+        .sexo-seg button { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--borde); background: rgba(255,255,255,0.03); color: var(--texto-suave); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: all .15s; }
+        .sexo-seg button:hover { border-color: rgba(74,222,128,0.45); color: var(--texto); }
+        .sexo-seg button.on { border-color: rgba(74,222,128,0.65); background: rgba(74,222,128,0.12); color: rgba(74,222,128,0.95); }
+        .sexo-seg.chico { min-width: 0; width: 100%; }
+        .sexo-seg.chico button { padding: 8px 6px; font-size: 12px; }
+        .sp-sexo { margin-top: 8px; }
         .inf-sexo { display: grid; gap: 6px; max-height: 340px; overflow: auto; }
         .inf-sexo-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--borde); font-size: 13px; }
 
@@ -1163,6 +1191,13 @@
                         <input class="form-input" type="tel" id="rTelefono" placeholder="3764..." inputmode="tel">
                     </div>
                     <div class="form-field">
+                        <label class="form-label">Para</label>
+                        <div class="sexo-seg" id="rSexo" role="group" aria-label="Para ella o para él">
+                            <button type="button" data-sexo="M" onclick="window._rSexo('M')" aria-pressed="false">♀ Ella</button>
+                            <button type="button" data-sexo="H" onclick="window._rSexo('H')" aria-pressed="false">♂ Él</button>
+                        </div>
+                    </div>
+                    <div class="form-field">
                         <label class="form-label">Edad</label>
                         <input class="form-input" type="number" id="rEdad" placeholder="años" min="1" max="120" inputmode="numeric" style="max-width:120px;">
                     </div>
@@ -1270,29 +1305,30 @@
         <div id="secExportar" class="section">
             <h2 class="sec-title">Exportar agenda</h2>
             <div class="card">
-                <p style="font-size:13px;color:var(--texto-suave);margin-bottom:20px;line-height:1.6;">Seleccioná el rango de fechas. Se genera una hoja A4 lista para imprimir con todos los turnos ordenados por día y horario.</p>
-                <div class="form-grid" style="gap:14px;">
-                    <div class="form-field">
-                        <label class="form-label">Desde</label>
-                        <input class="form-input" type="date" id="expDesde">
+                <p style="font-size:13px;color:var(--texto-suave);margin-bottom:14px;line-height:1.6;">Elegí un mes, o tocá dos meses para exportar el período entre ambos. Se genera una hoja A4 lista para imprimir con todos los turnos ordenados por día y horario.</p>
+                <div id="expSugerencia"></div>
+                <div id="expMeses" class="exp-meses"></div>
+                <details class="exp-fechas">
+                    <summary>Elegir fechas exactas</summary>
+                    <div class="form-grid" style="gap:14px;margin-top:12px;">
+                        <div class="form-field">
+                            <label class="form-label">Desde</label>
+                            <input class="form-input" type="date" id="expDesde" onchange="window._expPintar()">
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label">Hasta</label>
+                            <input class="form-input" type="date" id="expHasta" onchange="window._expPintar()">
+                        </div>
                     </div>
-                    <div class="form-field">
-                        <label class="form-label">Hasta</label>
-                        <input class="form-input" type="date" id="expHasta">
-                    </div>
-                </div>
-                <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+                </details>
+                <div class="exp-rango" id="expRango"></div>
+                <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
                     <button class="btn-primary" onclick="exportarAgendaDepi()">🖨 Generar e imprimir</button>
                     <button class="btn-outline" onclick="setExpHoy()">Hoy</button>
                     <button class="btn-outline" onclick="setExpSemana()">Esta semana</button>
                     <button class="btn-outline" onclick="setExpMes()">Este mes</button>
                 </div>
                 <div id="expFeedback" style="margin-top:14px;font-size:13px;color:var(--texto-suave);"></div>
-            </div>
-            <div class="card" style="margin-top:16px;border-color:rgba(248,113,113,0.25);background:rgba(248,113,113,0.04);">
-                <h4 style="margin-bottom:8px;font-size:14px;color:rgba(248,113,113,0.80);">🗑 Datos inválidos</h4>
-                <p style="font-size:12.5px;color:var(--texto-suave);margin-bottom:14px;line-height:1.6;">Elimina reservas guardadas con fechas claramente incorrectas (antes de 2024), generalmente causadas por usar la fecha de nacimiento como fecha del turno.</p>
-                <button class="btn-outline" style="border-color:rgba(248,113,113,0.35);color:rgba(248,113,113,0.75);" onclick="limpiarFechasInvalidas()">🗑 Limpiar registros inválidos</button>
             </div>
         </div>
 
@@ -1935,16 +1971,6 @@
         const cont = document.getElementById('diaDetalleContenido');
         const slots = _slotsAdminDia(); // admin ve el día completo 07:00-19:30
 
-        // Detectar fecha inválida (antes de 2024) — protege contra agendar en fechas de cumpleaños
-        const esFechaInvalida = fecha < '2024-01-01';
-        if (esFechaInvalida) {
-            cont.innerHTML = `<div style="background:rgba(248,113,113,0.10);border:1px solid rgba(248,113,113,0.40);border-radius:10px;padding:14px 16px;color:rgba(248,113,113,0.90);font-size:13px;font-weight:600;margin-bottom:12px;">
-                ⚠️ Fecha inválida: <span style="font-family:monospace;">${fecha}</span> — probablemente es una fecha de nacimiento guardada como fecha de turno. <strong>No agendes desde acá.</strong> Usá el botón de abajo para limpiar estos registros.
-                <div style="margin-top:10px;"><button class="btn-icono" style="font-size:12px;color:rgba(248,113,113,0.85);border-color:rgba(248,113,113,0.30);" onclick="limpiarFechasInvalidas()">🗑 Limpiar registros inválidos de esta fecha</button></div>
-            </div>`;
-            // Mostrar igual los turnos para permitir borrarlos, pero sin botón Agendar
-        }
-
         if (exInfo.diaBloqueado) {
             cont.innerHTML = `<div class="aviso-dia-bloq">
                 <span>🔒 <b>Día bloqueado</b> para reservas desde la web. Los turnos cargados se ven igual.</span>
@@ -2570,6 +2596,7 @@
                 nombre, dni, telefono: tel, fecha, hora,
                 servicio, estado, notas,
                 ...extraCliente,
+                ...(_rSexoSel ? { sexo: _rSexoSel } : {}),
                 operador: OPERADOR_ACTUAL,
                 origen: 'admin',
                 createdAt: serverTimestamp()
@@ -2638,6 +2665,7 @@
         document.getElementById('rNombre').value = '';
         document.getElementById('rTelefono').value = '';
         document.getElementById('rEdad').value = '';
+        window._rSexo(null);
         document.getElementById('rFecha').value = _diaRegistroPrefill || hoyStr();
         document.getElementById('rHora').value = '';
         document.getElementById('rServicio').value = '';
@@ -2700,6 +2728,7 @@
         document.getElementById('rTelefono').value = p.telefono || '';
         const edad = _edadDesdeFechaNac(p.fechaNacimiento);
         document.getElementById('rEdad').value = edad != null ? edad : '';
+        window._rSexo(_sexoUltimoDePaciente({ dni: p.dni, nombre: p.nombre }));
         let partes = [];
         if (p.fechaNacimiento) partes.push(`<b>Nac.:</b> ${escHtml(p.fechaNacimiento)}`);
         if (edad != null)      partes.push(`<b>Edad:</b> ${escHtml(String(edad))} años`);
@@ -3186,12 +3215,64 @@
     // ════════════════════════════════
     // EXPORTAR AGENDA
     // ════════════════════════════════
+    // Meses para elegir: desde el primer turno registrado hasta 3 meses adelante.
+    const _MES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const _MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    let _expAncla = null; // primer mes tocado (para elegir un rango)
+    const _finDeMes = (k) => { const [y, m] = k.split('-').map(Number); return `${k}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`; };
+    const _primerMesConDatos = () => {
+        const fechas = _store.reservas.filter(r => !r.eliminado && r.fecha && r.fecha >= '2024-01-01').map(r => r.fecha)
+            .concat([..._store.cobros.values()].map(c => c.jornada || c.fecha).filter(x => x && x >= '2024-01-01'));
+        return fechas.length ? fechas.sort()[0].slice(0, 7) : null;
+    };
+    const _conteoPorMes = () => { const m = new Map(); _store.reservas.forEach(r => { if (!r.eliminado && r.fecha && !_esBaja(r)) { const k = r.fecha.slice(0, 7); m.set(k, (m.get(k) || 0) + 1); } }); return m; };
+    window._expPintar = () => {
+        const cont = document.getElementById('expMeses'); if (!cont) return;
+        const hoyK = hoyStr().slice(0, 7);
+        const inicio = _primerMesConDatos() || hoyK;
+        const [hy, hm] = hoyK.split('-').map(Number);
+        const fin = new Date(hy, hm - 1 + 3, 1); const finK = `${fin.getFullYear()}-${String(fin.getMonth() + 1).padStart(2, '0')}`;
+        const conteo = _conteoPorMes();
+        const desde = document.getElementById('expDesde').value, hasta = document.getElementById('expHasta').value;
+        const anios = new Map();
+        for (let k = inicio; k <= finK;) { const y = k.slice(0, 4); if (!anios.has(y)) anios.set(y, []); anios.get(y).push(k); const [a, m] = k.split('-').map(Number); const n = new Date(a, m, 1); k = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; }
+        cont.innerHTML = [...anios.entries()].map(([y, ks]) => `<div class="exp-anio"><div class="exp-anio-t">${y}</div><div class="exp-grid">${ks.map(k => {
+            const ini = k + '-01', fn = _finDeMes(k);
+            const dentro = desde && hasta && ini <= hasta && fn >= desde;
+            const exacto = desde === ini && hasta === fn;
+            const n = conteo.get(k) || 0;
+            const cls = ['exp-mes', dentro ? 'sel' : '', exacto ? 'exacto' : '', k === hoyK ? 'hoy' : '', k === inicio ? 'inicio' : '', _expAncla === k ? 'ancla' : '', !n ? 'vacio' : ''].filter(Boolean).join(' ');
+            return `<button type="button" class="${cls}" onclick="window._expTocarMes('${k}')" aria-pressed="${!!dentro}"><b>${_MES_CORTO[Number(k.slice(5)) - 1]}</b><span>${n ? n + ' turno' + (n !== 1 ? 's' : '') : 'sin turnos'}</span>${k === inicio ? '<i>Inicio</i>' : k === hoyK ? '<i>Actual</i>' : ''}</button>`;
+        }).join('')}</div></div>`).join('');
+        const sug = document.getElementById('expSugerencia');
+        if (sug) {
+            const pm = _primerMesConDatos();
+            sug.innerHTML = pm ? `<div class="exp-sug"><span>📌 Tus registros empiezan en <b>${_MES_LARGO[Number(pm.slice(5)) - 1]} de ${pm.slice(0, 4)}</b>.</span><button class="btn-outline" onclick="window._expDesdeInicio()">Exportar desde el inicio hasta hoy</button></div>` : '';
+        }
+        const rg = document.getElementById('expRango');
+        if (rg) rg.innerHTML = desde && hasta ? `Período elegido: <b>${_fmtFechaLeg(desde)}</b> al <b>${_fmtFechaLeg(hasta)}</b>${_expAncla ? ' · tocá otro mes para armar un rango' : ''}` : '';
+    };
+    window._expTocarMes = (k) => {
+        const d = document.getElementById('expDesde'), h = document.getElementById('expHasta');
+        if (_expAncla && _expAncla !== k) {
+            const [a, b] = [_expAncla, k].sort();
+            d.value = a + '-01'; h.value = _finDeMes(b); _expAncla = null;
+        } else { d.value = k + '-01'; h.value = _finDeMes(k); _expAncla = k; }
+        window._expPintar();
+    };
+    window._expDesdeInicio = () => {
+        const pm = _primerMesConDatos(); if (!pm) return;
+        document.getElementById('expDesde').value = pm + '-01'; document.getElementById('expHasta').value = hoyStr(); _expAncla = null; window._expPintar();
+    };
     const _initExp = () => {
         const hoy = hoyStr();
-        if (!document.getElementById('expDesde').value) document.getElementById('expDesde').value = hoy;
-        if (!document.getElementById('expHasta').value) document.getElementById('expHasta').value = hoy;
+        if (!document.getElementById('expDesde').value) document.getElementById('expDesde').value = hoy.slice(0, 7) + '-01';
+        if (!document.getElementById('expHasta').value) document.getElementById('expHasta').value = _finDeMes(hoy.slice(0, 7));
+        _expAncla = null;
+        if (_store.estado !== 'ok' && _store.estado !== 'cargando') _cargarBase().then(() => window._expPintar());
+        window._expPintar();
     };
-    window.setExpHoy   = () => { const h = hoyStr(); document.getElementById('expDesde').value = h; document.getElementById('expHasta').value = h; };
+    window.setExpHoy   = () => { const h = hoyStr(); document.getElementById('expDesde').value = h; document.getElementById('expHasta').value = h; _expAncla = null; window._expPintar(); };
     window.setExpSemana = () => {
         const hoy = new Date(); hoy.setHours(0,0,0,0);
         const lun = new Date(hoy); lun.setDate(hoy.getDate() - hoy.getDay() + 1);
@@ -3199,6 +3280,7 @@
         const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         document.getElementById('expDesde').value = fmt(lun);
         document.getElementById('expHasta').value = fmt(dom);
+        _expAncla = null; window._expPintar();
     };
     window.setExpMes = () => {
         const hoy = new Date();
@@ -3207,6 +3289,7 @@
         const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         document.getElementById('expDesde').value = ini;
         document.getElementById('expHasta').value = fmt(fin);
+        _expAncla = null; window._expPintar();
     };
 
     window.exportarAgendaDepi = async () => {
@@ -3439,6 +3522,40 @@ ${bloques}
         if (chev) chev.classList.toggle('open', !open);
     };
 
+    // Ella / Él: se guarda en el turno y en su cobro. Se cuenta en el informe
+    // desde que se empieza a marcar (no se adivina por el nombre).
+    let _rSexoSel = null;
+    window._rSexo = (s) => {
+        _rSexoSel = s === 'M' || s === 'H' ? s : null;
+        document.querySelectorAll('#rSexo [data-sexo]').forEach(b => { const on = b.dataset.sexo === _rSexoSel; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    };
+    const _sexoUltimoDePaciente = ({ dni, nombre }) => {
+        const d = _normDni(dni), n = _normTxt(nombre);
+        const rs = _store.reservas.filter(r => r.sexo && ((d && _normDni(r.dni) === d) || (!d && n && _normTxt(r.nombre) === n)));
+        rs.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+        return rs[0]?.sexo || null;
+    };
+    const _sexoDeTurno = (id) => {
+        const c = _cobrosCache[id]; if (c?.sexo) return c.sexo;
+        const r = _reservasCargadas.find(x => x._id === id) || _store.reservas.find(x => x._id === id);
+        return r?.sexo || null;
+    };
+    const _htmlSexoCobro = (id) => {
+        const s = _sexoDeTurno(id);
+        return `<div class="sp-field sp-sexo"><label class="sp-flabel">Sesión para</label><div class="sexo-seg chico">
+            <button type="button" class="${s === 'M' ? 'on' : ''}" aria-pressed="${s === 'M'}" onclick="window._selSexo('${id}','M')">♀ Ella</button>
+            <button type="button" class="${s === 'H' ? 'on' : ''}" aria-pressed="${s === 'H'}" onclick="window._selSexo('${id}','H')">♂ Él</button></div></div>`;
+    };
+    window._selSexo = async (id, sexo) => {
+        try {
+            await updateDoc(doc(db, COLECCION, id), { sexo, updatedAt: serverTimestamp() });
+            const r = _reservasCargadas.find(x => x._id === id); if (r) r.sexo = sexo;
+            const rs = _store.reservas.find(x => x._id === id); if (rs) rs.sexo = sexo;
+            if (_cobrosCache[id]) { await updateDoc(doc(db, COLECCION_COBROS, id), { sexo }); _cobrosCache[id].sexo = sexo; _storeSetCobro(id, _cobrosCache[id]); }
+            _renderCobroState(id, _cobrosCache[id] || null);
+        } catch (e) { console.error(e); mostrarAvisoDepi(_mensajeErrorDepi(e, 'guardar el dato')); }
+    };
+
     const _renderCobroState = (id, data) => {
         const sumEl  = document.getElementById('sp-sum-' + id);
         const bodyEl = document.getElementById('sp-body-' + id);
@@ -3481,7 +3598,7 @@ ${bloques}
                     <span class="sp-paid-info">✓ ${imp} · ${med}<span style="font-weight:600;color:var(--texto-suave);">${opTxt}</span></span>
                     ${lock ? '<span style="font-size:11px;color:var(--texto-suave);">🔒 Jornada cerrada</span>'
                            : `<button class="sp-edit-btn" onclick="window._abrirEditarCobro('${id}')">✎ Editar</button>`}
-                </div>${compHtml}${histHtml}`;
+                </div>${_htmlSexoCobro(id)}${compHtml}${histHtml}`;
         } else {
             if (sumEl) sumEl.innerHTML = '';
             bodyEl.innerHTML = `
@@ -3500,6 +3617,7 @@ ${bloques}
                             <button class="sp-method${_medioSelec[id]==='transferencia'?' sp-method-active':''}" onclick="window._selMedio('${id}','transferencia')">🏦 Transferencia / MP</button>
                         </div>
                     </div>
+                    ${_htmlSexoCobro(id)}
                     <div class="sp-status" id="sp-st-${id}"></div>
                 </div>`;
         }
@@ -3586,6 +3704,7 @@ ${bloques}
                 jornada: existing?.jornada || reserva.fecha || _diaSeleccionado,
                 importe: imp, medioPago: medio,
                 comprobante: existing?.comprobante || '',
+                ...((existing?.sexo || reserva.sexo) ? { sexo: existing?.sexo || reserva.sexo } : {}),
                 jornadaCerrada: false,
                 historial,
                 updatedAt: serverTimestamp()
@@ -4191,6 +4310,7 @@ Motivo: ${motivo}`);
         document.getElementById('rNombre').value = p.nombre || '';
         document.getElementById('rTelefono').value = p.telefono || '';
         if (p.edad) document.getElementById('rEdad').value = p.edad;
+        window._rSexo(_sexoUltimoDePaciente({ dni: p.dni, nombre: p.nombre }));
         const ult = p.ultimaRealizada || p.turnos[p.turnos.length - 1];
         const sel = document.getElementById('rServicio');
         if (ult && sel && [...sel.options].some(o => o.value === _svcBase(ult))) sel.value = _svcBase(ult);
@@ -4981,31 +5101,14 @@ Motivo: ${motivo}`);
     const _MESES_INF = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
     const OP_CRISTINA = 'becker';
     let _infAnio = null, _infMes = null;
-    const _NOM_H = new Set('agustin alan alberto alejandro alexis alfredo andres angel antonio ariel armando augusto axel bautista benjamin bruno camilo carlos cesar christian cristian claudio cristobal damian daniel dante dardo dario david diego eduardo elias emanuel emiliano emilio enrique ernesto esteban ezequiel facundo federico felipe fernando franco francisco gabriel gaston gerardo german gonzalo guillermo gustavo hector hernan horacio hugo ignacio ivan jaime javier jeremias jesus joaquin jorge jose joel juan julian julio kevin leandro leonardo leonel lisandro lorenzo lucas luciano luis manuel marcelo marcos mariano mario martin mateo matias mauricio maximiliano miguel milton nahuel nestor nicolas norberto octavio omar oscar osvaldo pablo patricio pedro rafael ramiro ramon raul ricardo roberto rodolfo rodrigo roman ruben salvador santiago santino sebastian sergio silvio simon thiago tiago tobias tomas ulises valentin victor walter braulio dylan elian enzo gael ian iker luka luca noah oliver ramon rene jose'.split(' '));
-    const _NOM_M = new Set('abril agustina ailen aileen alejandra alicia ana andrea antonela belen beatriz brenda camila carla carolina catalina cecilia celeste claudia constanza cristina daiana daniela debora delfina dolores elena eliana elizabeth estefania eugenia evelyn fabiana florencia gabriela gimena gisela graciela guadalupe ines ingrid irene isabel jesica jessica jimena josefina julia juliana karen laura lorena lourdes lucia luciana lujan magdalena maite marcela margarita maria mariana maribel marina marisa marta melina mercedes micaela milagros miriam monica nadia natalia nerea noelia noemi norma paola patricia paula pilar raquel rocio romina rosa rosana sabrina silvana silvia sofia soledad susana tamara valeria vanesa veronica victoria viviana yamila yanina yesica yeisy zoe abigail ruth rut nicole maite noemi beatriz luz sol mabel raquel carmen pilar ines isabel'.split(' '));
-    const _sexoPorNombre = (nombre) => {
-        const p = _normTxt(nombre).split(' ')[0] || '';
-        if (!p) return null;
-        if (_NOM_M.has(p)) return 'M';
-        if (_NOM_H.has(p)) return 'H';
-        if (p.length > 2 && p.endsWith('a')) return 'M';
-        if (p.length > 2 && p.endsWith('o')) return 'H';
-        return null;
-    };
     const _keyPacCobro = (c) => _indicePac.keyDeReserva.get(c.reservaId || c._id) || ('n:' + _normTxt(c.nombre));
-    // Sexo por paciente: lo marcado a mano en cualquiera de sus cobros manda.
-    const _sexosMarcados = () => {
-        const m = new Map();
-        for (const c of _store.cobros.values()) if (c.sexo === 'H' || c.sexo === 'M') m.set(_keyPacCobro(c), c.sexo);
-        return m;
-    };
-    const _sexoDe = (c, marcados) => {
-        const k = _keyPacCobro(c);
-        if (marcados.has(k)) return { s: marcados.get(k), fuente: 'marcado' };
+    // Ella / Él: lo marcado en el cobro o en el turno. Lo anterior a que se
+    // empezara a marcar queda como «sin marcar».
+    const _sexosMarcados = () => null;
+    const _sexoDe = (c) => {
+        if (c.sexo === 'H' || c.sexo === 'M') return { s: c.sexo };
         const r = _store.reservas.find(x => x._id === (c.reservaId || c._id));
-        if (/hombre|masculin|caballero|barba/i.test(`${c.servicio || ''} ${r?.servicio || ''} ${r?.combo || ''}`)) return { s: 'H', fuente: 'servicio' };
-        const s = _sexoPorNombre(c.nombre || r?.nombre);
-        return s ? { s, fuente: 'nombre' } : { s: null, fuente: null };
+        return { s: r?.sexo === 'H' || r?.sexo === 'M' ? r.sexo : null };
     };
 
     const _datosInforme = () => {
@@ -5076,18 +5179,6 @@ Motivo: ${motivo}`);
         const mejor = mesesConDatos.slice().sort((a, b) => b.total - a.total)[0];
         const estadoMes = (k) => k < mesHoy ? '' : k === mesHoy ? '<span class="badge b-warn">En curso</span>' : '<span class="badge">Próximo</span>';
 
-        // Pacientes sin dato o estimado (para marcar)
-        const porPac = new Map();
-        for (const c of _store.cobros.values()) {
-            if (!_cobroValido(c)) continue;
-            const k = _keyPacCobro(c); const sx = _sexoDe(c, marcados);
-            if (sx.fuente === 'marcado') continue;
-            if (!porPac.has(k)) porPac.set(k, { k, nombre: c.nombre || '—', sx, n: 0 });
-            porPac.get(k).n++;
-        }
-        const revisar = [...porPac.values()].sort((a, b) => (a.sx.s ? 1 : 0) - (b.sx.s ? 1 : 0) || a.nombre.localeCompare(b.nombre));
-        const sinDato = revisar.filter(p => !p.sx.s).length;
-
         const det = _infMes ? (meses.get(_infMes) || filas.find(m => m.k === _infMes)) : null;
         const [dA, dM] = _infMes ? _infMes.split('-').map(Number) : [0, 0];
         const detalle = det ? `<div class="card" id="infDetalle">
@@ -5098,7 +5189,7 @@ Motivo: ${motivo}`);
                 <div class="caja-box"><div class="caja-lbl">🏦 Transferencia / MP</div><div class="caja-val">${fm(det.transferencia)}</div><div class="caja-nota">${pct(det.transferencia, det.total)} del mes</div></div>
                 <div class="caja-box"><div class="caja-lbl">Para Cristina (30%)</div><div class="caja-val">${fm(det.cristina)}</div><div class="caja-nota">Sobre sus cobros</div></div>
                 <div class="caja-box"><div class="caja-lbl">Para la estética</div><div class="caja-val">${fm(det.estetica)}</div><div class="caja-nota">Espacio Mimar T</div></div>
-                <div class="caja-box"><div class="caja-lbl">Atendidos</div><div class="caja-val">♀ ${det.M} · ♂ ${det.H}</div><div class="caja-nota">${det.X ? det.X + ' sin dato' : 'Mujeres · hombres'}</div></div>
+                <div class="caja-box"><div class="caja-lbl">Atendidos</div><div class="caja-val">♀ ${det.M} · ♂ ${det.H}</div><div class="caja-nota">${det.X ? det.X + ' sin marcar' : 'Ellas · ellos'}</div></div>
                 ${det.turnosPrev ? `<div class="caja-box prev"><div class="caja-lbl">Previsto sin cobrar</div><div class="caja-val">${fm(det.previsto)}</div><div class="caja-nota">${det.turnosPrev} turno${det.turnosPrev !== 1 ? 's' : ''} agendado${det.turnosPrev !== 1 ? 's' : ''} · estimado por lista de precios</div></div>` : ''}
             </div>
             ${det.porOp.size ? `<h4 style="margin-top:6px;">Por operadora</h4><div class="tabla-wrap"><table class="tabla"><thead><tr><th>Operadora</th><th style="text-align:right;">Atenciones</th><th style="text-align:right;">Efectivo</th><th style="text-align:right;">Transferencia</th><th style="text-align:right;">Total</th><th style="text-align:right;">Le corresponde</th></tr></thead><tbody>
@@ -5123,14 +5214,14 @@ Motivo: ${motivo}`);
                 <div class="caja-box"><div class="caja-lbl">🏦 Transferencia / MP</div><div class="caja-val">${fm(T.transferencia)}</div><div class="caja-nota">${pct(T.transferencia, T.total)} del total</div></div>
                 <div class="caja-box"><div class="caja-lbl">Para Cristina (30%)</div><div class="caja-val">${fm(T.cristina)}</div><div class="caja-nota">30% de sus cobros</div></div>
                 <div class="caja-box"><div class="caja-lbl">Para la estética</div><div class="caja-val">${fm(T.estetica)}</div><div class="caja-nota">Espacio Mimar T</div></div>
-                <div class="caja-box"><div class="caja-lbl">Atendidos</div><div class="caja-val">♀ ${T.M} · ♂ ${T.H}</div><div class="caja-nota">${T.X ? T.X + ' sin dato · ' : ''}mujeres · hombres</div></div>
+                <div class="caja-box"><div class="caja-lbl">Atendidos</div><div class="caja-val">♀ ${T.M} · ♂ ${T.H}</div><div class="caja-nota">${T.X ? T.X + ' sin marcar (antes de empezar a contar)' : 'Ellas · ellos'}</div></div>
                 <div class="caja-box prev"><div class="caja-lbl">Previsto (lo que viene)</div><div class="caja-val">${fm(T.previsto)}</div><div class="caja-nota">${T.turnosPrev} turnos agendados sin cobrar · estimado</div></div>
                 <div class="caja-box"><div class="caja-lbl">Proyección ${_infAnio}</div><div class="caja-val">${fm(T.total + T.previsto)}</div><div class="caja-nota">Ingresado + previsto${mejor ? ` · mejor mes: ${_MESES_INF[Number(mejor.k.slice(5)) - 1]}` : ''}</div></div>
             </div>
             <div class="card">
                 <h4>Mes por mes · ${_infAnio} <span class="t-muted" style="font-weight:400;">(tocá un mes para ver el detalle)</span></h4>
                 <div class="tabla-wrap"><table class="tabla inf-tabla">
-                    <thead><tr><th>Mes</th><th style="text-align:right;">Atenciones</th><th style="text-align:right;">♀ Mujeres</th><th style="text-align:right;">♂ Hombres</th><th style="text-align:right;">Efectivo</th><th style="text-align:right;">Transferencia</th><th style="text-align:right;">Ingresó</th><th style="text-align:right;">Cristina 30%</th><th style="text-align:right;">Estética</th><th style="text-align:right;">Previsto</th></tr></thead>
+                    <thead><tr><th>Mes</th><th style="text-align:right;">Atenciones</th><th style="text-align:right;">♀ Ellas</th><th style="text-align:right;">♂ Ellos</th><th style="text-align:right;">Efectivo</th><th style="text-align:right;">Transferencia</th><th style="text-align:right;">Ingresó</th><th style="text-align:right;">Cristina 30%</th><th style="text-align:right;">Estética</th><th style="text-align:right;">Previsto</th></tr></thead>
                     <tbody>${filas.map(m => { const i = Number(m.k.slice(5)) - 1; const vacio = !m.total && !m.previsto; return `<tr class="inf-fila${m.k === _infMes ? ' sel' : ''}${m.k > mesHoy ? ' fut' : ''}${vacio ? ' vacio' : ''}" onclick="window._infElegirMes('${m.k}')" style="cursor:pointer;">
                         <td data-l="Mes"><b>${_MESES_INF[i]}</b> ${estadoMes(m.k)}</td>
                         <td data-l="Atenciones" class="t-num">${m.cobros.length || '—'}</td>
@@ -5147,22 +5238,7 @@ Motivo: ${motivo}`);
                 <p class="t-muted" style="margin-top:8px;">Ingresó = cobros registrados (por fecha de la jornada). Previsto = turnos agendados de hoy en adelante, todavía sin cobro, con el precio de la lista: es una estimación y no suma a lo ingresado.</p>
             </div>
             ${detalle}
-            ${revisar.length ? `<div class="card">
-                <details${sinDato ? ' open' : ''}><summary style="cursor:pointer;font-weight:700;">Hombre / mujer · ${sinDato ? `${sinDato} paciente${sinDato !== 1 ? 's' : ''} sin dato` : 'revisar lo estimado por nombre'} (${revisar.length})</summary>
-                <p class="t-muted" style="margin:8px 0;">El sistema no guardaba este dato: se estima por el nombre. Tocá ♀ o ♂ para dejarlo fijo (se guarda en sus cobros, que son privados).</p>
-                <div class="inf-sexo">${revisar.map(p => `<div class="inf-sexo-fila"><span>${escHtml(p.nombre)} <span class="t-muted">· ${p.n} atenc. · ${p.sx.s ? (p.sx.s === 'M' ? 'estimado ♀' : 'estimado ♂') : 'sin dato'}</span></span>
-                    <span><button class="mini-btn${p.sx.s === 'M' ? ' ok' : ''}" onclick="window._infMarcarSexo('${encodeURIComponent(p.k)}','M')">♀ Mujer</button> <button class="mini-btn${p.sx.s === 'H' ? ' ok' : ''}" onclick="window._infMarcarSexo('${encodeURIComponent(p.k)}','H')">♂ Hombre</button></span></div>`).join('')}</div>
-                </details></div>` : ''}`;
-    };
-
-    window._infMarcarSexo = async (kEnc, sexo) => {
-        const k = decodeURIComponent(kEnc);
-        const cobros = [..._store.cobros.values()].filter(c => _cobroValido(c) && _keyPacCobro(c) === k);
-        try {
-            await Promise.all(cobros.map(c => updateDoc(doc(db, COLECCION_COBROS, c._id), { sexo }).then(() => { c.sexo = sexo; })));
-            mostrarAvisoDepi(sexo === 'M' ? '✓ Marcada como mujer' : '✓ Marcado como hombre');
-        } catch (e) { console.error(e); mostrarAvisoDepi(_mensajeErrorDepi(e, 'guardar el dato')); }
-        window._renderInforme();
+`;
     };
 
     // ── PDF del informe (A4 apaisado) ──
@@ -5214,7 +5290,7 @@ Motivo: ${motivo}`);
         const filas = [];
         for (let i = 1; i <= 12; i++) { const k = `${anio}-${String(i).padStart(2, '0')}`; filas.push(meses.get(k) || { k, cobros: [], efectivo: 0, transferencia: 0, total: 0, cristina: 0, estetica: 0, H: 0, M: 0, X: 0, previsto: 0, turnosPrev: 0, servicios: new Map(), dias: new Map(), porOp: new Map(), pacientes: new Set() }); }
         const T = filas.reduce((a, m) => { ['efectivo', 'transferencia', 'total', 'cristina', 'estetica', 'H', 'M', 'X', 'previsto', 'turnosPrev'].forEach(x => { a[x] += m[x]; }); a.n += m.cobros.length; return a; }, { efectivo: 0, transferencia: 0, total: 0, cristina: 0, estetica: 0, H: 0, M: 0, X: 0, previsto: 0, turnosPrev: 0, n: 0 });
-        const kpis = [['Ingresado', $(T.total)], ['Efectivo', $(T.efectivo)], ['Transferencia / MP', $(T.transferencia)], ['Para Cristina (30%)', $(T.cristina)], ['Para la estética', $(T.estetica)], ['Atendidos', `${_pl(T.M, 'mujer', 'mujeres')} · ${_pl(T.H, 'hombre', 'hombres')}${T.X ? ' · ' + T.X + ' s/d' : ''}`], ['Previsto (agendado)', $(T.previsto)], ['Proyección del año', $(T.total + T.previsto)]];
+        const kpis = [['Ingresado', $(T.total)], ['Efectivo', $(T.efectivo)], ['Transferencia / MP', $(T.transferencia)], ['Para Cristina (30%)', $(T.cristina)], ['Para la estética', $(T.estetica)], ['Atendidos', `${_pl(T.M, 'mujer', 'mujeres')} · ${_pl(T.H, 'hombre', 'hombres')}${T.X ? ' · ' + T.X + ' sin marcar' : ''}`], ['Previsto (agendado)', $(T.previsto)], ['Proyección del año', $(T.total + T.previsto)]];
         const bw = (R - L - 3 * 4) / 4; let y = 30;
         kpis.forEach(([t, v], i) => { const x = L + (i % 4) * (bw + 4), yy = y + Math.floor(i / 4) * 19;
             d.setDrawColor(...oro); d.setLineWidth(0.3); d.roundedRect(x, yy, bw, 16, 2, 2, 'S');
@@ -5234,7 +5310,7 @@ Motivo: ${motivo}`);
             d.setFont('helvetica', 'bold'); d.setFontSize(11); d.setTextColor(...verde);
             d.text(tx(`Ingresó ${$(m.total)}  ·  Efectivo ${$(m.efectivo)}  ·  Transferencia ${$(m.transferencia)}  ·  Cristina ${$(m.cristina)}  ·  Estética ${$(m.estetica)}`), L, y); y += 6;
             d.setFont('helvetica', 'normal'); d.setFontSize(9); d.setTextColor(...gris);
-            d.text(tx(`${_pl(m.cobros.length, 'atención', 'atenciones')} (${_pl(m.M, 'mujer', 'mujeres')}, ${_pl(m.H, 'hombre', 'hombres')}${m.X ? ', ' + m.X + ' sin dato' : ''}) · ${_pl(m.pacientes.size, 'paciente', 'pacientes')}${m.turnosPrev ? ` · Previsto: ${m.turnosPrev} turnos, ${$(m.previsto)}` : ''}`), L, y); y += 8;
+            d.text(tx(`${_pl(m.cobros.length, 'atención', 'atenciones')} (${_pl(m.M, 'mujer', 'mujeres')}, ${_pl(m.H, 'hombre', 'hombres')}${m.X ? ', ' + m.X + ' sin marcar' : ''}) · ${_pl(m.pacientes.size, 'paciente', 'pacientes')}${m.turnosPrev ? ` · Previsto: ${m.turnosPrev} turnos, ${$(m.previsto)}` : ''}`), L, y); y += 8;
             if (m.porOp.size) y = tabla(y, [{ t: 'Operadora', w: 60 }, { t: 'Atenciones', w: 20, der: 1 }, { t: 'Efectivo', w: 30, der: 1 }, { t: 'Transferencia', w: 30, der: 1 }, { t: 'Total', w: 30, der: 1 }, { t: 'Le corresponde', w: 30, der: 1 }],
                 [...m.porOp.entries()].map(([op, o]) => ({ v: [_nombreOperador(op), o.n, $(o.efectivo), $(o.transferencia), $(o.total), op === OP_CRISTINA ? $(Math.round(o.total * 0.3)) + ' (30%)' : '-'] })), { sub });
             if (m.servicios.size) y = tabla(y, [{ t: 'Servicio', w: 100 }, { t: 'Atenciones', w: 20, der: 1 }, { t: 'Total', w: 30, der: 1 }, { t: '% del mes', w: 20, der: 1 }],
