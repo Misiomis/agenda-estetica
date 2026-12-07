@@ -168,9 +168,19 @@ Mimar T · de Gimena Knack`,
 
 ¡Ya estás radiante! ✨ Ahora, unos cuidados simples para que el color se desarrolle bien y te dure mucho más.
 
+⏳ *El color aparece de a poco*
+Es normal que al salir de la sesión casi no lo notes: el bronceado se va formando solo durante las horas siguientes.
+• *Recién aplicado:* casi no se ve color.
+• *De 1 a 3 horas:* empieza a aparecer un tono suave.
+• *De 4 a 6 horas:* el bronceado ya se nota más.
+• *De 8 a 12 horas:* el color está mucho más desarrollado.
+• *A las 24 horas:* llega a su tono final. Es el mejor momento para ver el resultado.
+Si al principio lo ves clarito, no te preocupes: es parte del proceso y no hace falta aplicar más producto. La intensidad final depende de tu tono de piel.
+
 💧 *Hasta tu primer baño*
 • Evitá mojar la piel.
 • Evitá transpirar en exceso y la actividad física intensa.
+• Usá ropa holgada y no te pongas cremas, aceites ni perfumes.
 • Dejá actuar el producto el tiempo que te indicó la profesional.
 
 🙌 *A las 2 horas de la sesión (indispensable)*
@@ -182,6 +192,9 @@ Cuando se cumpla el tiempo indicado, duchate con agua y jabón por todo el cuerp
 🧴 *Los días siguientes*
 • Hidratá tu piel todos los días, al menos 2 veces al día. Una piel hidratada mantiene el tono parejo por más tiempo.
 • Evitá exfoliaciones, peelings, saunas y piscinas con cloro para prolongar el bronceado.
+
+🍂 *Cómo se va el color*
+Así como aparece de a poco, también se va de a poco. A medida que la piel se renueva, el bronceado se aclara de forma pareja con el paso de los días (en general dura entre 5 y 7 días). Es normal que primero se aclare en las zonas de más roce, como manos, pies, codos y rodillas. Hidratarte todos los días ayuda a que se vaya parejo, sin manchas.
 
 🌱 Cuanto más cuides tu piel, más va a durar tu bronceado.
 
