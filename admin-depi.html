@@ -773,6 +773,12 @@
         .caja-nota { font-size: 11px; color: var(--texto-suave); margin-top: 3px; line-height: 1.45; }
         .liq-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--borde); font-size: 13px; flex-wrap: wrap; }
         .liq-row:last-child { border-bottom: 0; }
+        .inf-tabla tr.inf-fila:hover td { background: rgba(255,255,255,0.04); }
+        .inf-tabla tr.sel td { background: rgba(74,222,128,0.08); }
+        .inf-tabla tr.fut td { opacity: .85; }
+        .inf-tabla tr.vacio td { opacity: .45; }
+        .inf-sexo { display: grid; gap: 6px; max-height: 340px; overflow: auto; }
+        .inf-sexo-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--borde); font-size: 13px; }
 
         /* Ficha lateral (drawer) */
         #drawerFondo { position: fixed; inset: 0; background: rgba(3,8,5,0.55); backdrop-filter: blur(2px); z-index: 8000; opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -972,6 +978,7 @@
         <button class="nav-btn" id="navAgenda" onclick="irA('agenda')"><span class="nb-ico" aria-hidden="true">📅</span><span class="nb-lbl">Agenda</span><span class="nb-corto" aria-hidden="true">Agenda</span></button>
         <button class="nav-btn" id="navPacientes" onclick="irA('pacientes')"><span class="nb-ico" aria-hidden="true">👥</span><span class="nb-lbl">Pacientes</span><span class="nb-corto" aria-hidden="true">Pacientes</span></button>
         <button class="nav-btn" id="navCierre" onclick="irA('cierre')"><span class="nb-ico" aria-hidden="true">💰</span><span class="nb-lbl">Cierre / Caja</span><span class="nb-corto" aria-hidden="true">Caja</span></button>
+        <button class="nav-btn" id="navInforme" onclick="irA('informe')"><span class="nb-ico" aria-hidden="true">📊</span><span class="nb-lbl">Informe de ingresos</span><span class="nb-corto" aria-hidden="true">Informe</span></button>
         <button class="nav-btn" id="navConfig" onclick="irA('config')"><span class="nb-ico" aria-hidden="true">⚙️</span><span class="nb-lbl">Configuración</span><span class="nb-corto" aria-hidden="true">Config.</span></button>
         <div class="nav-divider"></div>
         <a class="nav-btn" href="/admin.html" style="text-decoration:none;color:var(--texto-suave);font-size:12px;">← Volver a Admin</a>
@@ -1322,6 +1329,16 @@
             </div>
         </div>
 
+        <div id="secInforme" class="section">
+            <div class="sec-head">
+                <div>
+                    <h2 class="sec-title">Informe de ingresos</h2>
+                    <div class="sec-sub">Lo que ingresó y lo que viene, mes por mes: efectivo, transferencia, parte de Cristina y de la estética, mujeres y hombres atendidos.</div>
+                </div>
+            </div>
+            <div id="informeContenido"><div class="estado-ui cargando">Cargando…</div></div>
+        </div>
+
     </main>
 </div>
 
@@ -1526,10 +1543,10 @@
     // ════════════════════════════════
     // NAVEGACIÓN
     // ════════════════════════════════
-    const SECCIONES = { inicio: 'secInicio', agenda: 'secAgenda', registrar: 'secRegistrar', pacientes: 'secPacientes', config: 'secConfig', exportar: 'secExportar', preparar: 'secPreparar', cierre: 'secCierre' };
+    const SECCIONES = { inicio: 'secInicio', agenda: 'secAgenda', registrar: 'secRegistrar', pacientes: 'secPacientes', config: 'secConfig', exportar: 'secExportar', preparar: 'secPreparar', cierre: 'secCierre', informe: 'secInforme' };
     // Las secciones contextuales (Nuevo turno, Preparar, Exportar) se abren
     // desde la barra superior y marcan "Agenda" como sección activa del menú.
-    const NAV_BTNS  = { inicio: 'navInicio', agenda: 'navAgenda', registrar: 'navAgenda', pacientes: 'navPacientes', config: 'navConfig', exportar: 'navAgenda', preparar: 'navAgenda', cierre: 'navCierre' };
+    const NAV_BTNS  = { inicio: 'navInicio', agenda: 'navAgenda', registrar: 'navAgenda', pacientes: 'navPacientes', config: 'navConfig', exportar: 'navAgenda', preparar: 'navAgenda', cierre: 'navCierre', informe: 'navInforme' };
     // Alias de las secciones viejas: siguen funcionando irA('servicios'),
     // irA('combos'), irA('precios') y irA('buscar').
     const ALIAS_SECCION = { servicios: ['config', 'servicios'], combos: ['config', 'combos'], precios: ['config', 'precios'], buscar: ['pacientes'] };
@@ -3163,6 +3180,7 @@
         if (sec === 'inicio') _renderInicio();
         if (sec === 'agenda') _renderAgenda();
         if (sec === 'cierre') { window._renderCierre(); window._renderJornadasRecientes(); }
+        if (sec === 'informe') window._renderInforme();
     };
 
     // ════════════════════════════════
@@ -3959,6 +3977,7 @@ Motivo: ${motivo}`);
         }
         _reindexar();
         _setSync();
+        if (_store.estado === 'ok') _autoCerrarJornadas().then(() => { if (_seccionActiva === 'cierre') { window._renderCierre(); } }).catch(() => {});
     };
 
     const _reindexar = () => {
@@ -4143,6 +4162,7 @@ Motivo: ${motivo}`);
         if (_seccionActiva === 'inicio') _renderInicio();
         else if (_seccionActiva === 'pacientes') window.filtrarPacientes(document.getElementById('pacientesBusq')?.value || '');
         else if (_seccionActiva === 'cierre') { window._renderCierre(); window._renderJornadasRecientes(); }
+        else if (_seccionActiva === 'informe') window._renderInforme();
         else if (_seccionActiva === 'agenda' && _vistaAgenda === 'semana') _renderSemana();
         if (_fichaKey) _renderFicha();
     };
@@ -4774,12 +4794,12 @@ Motivo: ${motivo}`);
             const liquidacion = resumen.length ? `<div class="card">
                 <h4>Liquidación por operadora</h4>
                 ${resumen.map(r => `<div class="liq-row">
-                    <div><b>${escHtml(_nombreOperador(r.op))}</b> ${r.cerrada ? '<span class="badge b-ok">🔒 Jornada cerrada</span>' : '<span class="badge b-warn">Sin cerrar</span>'}
+                    <div><b>${escHtml(_nombreOperador(r.op))}</b> ${r.cerrada ? (r.cierreDoc?.automatico ? '<span class="badge b-ok">🔒 Cerrada automáticamente</span>' : '<span class="badge b-ok">🔒 Jornada cerrada</span>') : fecha < hoyStr() ? '<span class="badge b-ok">🔒 Cerrada automáticamente</span>' : '<span class="badge b-warn">Sin cerrar</span>'}
                         <div class="t-muted">${r.cobros.length} cobro${r.cobros.length !== 1 ? 's' : ''} · 💵 ${_fmtMonto(r.efectivo) || '$ 0'} · 🏦 ${_fmtMonto(r.transferencia) || '$ 0'}</div></div>
                     <div style="text-align:right;"><b>${_fmtMonto(r.total) || '$ 0'}</b>
                         <div class="t-muted">30% ${escHtml(_nombreOperador(r.op))}: <b>${_fmtMonto(r.part30) || '$ 0'}</b> · 70% Espacio Mimar T: <b>${_fmtMonto(r.rest70) || '$ 0'}</b></div></div>
                     <div class="acciones" style="width:100%;justify-content:flex-end;">
-                        ${!r.cerrada && r.total > 0 ? `<button class="mini-btn ok" onclick="window._ejecutarCierreJornada('${fecha}','${r.op}')">🔒 Cerrar jornada</button>` : ''}
+                        ${!r.cerrada && fecha >= hoyStr() && r.total > 0 ? `<button class="mini-btn ok" onclick="window._ejecutarCierreJornada('${fecha}','${r.op}')">🔒 Cerrar jornada</button>` : ''}
                         ${r.total > 0 ? `<button class="mini-btn wa" onclick="window._compartirResumen('${r.op}')">📤 Compartir por WhatsApp</button>
                         <button class="mini-btn" id="cierre-copiar-btn-${r.op}" onclick="window._copiarResumen('${r.op}')">📋 Copiar texto</button>` : ''}
                     </div>
@@ -4854,7 +4874,7 @@ Motivo: ${motivo}`);
             `👤 Operadora: ${nombreOp}`,
             '', L, '📋 RESUMEN DE LA JORNADA', '',
             `Cobros registrados: ${d.cobros.length}`,
-            d.cerrada ? '✅ Jornada cerrada' : '⏳ Pendiente de cierre oficial',
+            d.cerrada || fecha < hoyStr() ? (d.cierreDoc?.automatico || !d.cerrada ? '✅ Jornada cerrada automáticamente' : '✅ Jornada cerrada') : '⏳ Pendiente de cierre oficial',
             '', L, '💵 PAGOS EN EFECTIVO', '',
             cobEfec.length ? cobEfec.map(linea).join('\n') : '(sin pagos en efectivo)', '',
             `Subtotal efectivo: $${fmt(d.efectivo)}`,
@@ -4899,6 +4919,331 @@ Motivo: ${motivo}`);
             document.body.removeChild(ta);
             mostrarAvisoDepi('✓ Texto copiado');
         }
+    };
+
+
+    /* ════════════════════════════════════════════════════════════
+       CIERRE AUTOMÁTICO
+       Pasadas las 00:00, toda jornada anterior con cobros que no se cerró
+       a mano queda «Cerrada automáticamente» (mismo documento que el cierre
+       manual, con automatico: true). Así cualquier día pasado se consulta
+       con su cierre, y sus cobros quedan bloqueados igual que en un cierre.
+       ════════════════════════════════════════════════════════════ */
+    let _autoCierreCorriendo = false;
+    const _autoCerrarJornadas = async () => {
+        if (_autoCierreCorriendo || _store.estado !== 'ok') return;
+        _autoCierreCorriendo = true;
+        try {
+            const hoy = hoyStr();
+            const cerradas = new Set(_store.cierres.map(c => c._id || `${_operadorDeCierre(c)}_${c.fecha}`));
+            const grupos = new Map();
+            for (const c of _store.cobros.values()) {
+                if (!_cobroValido(c) || !c.operador) continue;
+                const f = c.jornada || c.fecha;
+                if (!f || f >= hoy) continue;
+                const id = `${c.operador}_${f}`;
+                if (cerradas.has(id)) continue;
+                if (!grupos.has(id)) grupos.set(id, { op: c.operador, fecha: f, cobros: [] });
+                grupos.get(id).cobros.push(c);
+            }
+            for (const g of grupos.values()) {
+                const efectivo = g.cobros.filter(c => c.medioPago === 'efectivo').reduce((s, c) => s + (c.importe || 0), 0);
+                const transferencia = g.cobros.filter(c => c.medioPago !== 'efectivo').reduce((s, c) => s + (c.importe || 0), 0);
+                const total = efectivo + transferencia;
+                const cierre = {
+                    operador: g.op, fecha: g.fecha, efectivo, transferencia, total,
+                    participacion30: Math.round(total * 0.30), restante70: total - Math.round(total * 0.30),
+                    cobrosCount: g.cobros.length, automatico: true, cerradoAt: serverTimestamp(),
+                };
+                try {
+                    await setDoc(doc(db, COLECCION_CIERRES, `${g.op}_${g.fecha}`), cierre);
+                    await Promise.all(g.cobros.filter(c => !c.jornadaCerrada).map(c =>
+                        updateDoc(doc(db, COLECCION_COBROS, c._id), { jornadaCerrada: true, updatedAt: serverTimestamp() }).then(() => { c.jornadaCerrada = true; }).catch(() => {})));
+                    _store.cierres.push({ _id: `${g.op}_${g.fecha}`, ...cierre });
+                } catch (e) { console.warn('cierre automático', g.op, g.fecha, e?.code || e); }
+            }
+        } finally { _autoCierreCorriendo = false; }
+    };
+    // Si el panel queda abierto de un día para el otro, se vuelve a revisar.
+    setInterval(() => { if (_store.estado === 'ok') _autoCerrarJornadas(); }, 10 * 60 * 1000);
+
+    /* ════════════════════════════════════════════════════════════
+       INFORME DE INGRESOS (por mes)
+       Lo cobrado sale de cobrosSesionDepi (fecha de la jornada); lo
+       previsto, de los turnos de hoy en adelante todavía sin cobro, con el
+       precio de la lista (estimado). Parte de Cristina = 30% de los cobros
+       de Yeisy Cristina Becker; el resto es de la estética (igual que en
+       Cierre / Caja).
+       Hombre / mujer: se guarda en el cobro (privado) cuando se marca a
+       mano; si no, se estima por el nombre y se puede corregir.
+       ════════════════════════════════════════════════════════════ */
+    const _pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+    const _MESES_INF = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const OP_CRISTINA = 'becker';
+    let _infAnio = null, _infMes = null;
+    const _NOM_H = new Set('agustin alan alberto alejandro alexis alfredo andres angel antonio ariel armando augusto axel bautista benjamin bruno camilo carlos cesar christian cristian claudio cristobal damian daniel dante dardo dario david diego eduardo elias emanuel emiliano emilio enrique ernesto esteban ezequiel facundo federico felipe fernando franco francisco gabriel gaston gerardo german gonzalo guillermo gustavo hector hernan horacio hugo ignacio ivan jaime javier jeremias jesus joaquin jorge jose joel juan julian julio kevin leandro leonardo leonel lisandro lorenzo lucas luciano luis manuel marcelo marcos mariano mario martin mateo matias mauricio maximiliano miguel milton nahuel nestor nicolas norberto octavio omar oscar osvaldo pablo patricio pedro rafael ramiro ramon raul ricardo roberto rodolfo rodrigo roman ruben salvador santiago santino sebastian sergio silvio simon thiago tiago tobias tomas ulises valentin victor walter braulio dylan elian enzo gael ian iker luka luca noah oliver ramon rene jose'.split(' '));
+    const _NOM_M = new Set('abril agustina ailen aileen alejandra alicia ana andrea antonela belen beatriz brenda camila carla carolina catalina cecilia celeste claudia constanza cristina daiana daniela debora delfina dolores elena eliana elizabeth estefania eugenia evelyn fabiana florencia gabriela gimena gisela graciela guadalupe ines ingrid irene isabel jesica jessica jimena josefina julia juliana karen laura lorena lourdes lucia luciana lujan magdalena maite marcela margarita maria mariana maribel marina marisa marta melina mercedes micaela milagros miriam monica nadia natalia nerea noelia noemi norma paola patricia paula pilar raquel rocio romina rosa rosana sabrina silvana silvia sofia soledad susana tamara valeria vanesa veronica victoria viviana yamila yanina yesica yeisy zoe abigail ruth rut nicole maite noemi beatriz luz sol mabel raquel carmen pilar ines isabel'.split(' '));
+    const _sexoPorNombre = (nombre) => {
+        const p = _normTxt(nombre).split(' ')[0] || '';
+        if (!p) return null;
+        if (_NOM_M.has(p)) return 'M';
+        if (_NOM_H.has(p)) return 'H';
+        if (p.length > 2 && p.endsWith('a')) return 'M';
+        if (p.length > 2 && p.endsWith('o')) return 'H';
+        return null;
+    };
+    const _keyPacCobro = (c) => _indicePac.keyDeReserva.get(c.reservaId || c._id) || ('n:' + _normTxt(c.nombre));
+    // Sexo por paciente: lo marcado a mano en cualquiera de sus cobros manda.
+    const _sexosMarcados = () => {
+        const m = new Map();
+        for (const c of _store.cobros.values()) if (c.sexo === 'H' || c.sexo === 'M') m.set(_keyPacCobro(c), c.sexo);
+        return m;
+    };
+    const _sexoDe = (c, marcados) => {
+        const k = _keyPacCobro(c);
+        if (marcados.has(k)) return { s: marcados.get(k), fuente: 'marcado' };
+        const r = _store.reservas.find(x => x._id === (c.reservaId || c._id));
+        if (/hombre|masculin|caballero|barba/i.test(`${c.servicio || ''} ${r?.servicio || ''} ${r?.combo || ''}`)) return { s: 'H', fuente: 'servicio' };
+        const s = _sexoPorNombre(c.nombre || r?.nombre);
+        return s ? { s, fuente: 'nombre' } : { s: null, fuente: null };
+    };
+
+    const _datosInforme = () => {
+        const hoy = hoyStr();
+        const marcados = _sexosMarcados();
+        const meses = new Map(); // 'YYYY-MM' -> acumulado
+        const mes = (k) => {
+            if (!meses.has(k)) meses.set(k, { k, cobros: [], efectivo: 0, transferencia: 0, total: 0, cristina: 0, H: 0, M: 0, X: 0,
+                previsto: 0, turnosPrev: 0, servicios: new Map(), dias: new Map(), porOp: new Map(), pacientes: new Set() });
+            return meses.get(k);
+        };
+        for (const c of _store.cobros.values()) {
+            if (!_cobroValido(c)) continue;
+            const f = c.jornada || c.fecha; if (!f) continue;
+            const m = mes(f.slice(0, 7));
+            const imp = c.importe || 0;
+            m.cobros.push(c); m.total += imp;
+            if (c.medioPago === 'efectivo') m.efectivo += imp; else m.transferencia += imp;
+            if (c.operador === OP_CRISTINA) m.cristina += Math.round(imp * 0.30);
+            const sx = _sexoDe(c, marcados).s; m[sx || 'X']++;
+            m.pacientes.add(_keyPacCobro(c));
+            const r = _store.reservas.find(x => x._id === (c.reservaId || c._id));
+            const svc = (r ? _svcBase(r) : (c.servicio || '')) || 'Sin servicio';
+            const sv = m.servicios.get(svc) || { n: 0, total: 0 }; sv.n++; sv.total += imp; m.servicios.set(svc, sv);
+            const d = m.dias.get(f) || { f, n: 0, efectivo: 0, transferencia: 0, total: 0 };
+            d.n++; d.total += imp; if (c.medioPago === 'efectivo') d.efectivo += imp; else d.transferencia += imp; m.dias.set(f, d);
+            const o = m.porOp.get(c.operador || '—') || { n: 0, total: 0, efectivo: 0, transferencia: 0 };
+            o.n++; o.total += imp; if (c.medioPago === 'efectivo') o.efectivo += imp; else o.transferencia += imp; m.porOp.set(c.operador || '—', o);
+        }
+        // Previsto: turnos de hoy en adelante, activos y sin cobro.
+        for (const r of _store.reservas) {
+            if (r.eliminado || !r.fecha || r.fecha < hoy || _esBaja(r) || _cobroPorReserva.has(r._id)) continue;
+            const m = mes(r.fecha.slice(0, 7));
+            m.previsto += _precioEstimado(r); m.turnosPrev++;
+        }
+        for (const m of meses.values()) m.estetica = m.total - m.cristina;
+        return { hoy, meses, marcados };
+    };
+
+    const _cierreDeDia = (f) => {
+        const cs = _store.cierres.filter(c => c.fecha === f);
+        if (!cs.length) return f < hoyStr() ? 'Sin cierre' : 'Abierta';
+        return cs.some(c => !c.automatico) ? 'Cerrada' : 'Cerrada automáticamente';
+    };
+
+    window._infElegirAnio = (a) => { _infAnio = String(a); _infMes = null; window._renderInforme(); };
+    window._infElegirMes = (k) => { _infMes = _infMes === k ? null : k; window._renderInforme(); if (_infMes) setTimeout(() => document.getElementById('infDetalle')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
+
+    window._renderInforme = async () => {
+        const cont = document.getElementById('informeContenido');
+        if (!cont) return;
+        if (_store.estado !== 'ok') { cont.innerHTML = '<div class="estado-ui cargando">Cargando ingresos…</div>'; if (_store.estado !== 'cargando') { await _cargarBase(); } if (_store.estado !== 'ok') { cont.innerHTML = _htmlErrorBase ? _htmlErrorBase() : '<div class="estado-ui error">No se pudieron cargar los datos.</div>'; return; } }
+        const { hoy, meses, marcados } = _datosInforme();
+        const mesHoy = hoy.slice(0, 7);
+        const anios = [...new Set([...meses.keys()].map(k => k.slice(0, 4)).concat(hoy.slice(0, 4)))].sort();
+        if (!_infAnio || !anios.includes(_infAnio)) _infAnio = hoy.slice(0, 4);
+        const fm = (n) => _fmtMonto(n) || '$ 0';
+        const filas = [];
+        for (let i = 1; i <= 12; i++) {
+            const k = `${_infAnio}-${String(i).padStart(2, '0')}`;
+            filas.push(meses.get(k) || { k, cobros: [], efectivo: 0, transferencia: 0, total: 0, cristina: 0, estetica: 0, H: 0, M: 0, X: 0, previsto: 0, turnosPrev: 0, servicios: new Map(), dias: new Map(), porOp: new Map(), pacientes: new Set() });
+        }
+        const T = filas.reduce((a, m) => { ['efectivo', 'transferencia', 'total', 'cristina', 'estetica', 'H', 'M', 'X', 'previsto', 'turnosPrev'].forEach(x => { a[x] += m[x]; }); a.n += m.cobros.length; return a; },
+            { efectivo: 0, transferencia: 0, total: 0, cristina: 0, estetica: 0, H: 0, M: 0, X: 0, previsto: 0, turnosPrev: 0, n: 0 });
+        const promedio = T.n ? Math.round(T.total / T.n) : 0;
+        const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
+        const mesesConDatos = filas.filter(m => m.total > 0 && m.k <= mesHoy);
+        const mejor = mesesConDatos.slice().sort((a, b) => b.total - a.total)[0];
+        const estadoMes = (k) => k < mesHoy ? '' : k === mesHoy ? '<span class="badge b-warn">En curso</span>' : '<span class="badge">Próximo</span>';
+
+        // Pacientes sin dato o estimado (para marcar)
+        const porPac = new Map();
+        for (const c of _store.cobros.values()) {
+            if (!_cobroValido(c)) continue;
+            const k = _keyPacCobro(c); const sx = _sexoDe(c, marcados);
+            if (sx.fuente === 'marcado') continue;
+            if (!porPac.has(k)) porPac.set(k, { k, nombre: c.nombre || '—', sx, n: 0 });
+            porPac.get(k).n++;
+        }
+        const revisar = [...porPac.values()].sort((a, b) => (a.sx.s ? 1 : 0) - (b.sx.s ? 1 : 0) || a.nombre.localeCompare(b.nombre));
+        const sinDato = revisar.filter(p => !p.sx.s).length;
+
+        const det = _infMes ? (meses.get(_infMes) || filas.find(m => m.k === _infMes)) : null;
+        const [dA, dM] = _infMes ? _infMes.split('-').map(Number) : [0, 0];
+        const detalle = det ? `<div class="card" id="infDetalle">
+            <h4>${_MESES_INF[dM - 1]} ${dA} · detalle ${estadoMes(det.k)}</h4>
+            <div class="caja-band">
+                <div class="caja-box total"><div class="caja-lbl">Ingresó</div><div class="caja-val">${fm(det.total)}</div><div class="caja-nota">${_pl(det.cobros.length, 'atención', 'atenciones')} · ${_pl(det.pacientes.size, 'paciente', 'pacientes')}</div></div>
+                <div class="caja-box"><div class="caja-lbl">💵 Efectivo</div><div class="caja-val">${fm(det.efectivo)}</div><div class="caja-nota">${pct(det.efectivo, det.total)} del mes</div></div>
+                <div class="caja-box"><div class="caja-lbl">🏦 Transferencia / MP</div><div class="caja-val">${fm(det.transferencia)}</div><div class="caja-nota">${pct(det.transferencia, det.total)} del mes</div></div>
+                <div class="caja-box"><div class="caja-lbl">Para Cristina (30%)</div><div class="caja-val">${fm(det.cristina)}</div><div class="caja-nota">Sobre sus cobros</div></div>
+                <div class="caja-box"><div class="caja-lbl">Para la estética</div><div class="caja-val">${fm(det.estetica)}</div><div class="caja-nota">Espacio Mimar T</div></div>
+                <div class="caja-box"><div class="caja-lbl">Atendidos</div><div class="caja-val">♀ ${det.M} · ♂ ${det.H}</div><div class="caja-nota">${det.X ? det.X + ' sin dato' : 'Mujeres · hombres'}</div></div>
+                ${det.turnosPrev ? `<div class="caja-box prev"><div class="caja-lbl">Previsto sin cobrar</div><div class="caja-val">${fm(det.previsto)}</div><div class="caja-nota">${det.turnosPrev} turno${det.turnosPrev !== 1 ? 's' : ''} agendado${det.turnosPrev !== 1 ? 's' : ''} · estimado por lista de precios</div></div>` : ''}
+            </div>
+            ${det.porOp.size ? `<h4 style="margin-top:6px;">Por operadora</h4><div class="tabla-wrap"><table class="tabla"><thead><tr><th>Operadora</th><th style="text-align:right;">Atenciones</th><th style="text-align:right;">Efectivo</th><th style="text-align:right;">Transferencia</th><th style="text-align:right;">Total</th><th style="text-align:right;">Le corresponde</th></tr></thead><tbody>
+                ${[...det.porOp.entries()].map(([op, o]) => `<tr><td data-l="Operadora">${escHtml(_nombreOperador(op))}</td><td data-l="Atenciones" class="t-num">${o.n}</td><td data-l="Efectivo" class="t-num">${fm(o.efectivo)}</td><td data-l="Transferencia" class="t-num">${fm(o.transferencia)}</td><td data-l="Total" class="t-num">${fm(o.total)}</td><td data-l="Le corresponde" class="t-num">${op === OP_CRISTINA ? fm(Math.round(o.total * 0.3)) + ' (30%)' : '—'}</td></tr>`).join('')}
+            </tbody></table></div>` : ''}
+            ${det.servicios.size ? `<h4 style="margin-top:14px;">Por servicio</h4><div class="tabla-wrap"><table class="tabla"><thead><tr><th>Servicio</th><th style="text-align:right;">Atenciones</th><th style="text-align:right;">Total</th><th style="text-align:right;">% del mes</th></tr></thead><tbody>
+                ${[...det.servicios.entries()].sort((a, b) => b[1].total - a[1].total).map(([s, v]) => `<tr><td data-l="Servicio">${escHtml(s)}</td><td data-l="Atenciones" class="t-num">${v.n}</td><td data-l="Total" class="t-num">${fm(v.total)}</td><td data-l="%" class="t-num">${pct(v.total, det.total)}</td></tr>`).join('')}
+            </tbody></table></div>` : ''}
+            ${det.dias.size ? `<h4 style="margin-top:14px;">Por día</h4><div class="tabla-wrap"><table class="tabla"><thead><tr><th>Día</th><th style="text-align:right;">Atenciones</th><th style="text-align:right;">Efectivo</th><th style="text-align:right;">Transferencia</th><th style="text-align:right;">Total</th><th>Cierre</th><th></th></tr></thead><tbody>
+                ${[...det.dias.values()].sort((a, b) => a.f.localeCompare(b.f)).map(d => `<tr><td data-l="Día">${escHtml(_fechaBonita(d.f))}</td><td data-l="Atenciones" class="t-num">${d.n}</td><td data-l="Efectivo" class="t-num">${fm(d.efectivo)}</td><td data-l="Transferencia" class="t-num">${fm(d.transferencia)}</td><td data-l="Total" class="t-num">${fm(d.total)}</td><td data-l="Cierre">${escHtml(_cierreDeDia(d.f))}</td><td><button class="mini-btn" onclick="window._verCierreFecha('${d.f}');irA('cierre')">Ver caja</button></td></tr>`).join('')}
+            </tbody></table></div>` : ''}
+        </div>` : '';
+
+        cont.innerHTML = `
+            <div class="agenda-toolbar" style="margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+                ${anios.map(a => `<button class="tb-btn${a === _infAnio ? ' primario' : ''}" onclick="window._infElegirAnio('${a}')">${a}</button>`).join('')}
+                <button class="tb-btn primario" style="margin-left:auto;" onclick="window._infPdf()">📄 Descargar informe PDF</button>
+            </div>
+            <div class="caja-band">
+                <div class="caja-box total"><div class="caja-lbl">Ingresado ${_infAnio}</div><div class="caja-val">${fm(T.total)}</div><div class="caja-nota">${_pl(T.n, 'atención', 'atenciones')} · promedio ${fm(promedio)}</div></div>
+                <div class="caja-box"><div class="caja-lbl">💵 Efectivo</div><div class="caja-val">${fm(T.efectivo)}</div><div class="caja-nota">${pct(T.efectivo, T.total)} del total</div></div>
+                <div class="caja-box"><div class="caja-lbl">🏦 Transferencia / MP</div><div class="caja-val">${fm(T.transferencia)}</div><div class="caja-nota">${pct(T.transferencia, T.total)} del total</div></div>
+                <div class="caja-box"><div class="caja-lbl">Para Cristina (30%)</div><div class="caja-val">${fm(T.cristina)}</div><div class="caja-nota">30% de sus cobros</div></div>
+                <div class="caja-box"><div class="caja-lbl">Para la estética</div><div class="caja-val">${fm(T.estetica)}</div><div class="caja-nota">Espacio Mimar T</div></div>
+                <div class="caja-box"><div class="caja-lbl">Atendidos</div><div class="caja-val">♀ ${T.M} · ♂ ${T.H}</div><div class="caja-nota">${T.X ? T.X + ' sin dato · ' : ''}mujeres · hombres</div></div>
+                <div class="caja-box prev"><div class="caja-lbl">Previsto (lo que viene)</div><div class="caja-val">${fm(T.previsto)}</div><div class="caja-nota">${T.turnosPrev} turnos agendados sin cobrar · estimado</div></div>
+                <div class="caja-box"><div class="caja-lbl">Proyección ${_infAnio}</div><div class="caja-val">${fm(T.total + T.previsto)}</div><div class="caja-nota">Ingresado + previsto${mejor ? ` · mejor mes: ${_MESES_INF[Number(mejor.k.slice(5)) - 1]}` : ''}</div></div>
+            </div>
+            <div class="card">
+                <h4>Mes por mes · ${_infAnio} <span class="t-muted" style="font-weight:400;">(tocá un mes para ver el detalle)</span></h4>
+                <div class="tabla-wrap"><table class="tabla inf-tabla">
+                    <thead><tr><th>Mes</th><th style="text-align:right;">Atenciones</th><th style="text-align:right;">♀ Mujeres</th><th style="text-align:right;">♂ Hombres</th><th style="text-align:right;">Efectivo</th><th style="text-align:right;">Transferencia</th><th style="text-align:right;">Ingresó</th><th style="text-align:right;">Cristina 30%</th><th style="text-align:right;">Estética</th><th style="text-align:right;">Previsto</th></tr></thead>
+                    <tbody>${filas.map(m => { const i = Number(m.k.slice(5)) - 1; const vacio = !m.total && !m.previsto; return `<tr class="inf-fila${m.k === _infMes ? ' sel' : ''}${m.k > mesHoy ? ' fut' : ''}${vacio ? ' vacio' : ''}" onclick="window._infElegirMes('${m.k}')" style="cursor:pointer;">
+                        <td data-l="Mes"><b>${_MESES_INF[i]}</b> ${estadoMes(m.k)}</td>
+                        <td data-l="Atenciones" class="t-num">${m.cobros.length || '—'}</td>
+                        <td data-l="Mujeres" class="t-num">${m.M || '—'}</td>
+                        <td data-l="Hombres" class="t-num">${m.H || '—'}</td>
+                        <td data-l="Efectivo" class="t-num">${m.efectivo ? fm(m.efectivo) : '—'}</td>
+                        <td data-l="Transferencia" class="t-num">${m.transferencia ? fm(m.transferencia) : '—'}</td>
+                        <td data-l="Ingresó" class="t-num"><b>${m.total ? fm(m.total) : '—'}</b></td>
+                        <td data-l="Cristina 30%" class="t-num">${m.cristina ? fm(m.cristina) : '—'}</td>
+                        <td data-l="Estética" class="t-num">${m.estetica ? fm(m.estetica) : '—'}</td>
+                        <td data-l="Previsto" class="t-num">${m.previsto ? fm(m.previsto) + `<div class="t-muted">${m.turnosPrev} turnos</div>` : '—'}</td></tr>`; }).join('')}</tbody>
+                    <tfoot><tr><td data-l="">Total ${_infAnio}</td><td class="t-num">${T.n}</td><td class="t-num">${T.M}</td><td class="t-num">${T.H}</td><td class="t-num">${fm(T.efectivo)}</td><td class="t-num">${fm(T.transferencia)}</td><td class="t-num">${fm(T.total)}</td><td class="t-num">${fm(T.cristina)}</td><td class="t-num">${fm(T.estetica)}</td><td class="t-num">${fm(T.previsto)}</td></tr></tfoot>
+                </table></div>
+                <p class="t-muted" style="margin-top:8px;">Ingresó = cobros registrados (por fecha de la jornada). Previsto = turnos agendados de hoy en adelante, todavía sin cobro, con el precio de la lista: es una estimación y no suma a lo ingresado.</p>
+            </div>
+            ${detalle}
+            ${revisar.length ? `<div class="card">
+                <details${sinDato ? ' open' : ''}><summary style="cursor:pointer;font-weight:700;">Hombre / mujer · ${sinDato ? `${sinDato} paciente${sinDato !== 1 ? 's' : ''} sin dato` : 'revisar lo estimado por nombre'} (${revisar.length})</summary>
+                <p class="t-muted" style="margin:8px 0;">El sistema no guardaba este dato: se estima por el nombre. Tocá ♀ o ♂ para dejarlo fijo (se guarda en sus cobros, que son privados).</p>
+                <div class="inf-sexo">${revisar.map(p => `<div class="inf-sexo-fila"><span>${escHtml(p.nombre)} <span class="t-muted">· ${p.n} atenc. · ${p.sx.s ? (p.sx.s === 'M' ? 'estimado ♀' : 'estimado ♂') : 'sin dato'}</span></span>
+                    <span><button class="mini-btn${p.sx.s === 'M' ? ' ok' : ''}" onclick="window._infMarcarSexo('${encodeURIComponent(p.k)}','M')">♀ Mujer</button> <button class="mini-btn${p.sx.s === 'H' ? ' ok' : ''}" onclick="window._infMarcarSexo('${encodeURIComponent(p.k)}','H')">♂ Hombre</button></span></div>`).join('')}</div>
+                </details></div>` : ''}`;
+    };
+
+    window._infMarcarSexo = async (kEnc, sexo) => {
+        const k = decodeURIComponent(kEnc);
+        const cobros = [..._store.cobros.values()].filter(c => _cobroValido(c) && _keyPacCobro(c) === k);
+        try {
+            await Promise.all(cobros.map(c => updateDoc(doc(db, COLECCION_COBROS, c._id), { sexo }).then(() => { c.sexo = sexo; })));
+            mostrarAvisoDepi(sexo === 'M' ? '✓ Marcada como mujer' : '✓ Marcado como hombre');
+        } catch (e) { console.error(e); mostrarAvisoDepi(_mensajeErrorDepi(e, 'guardar el dato')); }
+        window._renderInforme();
+    };
+
+    // ── PDF del informe (A4 apaisado) ──
+    let _jspdfDepi = null;
+    const _cargarJsPdfDepi = () => {
+        if (window.jspdf) return Promise.resolve(window.jspdf.jsPDF);
+        if (_jspdfDepi) return _jspdfDepi;
+        _jspdfDepi = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'; s.onload = () => res(window.jspdf.jsPDF); s.onerror = () => { _jspdfDepi = null; rej(new Error('No se pudo cargar el generador de PDF.')); }; document.head.appendChild(s); });
+        return _jspdfDepi;
+    };
+    window._infPdf = async () => {
+        let jsPDF;
+        try { jsPDF = await _cargarJsPdfDepi(); } catch (e) { mostrarAvisoDepi(e.message); return; }
+        const { hoy, meses } = _datosInforme();
+        const mesHoy = hoy.slice(0, 7);
+        const anio = _infAnio || hoy.slice(0, 4);
+        const $ = (n) => '$ ' + Math.round(n || 0).toLocaleString('es-AR');
+        const tx = (t) => String(t || '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').trim();
+        const d = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+        const W = 297, H = 210, L = 12, R = W - 12;
+        const verde = [22, 61, 50], oro = [176, 132, 40], gris = [100, 100, 100];
+        let pag = 1;
+        const encabezado = (sub) => {
+            d.setFillColor(...verde); d.rect(0, 0, W, 22, 'F');
+            d.setTextColor(255, 255, 255); d.setFont('helvetica', 'bold'); d.setFontSize(16); d.text('Espacio Mimar T - Depilación', L, 10);
+            d.setFont('helvetica', 'normal'); d.setFontSize(10); d.text(tx(sub), L, 17);
+            d.setFontSize(8.5); d.text('Generado el ' + _fmtFechaLeg(hoy) + ' ' + _horaAhora(), R, 10, { align: 'right' }); d.text('Página ' + pag, R, 17, { align: 'right' });
+        };
+        const nuevaPag = (sub) => { d.addPage(); pag++; encabezado(sub); return 30; };
+        const tabla = (y, cols, rows, opts = {}) => {
+            const x0 = L; const tot = cols.reduce((s, c) => s + c.w, 0); const k = (R - L) / tot;
+            const fila = (vals, estilo) => {
+                if (y > H - 14) y = nuevaPag(opts.sub || '');
+                if (estilo === 'head') { d.setFillColor(238, 232, 214); d.rect(x0, y - 4.2, R - L, 6.2, 'F'); }
+                if (estilo === 'foot') { d.setFillColor(230, 240, 235); d.rect(x0, y - 4.2, R - L, 6.2, 'F'); }
+                if (estilo === 'tenue') d.setTextColor(150, 150, 150); else d.setTextColor(25, 25, 25);
+                d.setFont('helvetica', estilo === 'head' || estilo === 'foot' ? 'bold' : 'normal'); d.setFontSize(estilo === 'head' ? 8 : 8.6);
+                let x = x0;
+                cols.forEach((c, i) => { const w = c.w * k; const v = tx(vals[i]); if (c.der) d.text(v, x + w - 1.5, y, { align: 'right' }); else d.text(d.splitTextToSize(v, w - 2)[0] || '', x + 1.5, y); x += w; });
+                y += 6.2;
+            };
+            fila(cols.map(c => c.t), 'head');
+            rows.forEach(r => fila(r.v, r.estilo));
+            if (opts.pie) fila(opts.pie, 'foot');
+            return y + 2;
+        };
+        // Página 1: resumen anual
+        encabezado('Informe de ingresos ' + anio);
+        const filas = [];
+        for (let i = 1; i <= 12; i++) { const k = `${anio}-${String(i).padStart(2, '0')}`; filas.push(meses.get(k) || { k, cobros: [], efectivo: 0, transferencia: 0, total: 0, cristina: 0, estetica: 0, H: 0, M: 0, X: 0, previsto: 0, turnosPrev: 0, servicios: new Map(), dias: new Map(), porOp: new Map(), pacientes: new Set() }); }
+        const T = filas.reduce((a, m) => { ['efectivo', 'transferencia', 'total', 'cristina', 'estetica', 'H', 'M', 'X', 'previsto', 'turnosPrev'].forEach(x => { a[x] += m[x]; }); a.n += m.cobros.length; return a; }, { efectivo: 0, transferencia: 0, total: 0, cristina: 0, estetica: 0, H: 0, M: 0, X: 0, previsto: 0, turnosPrev: 0, n: 0 });
+        const kpis = [['Ingresado', $(T.total)], ['Efectivo', $(T.efectivo)], ['Transferencia / MP', $(T.transferencia)], ['Para Cristina (30%)', $(T.cristina)], ['Para la estética', $(T.estetica)], ['Atendidos', `${_pl(T.M, 'mujer', 'mujeres')} · ${_pl(T.H, 'hombre', 'hombres')}${T.X ? ' · ' + T.X + ' s/d' : ''}`], ['Previsto (agendado)', $(T.previsto)], ['Proyección del año', $(T.total + T.previsto)]];
+        const bw = (R - L - 3 * 4) / 4; let y = 30;
+        kpis.forEach(([t, v], i) => { const x = L + (i % 4) * (bw + 4), yy = y + Math.floor(i / 4) * 19;
+            d.setDrawColor(...oro); d.setLineWidth(0.3); d.roundedRect(x, yy, bw, 16, 2, 2, 'S');
+            d.setFont('helvetica', 'normal'); d.setFontSize(8); d.setTextColor(...gris); d.text(tx(t), x + 3, yy + 5.5);
+            d.setFont('helvetica', 'bold'); d.setFontSize(i === 5 ? 9.5 : 12.5); d.setTextColor(...verde); d.text(tx(v), x + 3, yy + 12.5); });
+        y += 44;
+        y = tabla(y, [{ t: 'Mes', w: 26 }, { t: 'Atenc.', w: 13, der: 1 }, { t: 'Mujeres', w: 14, der: 1 }, { t: 'Hombres', w: 14, der: 1 }, { t: 'Efectivo', w: 24, der: 1 }, { t: 'Transferencia', w: 24, der: 1 }, { t: 'Ingresó', w: 25, der: 1 }, { t: 'Cristina 30%', w: 24, der: 1 }, { t: 'Estética', w: 24, der: 1 }, { t: 'Previsto', w: 24, der: 1 }],
+            filas.map(m => { const i = Number(m.k.slice(5)) - 1; return { v: [_MESES_INF[i] + (m.k === mesHoy ? ' (en curso)' : ''), m.cobros.length || '-', m.M || '-', m.H || '-', m.efectivo ? $(m.efectivo) : '-', m.transferencia ? $(m.transferencia) : '-', m.total ? $(m.total) : '-', m.cristina ? $(m.cristina) : '-', m.estetica ? $(m.estetica) : '-', m.previsto ? $(m.previsto) : '-'], estilo: !m.total && !m.previsto ? 'tenue' : '' }; }),
+            { pie: ['Total ' + anio, T.n, T.M, T.H, $(T.efectivo), $(T.transferencia), $(T.total), $(T.cristina), $(T.estetica), $(T.previsto)], sub: 'Informe de ingresos ' + anio });
+        d.setFont('helvetica', 'italic'); d.setFontSize(7.5); d.setTextColor(...gris);
+        d.text(tx('Ingresó: cobros registrados por fecha de jornada. Previsto: turnos agendados de hoy en adelante sin cobro, a precio de lista (estimado, no suma a lo ingresado). Cristina: 30% de los cobros de Yeisy Cristina Becker.'), L, Math.min(y + 2, H - 6));
+        // Una página por mes con movimiento
+        for (const m of filas) {
+            if (!m.total && !m.previsto) continue;
+            const i = Number(m.k.slice(5)) - 1; const sub = `${_MESES_INF[i]} ${anio} - detalle`;
+            y = nuevaPag(sub);
+            d.setFont('helvetica', 'bold'); d.setFontSize(11); d.setTextColor(...verde);
+            d.text(tx(`Ingresó ${$(m.total)}  ·  Efectivo ${$(m.efectivo)}  ·  Transferencia ${$(m.transferencia)}  ·  Cristina ${$(m.cristina)}  ·  Estética ${$(m.estetica)}`), L, y); y += 6;
+            d.setFont('helvetica', 'normal'); d.setFontSize(9); d.setTextColor(...gris);
+            d.text(tx(`${_pl(m.cobros.length, 'atención', 'atenciones')} (${_pl(m.M, 'mujer', 'mujeres')}, ${_pl(m.H, 'hombre', 'hombres')}${m.X ? ', ' + m.X + ' sin dato' : ''}) · ${_pl(m.pacientes.size, 'paciente', 'pacientes')}${m.turnosPrev ? ` · Previsto: ${m.turnosPrev} turnos, ${$(m.previsto)}` : ''}`), L, y); y += 8;
+            if (m.porOp.size) y = tabla(y, [{ t: 'Operadora', w: 60 }, { t: 'Atenciones', w: 20, der: 1 }, { t: 'Efectivo', w: 30, der: 1 }, { t: 'Transferencia', w: 30, der: 1 }, { t: 'Total', w: 30, der: 1 }, { t: 'Le corresponde', w: 30, der: 1 }],
+                [...m.porOp.entries()].map(([op, o]) => ({ v: [_nombreOperador(op), o.n, $(o.efectivo), $(o.transferencia), $(o.total), op === OP_CRISTINA ? $(Math.round(o.total * 0.3)) + ' (30%)' : '-'] })), { sub });
+            if (m.servicios.size) y = tabla(y, [{ t: 'Servicio', w: 100 }, { t: 'Atenciones', w: 20, der: 1 }, { t: 'Total', w: 30, der: 1 }, { t: '% del mes', w: 20, der: 1 }],
+                [...m.servicios.entries()].sort((a, b) => b[1].total - a[1].total).map(([s, v]) => ({ v: [s, v.n, $(v.total), m.total ? Math.round(v.total * 100 / m.total) + '%' : '-'] })), { sub });
+            if (m.dias.size) y = tabla(y, [{ t: 'Día', w: 60 }, { t: 'Atenciones', w: 20, der: 1 }, { t: 'Efectivo', w: 30, der: 1 }, { t: 'Transferencia', w: 30, der: 1 }, { t: 'Total', w: 30, der: 1 }, { t: 'Cierre', w: 45 }],
+                [...m.dias.values()].sort((a, b) => a.f.localeCompare(b.f)).map(x => ({ v: [_fechaBonita(x.f), x.n, $(x.efectivo), $(x.transferencia), $(x.total), _cierreDeDia(x.f)] })),
+                { pie: ['Total del mes', m.cobros.length, $(m.efectivo), $(m.transferencia), $(m.total), ''], sub });
+        }
+        d.save(`Informe Depilacion Espacio MimarT - ${anio}.pdf`);
     };
 
     // El ID sigue siendo ${operador}_${fecha} (compatible con becker_YYYY-MM-DD).
