@@ -1999,6 +1999,8 @@
             : [...new Set([...Object.keys(porHora), ...(filtros.activo ? [] : horasExt)])].sort();
         let ocultosPorFiltro = 0;
 
+        // Fechas anteriores a 2024: se muestran sus turnos, pero sin horarios libres para agendar.
+        const esFechaInvalida = fecha < '2024-01-01';
         const rows = horas.map(hora => {
             const delHorario = porHora[hora] || [];
             const visibles = delHorario.filter(r => _pasaFiltroAgenda(r, filtros));
