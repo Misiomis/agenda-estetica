@@ -194,7 +194,7 @@ Cuando se cumpla el tiempo indicado, duchate con agua y jabón por todo el cuerp
 • Evitá exfoliaciones, peelings, saunas y piscinas con cloro para prolongar el bronceado.
 
 🍂 *Cómo se va el color*
-Así como aparece de a poco, también se va de a poco. A medida que la piel se renueva, el bronceado se aclara de forma pareja con el paso de los días (en general dura entre 5 y 7 días). Es normal que primero se aclare en las zonas de más roce, como manos, pies, codos y rodillas. Hidratarte todos los días ayuda a que se vaya parejo, sin manchas.
+Así como aparece de a poco, también se va de a poco. A medida que la piel se renueva, el bronceado se aclara de forma pareja con el paso de los días (en general dura entre 6 y 10 días). Es normal que primero se aclare en las zonas de más roce, como manos, pies, codos y rodillas. Hidratarte todos los días ayuda a que se vaya parejo, sin manchas.
 
 🌱 Cuanto más cuides tu piel, más va a durar tu bronceado.
 
