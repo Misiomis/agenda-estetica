@@ -777,6 +777,7 @@
         .inf-tabla tr.sel td { background: rgba(74,222,128,0.08); }
         .inf-tabla tr.fut td { opacity: .85; }
         .inf-tabla tr.vacio td { opacity: .45; }
+        .exp-inf-btn { background: linear-gradient(135deg, #C9A24E, #A07A2C) !important; border-color: #A07A2C !important; color: #fff !important; }
         .exp-sug { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; border-radius: 12px; border: 1px solid rgba(251,191,36,0.30); background: rgba(251,191,36,0.06); font-size: 13px; color: var(--texto); }
         .exp-meses { display: grid; gap: 14px; }
         .exp-anio-t { font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--texto-suave); margin-bottom: 8px; }
@@ -1324,7 +1325,8 @@
                 </details>
                 <div class="exp-rango" id="expRango"></div>
                 <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
-                    <button class="btn-primary" onclick="exportarAgendaDepi()">🖨 Generar e imprimir</button>
+                    <button class="btn-primary" onclick="exportarAgendaDepi()">🖨 Agenda del período</button>
+                    <button class="btn-primary exp-inf-btn" onclick="window._expInforme()">📊 Informe de ganancias del período</button>
                     <button class="btn-outline" onclick="setExpHoy()">Hoy</button>
                     <button class="btn-outline" onclick="setExpSemana()">Esta semana</button>
                     <button class="btn-outline" onclick="setExpMes()">Este mes</button>
@@ -3261,6 +3263,15 @@
         } else { d.value = k + '-01'; h.value = _finDeMes(k); _expAncla = k; }
         window._expPintar();
     };
+    window._expInforme = async () => {
+        const desde = document.getElementById('expDesde').value, hasta = document.getElementById('expHasta').value;
+        const fb = document.getElementById('expFeedback');
+        if (!desde || !hasta || desde > hasta) { fb.textContent = 'Elegí un período válido.'; return; }
+        if (_store.estado !== 'ok') await _cargarBase();
+        fb.textContent = 'Generando el informe…';
+        await window._infPdf({ desde, hasta });
+        fb.textContent = '✓ Informe descargado.';
+    };
     window._expDesdeInicio = () => {
         const pm = _primerMesConDatos(); if (!pm) return;
         document.getElementById('expDesde').value = pm + '-01'; document.getElementById('expHasta').value = hoyStr(); _expAncla = null; window._expPintar();
@@ -5112,7 +5123,8 @@ Motivo: ${motivo}`);
         return { s: r?.sexo === 'H' || r?.sexo === 'M' ? r.sexo : null };
     };
 
-    const _datosInforme = () => {
+    const _datosInforme = (rango = {}) => {
+        const enRango = (f) => (!rango.desde || f >= rango.desde) && (!rango.hasta || f <= rango.hasta);
         const hoy = hoyStr();
         const marcados = _sexosMarcados();
         const meses = new Map(); // 'YYYY-MM' -> acumulado
@@ -5123,7 +5135,7 @@ Motivo: ${motivo}`);
         };
         for (const c of _store.cobros.values()) {
             if (!_cobroValido(c)) continue;
-            const f = c.jornada || c.fecha; if (!f) continue;
+            const f = c.jornada || c.fecha; if (!f || !enRango(f)) continue;
             const m = mes(f.slice(0, 7));
             const imp = c.importe || 0;
             m.cobros.push(c); m.total += imp;
@@ -5141,7 +5153,7 @@ Motivo: ${motivo}`);
         }
         // Previsto: turnos de hoy en adelante, activos y sin cobro.
         for (const r of _store.reservas) {
-            if (r.eliminado || !r.fecha || r.fecha < hoy || _esBaja(r) || _cobroPorReserva.has(r._id)) continue;
+            if (r.eliminado || !r.fecha || r.fecha < hoy || !enRango(r.fecha) || _esBaja(r) || _cobroPorReserva.has(r._id)) continue;
             const m = mes(r.fecha.slice(0, 7));
             m.previsto += _precioEstimado(r); m.turnosPrev++;
         }
@@ -5207,7 +5219,7 @@ Motivo: ${motivo}`);
         cont.innerHTML = `
             <div class="agenda-toolbar" style="margin-bottom:14px;flex-wrap:wrap;gap:8px;">
                 ${anios.map(a => `<button class="tb-btn${a === _infAnio ? ' primario' : ''}" onclick="window._infElegirAnio('${a}')">${a}</button>`).join('')}
-                <button class="tb-btn primario" style="margin-left:auto;" onclick="window._infPdf()">📄 Descargar informe PDF</button>
+                <button class="tb-btn primario" style="margin-left:auto;" onclick="window._infPdf()">📄 Informe de ganancias PDF</button>
             </div>
             <div class="caja-band">
                 <div class="caja-box total"><div class="caja-lbl">Ingresado ${_infAnio}</div><div class="caja-val">${fm(T.total)}</div><div class="caja-nota">${_pl(T.n, 'atención', 'atenciones')} · promedio ${fm(promedio)}</div></div>
@@ -5250,14 +5262,18 @@ Motivo: ${motivo}`);
         _jspdfDepi = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'; s.onload = () => res(window.jspdf.jsPDF); s.onerror = () => { _jspdfDepi = null; rej(new Error('No se pudo cargar el generador de PDF.')); }; document.head.appendChild(s); });
         return _jspdfDepi;
     };
-    window._infPdf = async () => {
+    window._infPdf = async (rango) => {
         let jsPDF;
         try { jsPDF = await _cargarJsPdfDepi(); } catch (e) { mostrarAvisoDepi(e.message); return; }
-        const { hoy, meses } = _datosInforme();
+        const hoyX = hoyStr();
+        const anio = _infAnio || hoyX.slice(0, 4);
+        rango = rango && rango.desde && rango.hasta ? rango : { desde: anio + '-01-01', hasta: anio + '-12-31' };
+        const { hoy, meses } = _datosInforme(rango);
         const mesHoy = hoy.slice(0, 7);
-        const anio = _infAnio || hoy.slice(0, 4);
+        const esAnio = rango.desde === anio + '-01-01' && rango.hasta === anio + '-12-31';
+        const titulo = esAnio ? 'Informe de ganancias ' + anio : 'Informe de ganancias - ' + _fmtFechaLeg(rango.desde) + ' al ' + _fmtFechaLeg(rango.hasta);
         const $ = (n) => '$ ' + Math.round(n || 0).toLocaleString('es-AR');
-        const tx = (t) => String(t || '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').trim();
+        const tx = (t) => String(t ?? '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').trim();
         const d = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
         const W = 297, H = 210, L = 12, R = W - 12;
         const verde = [22, 61, 50], oro = [176, 132, 40], gris = [100, 100, 100];
@@ -5286,32 +5302,41 @@ Motivo: ${motivo}`);
             if (opts.pie) fila(opts.pie, 'foot');
             return y + 2;
         };
-        // Página 1: resumen anual
-        encabezado('Informe de ingresos ' + anio);
+        // Página 1: resumen del período
+        encabezado(titulo);
         const filas = [];
-        for (let i = 1; i <= 12; i++) { const k = `${anio}-${String(i).padStart(2, '0')}`; filas.push(meses.get(k) || { k, cobros: [], efectivo: 0, transferencia: 0, total: 0, cristina: 0, estetica: 0, H: 0, M: 0, X: 0, previsto: 0, turnosPrev: 0, servicios: new Map(), dias: new Map(), porOp: new Map(), pacientes: new Set() }); }
+        const kIni = rango.desde.slice(0, 7), kFin = rango.hasta.slice(0, 7);
+        for (let k = kIni; k <= kFin; k = (() => { const [a, b] = k.split('-').map(Number); const n = new Date(a, b, 1); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; })()) { filas.push(meses.get(k) || { k, cobros: [], efectivo: 0, transferencia: 0, total: 0, cristina: 0, estetica: 0, H: 0, M: 0, X: 0, previsto: 0, turnosPrev: 0, servicios: new Map(), dias: new Map(), porOp: new Map(), pacientes: new Set() }); }
         const T = filas.reduce((a, m) => { ['efectivo', 'transferencia', 'total', 'cristina', 'estetica', 'H', 'M', 'X', 'previsto', 'turnosPrev'].forEach(x => { a[x] += m[x]; }); a.n += m.cobros.length; return a; }, { efectivo: 0, transferencia: 0, total: 0, cristina: 0, estetica: 0, H: 0, M: 0, X: 0, previsto: 0, turnosPrev: 0, n: 0 });
-        const kpis = [['Ingresado', $(T.total)], ['Efectivo', $(T.efectivo)], ['Transferencia / MP', $(T.transferencia)], ['Para Cristina (30%)', $(T.cristina)], ['Para la estética', $(T.estetica)], ['Atendidos', `${_pl(T.M, 'mujer', 'mujeres')} · ${_pl(T.H, 'hombre', 'hombres')}${T.X ? ' · ' + T.X + ' sin marcar' : ''}`], ['Previsto (agendado)', $(T.previsto)], ['Proyección del año', $(T.total + T.previsto)]];
+        const pc = (a, b) => b ? Math.round(a * 100 / b) + '%' : '-';
+        const kpis = [['Ganancia total ingresada', $(T.total)], ['Efectivo (' + pc(T.efectivo, T.total) + ')', $(T.efectivo)], ['Transferencia / MP (' + pc(T.transferencia, T.total) + ')', $(T.transferencia)], ['Ticket promedio por sesión', $(T.n ? T.total / T.n : 0)], ['Para la estética', $(T.estetica)], ['Para Cristina (30% de sus cobros)', $(T.cristina)], ['Sesiones atendidas', `${T.n}  (${T.M} ellas · ${T.H} ellos${T.X ? ' · ' + T.X + ' sin marcar' : ''})`], ['Previsto: ' + _pl(T.turnosPrev, 'turno agendado', 'turnos agendados'), $(T.previsto)]];
         const bw = (R - L - 3 * 4) / 4; let y = 30;
         kpis.forEach(([t, v], i) => { const x = L + (i % 4) * (bw + 4), yy = y + Math.floor(i / 4) * 19;
             d.setDrawColor(...oro); d.setLineWidth(0.3); d.roundedRect(x, yy, bw, 16, 2, 2, 'S');
             d.setFont('helvetica', 'normal'); d.setFontSize(8); d.setTextColor(...gris); d.text(tx(t), x + 3, yy + 5.5);
-            d.setFont('helvetica', 'bold'); d.setFontSize(i === 5 ? 9.5 : 12.5); d.setTextColor(...verde); d.text(tx(v), x + 3, yy + 12.5); });
+            d.setFont('helvetica', 'bold'); d.setFontSize(i === 6 ? 9.5 : 12.5); d.setTextColor(...verde); d.text(tx(v), x + 3, yy + 12.5); });
         y += 44;
-        y = tabla(y, [{ t: 'Mes', w: 26 }, { t: 'Atenc.', w: 13, der: 1 }, { t: 'Mujeres', w: 14, der: 1 }, { t: 'Hombres', w: 14, der: 1 }, { t: 'Efectivo', w: 24, der: 1 }, { t: 'Transferencia', w: 24, der: 1 }, { t: 'Ingresó', w: 25, der: 1 }, { t: 'Cristina 30%', w: 24, der: 1 }, { t: 'Estética', w: 24, der: 1 }, { t: 'Previsto', w: 24, der: 1 }],
-            filas.map(m => { const i = Number(m.k.slice(5)) - 1; return { v: [_MESES_INF[i] + (m.k === mesHoy ? ' (en curso)' : ''), m.cobros.length || '-', m.M || '-', m.H || '-', m.efectivo ? $(m.efectivo) : '-', m.transferencia ? $(m.transferencia) : '-', m.total ? $(m.total) : '-', m.cristina ? $(m.cristina) : '-', m.estetica ? $(m.estetica) : '-', m.previsto ? $(m.previsto) : '-'], estilo: !m.total && !m.previsto ? 'tenue' : '' }; }),
-            { pie: ['Total ' + anio, T.n, T.M, T.H, $(T.efectivo), $(T.transferencia), $(T.total), $(T.cristina), $(T.estetica), $(T.previsto)], sub: 'Informe de ingresos ' + anio });
+        const varPct = (m, idx) => { const prev = filas[idx - 1]; if (!prev || !prev.total || !m.total || m.k >= mesHoy) return '-'; const v = Math.round((m.total - prev.total) * 100 / prev.total); return (v > 0 ? '+' : '') + v + '%'; };
+        y = tabla(y, [{ t: 'Mes', w: 36 }, { t: 'Sesiones', w: 14, der: 1 }, { t: 'Ellas', w: 11, der: 1 }, { t: 'Ellos', w: 11, der: 1 }, { t: 'Efectivo', w: 23, der: 1 }, { t: 'Transferencia', w: 23, der: 1 }, { t: 'Ingresó', w: 24, der: 1 }, { t: 'Ticket prom.', w: 20, der: 1 }, { t: 'vs mes ant.', w: 16, der: 1 }, { t: 'Cristina 30%', w: 22, der: 1 }, { t: 'Estética', w: 23, der: 1 }, { t: 'Previsto', w: 22, der: 1 }],
+            filas.map((m, idx) => { const i = Number(m.k.slice(5)) - 1; return { v: [_MESES_INF[i] + ' ' + m.k.slice(2, 4) + (m.k === mesHoy ? ' (en curso)' : ''), m.cobros.length || '-', m.M || '-', m.H || '-', m.efectivo ? $(m.efectivo) : '-', m.transferencia ? $(m.transferencia) : '-', m.total ? $(m.total) : '-', m.cobros.length ? $(m.total / m.cobros.length) : '-', varPct(m, idx), m.cristina ? $(m.cristina) : '-', m.estetica ? $(m.estetica) : '-', m.previsto ? $(m.previsto) : '-'], estilo: !m.total && !m.previsto ? 'tenue' : '' }; }),
+            { pie: ['Total', T.n, T.M, T.H, $(T.efectivo), $(T.transferencia), $(T.total), T.n ? $(T.total / T.n) : '-', '', $(T.cristina), $(T.estetica), $(T.previsto)], sub: titulo });
+        // Servicios del período
+        const servT = new Map(); filas.forEach(m => m.servicios.forEach((v, kS) => { const a = servT.get(kS) || { n: 0, total: 0 }; a.n += v.n; a.total += v.total; servT.set(kS, a); }));
+        if (servT.size) { if (y > H - 40) y = nuevaPag(titulo); d.setFont('helvetica', 'bold'); d.setFontSize(10.5); d.setTextColor(...verde); d.text('Servicios que más ganancia dejaron', L, y + 2); y += 7;
+            y = tabla(y, [{ t: 'Servicio', w: 90 }, { t: 'Sesiones', w: 20, der: 1 }, { t: 'Ganancia', w: 30, der: 1 }, { t: 'Promedio', w: 30, der: 1 }, { t: '% del total', w: 20, der: 1 }],
+                [...servT.entries()].sort((a, b) => b[1].total - a[1].total).map(([sv, v]) => ({ v: [sv, v.n, $(v.total), $(v.total / v.n), pc(v.total, T.total)] })), { sub: titulo }); }
         d.setFont('helvetica', 'italic'); d.setFontSize(7.5); d.setTextColor(...gris);
-        d.text(tx('Ingresó: cobros registrados por fecha de jornada. Previsto: turnos agendados de hoy en adelante sin cobro, a precio de lista (estimado, no suma a lo ingresado). Cristina: 30% de los cobros de Yeisy Cristina Becker.'), L, Math.min(y + 2, H - 6));
+        if (y > H - 10) y = nuevaPag(titulo);
+        d.text(d.splitTextToSize(tx('Ingresó: cobros registrados por fecha de jornada. Previsto: turnos agendados de hoy en adelante sin cobro, a precio de lista (estimado, no suma a lo ingresado). Cristina: 30% de los cobros de Yeisy Cristina Becker. Ellas / ellos: desde que se empezó a marcar. vs mes ant.: solo meses terminados.'), R - L), L, Math.min(y + 2, H - 10));
         // Una página por mes con movimiento
         for (const m of filas) {
             if (!m.total && !m.previsto) continue;
-            const i = Number(m.k.slice(5)) - 1; const sub = `${_MESES_INF[i]} ${anio} - detalle`;
+            const i = Number(m.k.slice(5)) - 1; const sub = `${_MESES_INF[i]} ${m.k.slice(0, 4)} - detalle`;
             y = nuevaPag(sub);
             d.setFont('helvetica', 'bold'); d.setFontSize(11); d.setTextColor(...verde);
             d.text(tx(`Ingresó ${$(m.total)}  ·  Efectivo ${$(m.efectivo)}  ·  Transferencia ${$(m.transferencia)}  ·  Cristina ${$(m.cristina)}  ·  Estética ${$(m.estetica)}`), L, y); y += 6;
             d.setFont('helvetica', 'normal'); d.setFontSize(9); d.setTextColor(...gris);
-            d.text(tx(`${_pl(m.cobros.length, 'atención', 'atenciones')} (${_pl(m.M, 'mujer', 'mujeres')}, ${_pl(m.H, 'hombre', 'hombres')}${m.X ? ', ' + m.X + ' sin marcar' : ''}) · ${_pl(m.pacientes.size, 'paciente', 'pacientes')}${m.turnosPrev ? ` · Previsto: ${m.turnosPrev} turnos, ${$(m.previsto)}` : ''}`), L, y); y += 8;
+            d.text(tx(`${_pl(m.cobros.length, 'sesión', 'sesiones')} (${m.M} ellas, ${m.H} ellos${m.X ? ', ' + m.X + ' sin marcar' : ''}) · ${_pl(m.pacientes.size, 'paciente', 'pacientes')}${m.cobros.length ? ' · ticket promedio ' + $(m.total / m.cobros.length) : ''}${m.turnosPrev ? ` · Previsto: ${m.turnosPrev} turnos, ${$(m.previsto)}` : ''}`), L, y); y += 8;
             if (m.porOp.size) y = tabla(y, [{ t: 'Operadora', w: 60 }, { t: 'Atenciones', w: 20, der: 1 }, { t: 'Efectivo', w: 30, der: 1 }, { t: 'Transferencia', w: 30, der: 1 }, { t: 'Total', w: 30, der: 1 }, { t: 'Le corresponde', w: 30, der: 1 }],
                 [...m.porOp.entries()].map(([op, o]) => ({ v: [_nombreOperador(op), o.n, $(o.efectivo), $(o.transferencia), $(o.total), op === OP_CRISTINA ? $(Math.round(o.total * 0.3)) + ' (30%)' : '-'] })), { sub });
             if (m.servicios.size) y = tabla(y, [{ t: 'Servicio', w: 100 }, { t: 'Atenciones', w: 20, der: 1 }, { t: 'Total', w: 30, der: 1 }, { t: '% del mes', w: 20, der: 1 }],
@@ -5320,7 +5345,7 @@ Motivo: ${motivo}`);
                 [...m.dias.values()].sort((a, b) => a.f.localeCompare(b.f)).map(x => ({ v: [_fechaBonita(x.f), x.n, $(x.efectivo), $(x.transferencia), $(x.total), _cierreDeDia(x.f)] })),
                 { pie: ['Total del mes', m.cobros.length, $(m.efectivo), $(m.transferencia), $(m.total), ''], sub });
         }
-        d.save(`Informe Depilacion Espacio MimarT - ${anio}.pdf`);
+        d.save(esAnio ? `Informe Depilacion Espacio MimarT - ${anio}.pdf` : `Informe Depilacion Espacio MimarT - ${rango.desde.split('-').reverse().join('-')} al ${rango.hasta.split('-').reverse().join('-')}.pdf`);
     };
 
     // El ID sigue siendo ${operador}_${fecha} (compatible con becker_YYYY-MM-DD).
