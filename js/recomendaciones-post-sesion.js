@@ -140,6 +140,132 @@ Las estrías mejoran de forma progresiva: con cada sesión y con tu rutina en ca
 
 Mimar T · de Gimena Knack
 Farmacéutica y Dermatocosmiatra`,
+  manchas_axilas: `🌿 *CUIDADOS DESPUÉS DE TU TRATAMIENTO DE MANCHAS EN AXILAS*
+
+Después de tu sesión, la piel comienza un proceso de recuperación y renovación. Los cuidados en casa son fundamentales para favorecer los resultados y evitar que la zona vuelva a pigmentarse.
+
+*TU CREMA: MIDERMUS*
+
+Contiene cuatro componentes que favorecen el cuidado de la piel:
+
+• *Vitamina A:* favorece la renovación celular.
+• *Vitamina E:* aporta protección antioxidante.
+• *Alantoína:* ayuda a calmar y suavizar la piel.
+• *Aloe Vera:* aporta hidratación y alivio frente a la irritación.
+
+*RUTINA EN CASA*
+
+Una vez que te indiquemos comenzar con Midermus, aplicala por la mañana y por la noche, sobre la piel limpia y seca, en una capa fina y sin frotar.
+
+*CUIDADOS IMPORTANTES*
+
+• Evitá los desodorantes durante las primeras 48 horas y mientras persista la irritación.
+• No utilices desodorantes con alcohol, perfumes ni productos despigmentantes por tu cuenta.
+• Evitá depilarte con cera, máquina de afeitar o láser hasta que la piel esté completamente recuperada.
+• Utilizá ropa holgada, preferentemente de algodón.
+• Evitá la sudoración excesiva, el calor intenso y la fricción durante las primeras 48 horas.
+• No exfolies la zona ni retires la piel que pueda comenzar a descamarse.
+
+Es posible experimentar un leve enrojecimiento, sensibilidad o descamación. Si aparece dolor intenso, ampollas o irritación que aumenta, comunicate con nosotros.
+
+Recordá que aclarar las manchas es un proceso progresivo y que cuidar la piel entre sesiones es tan importante como el tratamiento que realizamos en nuestro espacio.
+
+*Estamos para acompañarte en cada etapa de tu tratamiento.*
+
+Espacio MimarT
+Un lugar pensado para vos. 🤍`,
+  estrias_abdomen_gluteos: `🌿 *CUIDADOS DESPUÉS DE TU TRATAMIENTO DE ESTRÍAS EN ABDOMEN O GLÚTEOS*
+
+Durante la sesión trabajamos sobre la piel mediante diferentes técnicas que buscan estimular su renovación, favorecer la producción de colágeno y mejorar progresivamente la textura y apariencia de las estrías.
+
+Ahora comienza una etapa muy importante: la recuperación de tu piel.
+
+*TU CREMA: MIDERMUS*
+
+• *Vitamina A:* favorece la renovación celular y contribuye al mantenimiento de la piel.
+• *Vitamina E:* aporta protección antioxidante.
+• *Alantoína:* ayuda a suavizar la piel y aliviar la irritación.
+• *Aloe Vera:* aporta hidratación y propiedades calmantes.
+
+*RUTINA EN CASA*
+
+Cuando te indiquemos comenzar con Midermus, aplicala:
+
+☀️ Por la mañana.
+🌙 Por la noche.
+
+Siempre sobre la piel limpia y seca, con movimientos suaves, sin ejercer presión ni fricción.
+
+*DURANTE LOS PRÓXIMOS DÍAS*
+
+• Evitá las fajas, prendas ajustadas y ropa que comprima la zona tratada.
+• No realices actividad física intensa durante las primeras 48 horas.
+• Evitá las duchas muy calientes, saunas y fuentes de calor intenso.
+• No ingreses a piscinas, hidromasajes o al río hasta que la piel esté recuperada.
+• No realices exfoliaciones, masajes intensos ni otros tratamientos sobre la zona sin consultarnos.
+• Evitá la exposición solar directa.
+• Mantené una buena hidratación diaria.
+
+*¿QUÉ PODÉS NOTAR DESPUÉS DE LA SESIÓN?*
+
+Dependiendo de la técnica utilizada, pueden aparecer enrojecimiento, sensibilidad, sensación de tirantez, pequeñas marcas superficiales o descamación.
+
+No rasques ni retires las pequeñas costras que puedan formarse. Si aparece dolor intenso, secreción, ampollas o enrojecimiento creciente, comunicate con nosotros.
+
+La mejoría de las estrías es gradual. La piel continúa su proceso de remodelación durante las semanas posteriores al tratamiento.
+
+*La constancia y los cuidados en casa son parte de tu tratamiento.*
+
+Espacio MimarT
+Un lugar pensado para vos. 🤍`,
+  estrias_brazos_piernas: `🌿 *CUIDADOS DESPUÉS DE TU TRATAMIENTO DE ESTRÍAS EN BRAZOS O PIERNAS*
+
+Después de tu sesión, la piel comienza un proceso de recuperación y remodelación. Nuestro objetivo es mejorar progresivamente su textura, elasticidad y la apariencia de las estrías.
+
+Al tratarse de zonas que suelen estar más expuestas al sol y al roce cotidiano, es especialmente importante protegerlas.
+
+*TU CREMA: MIDERMUS*
+
+Su combinación de componentes favorece el cuidado de la piel:
+
+• *Vitamina A:* contribuye a la renovación celular.
+• *Vitamina E:* aporta protección antioxidante.
+• *Alantoína:* ayuda a calmar, hidratar y suavizar la piel.
+• *Aloe Vera:* favorece la hidratación y alivia la sensación de irritación.
+
+*RUTINA DE LA MAÑANA*
+
+Una vez autorizado el uso de Midermus:
+
+1. Limpiá suavemente la zona.
+2. Aplicá una capa fina de Midermus, sin frotar.
+3. Cuando la piel esté recuperada, utilizá protector solar FPS 50+ si la zona estará expuesta.
+
+Recordá renovar el protector solar cada dos horas mientras estés al aire libre. Durante la recuperación inicial, priorizá cubrir la zona con ropa holgada.
+
+*RUTINA DE LA NOCHE*
+
+1. Limpiá suavemente la piel.
+2. Aplicá nuevamente Midermus.
+3. Dejá que la crema se absorba sin realizar masajes intensos.
+
+*CUIDADOS IMPORTANTES*
+
+• Evitá la exposición solar directa durante la recuperación y entre sesiones.
+• No utilices autobronceantes hasta que la piel esté completamente recuperada.
+• Evitá la depilación, exfoliación y el uso de ácidos por tu cuenta.
+• No utilices prendas ajustadas que generen fricción.
+• Evitá la actividad física intensa durante las primeras 48 horas.
+• No ingreses a piscinas o al río hasta que la piel esté recuperada.
+• No rasques ni retires las pequeñas costras o descamaciones.
+• Mantené una buena hidratación diaria.
+
+Puede aparecer un leve enrojecimiento, sensibilidad o tirantez después del tratamiento. Si observás ampollas, dolor intenso, secreción o irritación creciente, comunicate con nosotros.
+
+*Cada piel tiene sus propios tiempos. Con constancia, cuidados y sesiones personalizadas buscamos conseguir una mejoría progresiva.*
+
+Espacio MimarT
+Un lugar pensado para vos. 🤍`,
   radiante_antes: `☀️ *Mimar T Radiante* · Cuidados previos a tu sesión de bronceado
 
 ¡Qué lindo que te sumes a lucir una piel dorada y luminosa! ✨ Para que el color quede parejo y te dure más, te dejamos algunos cuidados para los días previos.
@@ -277,6 +403,9 @@ export const PLANTILLAS_POST_SESION = {
   radiofrecuencia: { titulo: 'Radiofrecuencia / Tensado — después de la sesión', icono: '🔆', categoria: 'radiofrecuencia', momento: 'despues' },
   ultracavitacion: { titulo: 'Ultracavitación (Sveltia) — después de la sesión', icono: '🌀', categoria: 'corporal', momento: 'despues' },
   estrias_pechos: { titulo: 'Estrías en pechos — después de la sesión', icono: '🌸', categoria: 'corporal', momento: 'despues' },
+  estrias_abdomen_gluteos: { titulo: 'Estrías en abdomen o glúteos — después de la sesión', icono: '🌿', categoria: 'corporal', momento: 'despues' },
+  estrias_brazos_piernas: { titulo: 'Estrías en brazos o piernas — después de la sesión', icono: '🌿', categoria: 'corporal', momento: 'despues' },
+  manchas_axilas: { titulo: 'Manchas en axilas — después de la sesión', icono: '🌿', categoria: 'corporal', momento: 'despues' },
   radiante_antes: { titulo: 'Mimar T Radiante (bronceado) — antes de la sesión', icono: '☀️', categoria: 'corporal', momento: 'antes' },
   radiante_despues: { titulo: 'Mimar T Radiante (bronceado) — después de la sesión', icono: '🌿', categoria: 'corporal', momento: 'despues' },
   meso_corporal: { titulo: 'Mesoterapia corporal — después de la sesión', icono: '💉', categoria: 'corporal', momento: 'despues' },
@@ -306,7 +435,10 @@ export function construirRecomendacion(clave, nombrePaciente) {
 // servicio define qué plantillas aparecen primero (preseleccionada = la
 // primera). Las demás quedan disponibles igual en el selector.
 const REGLAS = [
-  [/estr[ií]a/i, ['estrias_pechos', 'agua']],
+  [/axil/i, ['manchas_axilas']],
+  [/estr[ií]a.*(abdom|panza|vientre|gl[uú]te|cola|nalg)|(abdom|panza|vientre|gl[uú]te|cola|nalg).*estr[ií]a/i, ['estrias_abdomen_gluteos']],
+  [/estr[ií]a.*(braz|piern|muslo|pantorr)|(braz|piern|muslo|pantorr).*estr[ií]a/i, ['estrias_brazos_piernas']],
+  [/estr[ií]a/i, ['estrias_pechos', 'estrias_abdomen_gluteos', 'estrias_brazos_piernas', 'agua']],
   [/radiante|bronce|autobronc|spray ?tan/i, ['radiante_despues', 'radiante_antes']],
   [/hi-?fu/i, ['hifu_facial_despues', 'hifu_corporal_despues', 'hifu_facial_antes', 'hifu_corporal_antes']],
   [/fraxis/i, ['fraxis_facial', 'fraxis_corporal']],
