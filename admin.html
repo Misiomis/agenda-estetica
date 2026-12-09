@@ -4332,7 +4332,7 @@
         import { registrarContactoPreparado, registrarContactoEstado } from "/js/contact-tracking.js";
         import { construirMensajeHifu, ORDEN_PLANTILLAS_HIFU, PLANTILLAS_HIFU } from "/js/recomendaciones-hifu.js";
         import { PLANTILLAS_POST_SESION, CATEGORIAS as REC_CATEGORIAS, construirRecomendacion, sugerirPlantillas } from "/js/recomendaciones-post-sesion.js";
-        import { iniciarMimarRadiante } from "/js/mimar-radiante.js";
+        import { iniciarMimarRadiante, esReservaRadiante } from "/js/mimar-radiante.js";
         import {
             diasEntre, indexarSesiones, ultimaSesionAntes, ultimaRealizada, minutosAgendados, tratamientoDe, enRangoRetorno,
             TRATAMIENTOS_RETORNO, estadoContacto, avisadoEnUltimosDias, haceTexto, resumenSaldoHoras,
@@ -4889,8 +4889,10 @@
         queueMicrotask(() => {
             const cont = document.getElementById('sec-radiante');
             if (cont) window._mimarRadiante = iniciarMimarRadiante({
-                fb: { db, collection, getDocs, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp },
+                fb: { db, collection, getDocs, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, setDoc },
                 contenedor: cont,
+                // Cada turno de Radiante también está en la Grilla (Box 1) y al revés.
+                grilla: { reservasDelDia: _radReservasDelDia, estado: _radEstadoReserva, crear: _radCrearReserva, actualizar: _radActualizarReserva, borrar: _radBorrarReserva },
                 aviso: (m) => window.mostrarAviso ? window.mostrarAviso(m) : alert(m),
                 pacientes: () => todasLosPacientes,
                 numeroWhatsApp: (t) => (typeof numeroWhatsApp === 'function' ? numeroWhatsApp(t) : String(t || '').replace(/\D/g, '')),
@@ -8083,6 +8085,16 @@
                     bloqueosHorarios.set(keyBloqueo(fechaSnap, extHora), { id: extId, fecha: fechaSnap, hora: extHora, blocked: true, tipo: 'extension', reservaId: ref.id });
                 }
                 todasLasReservas.push({ id: ref.id, ...reservaNueva, nombreLimpio: clienteSnap.nombre });
+                // Bronceado: también aparece en la agenda de Mimar Radiante.
+                if (esReservaRadiante(reservaNueva)) {
+                    setDoc(doc(db, 'turnosMimarRadiante', 'res_' + ref.id), {
+                        fecha: fechaSnap, hora: normalizarHora(horaSnap), duracionMinutos: durMin,
+                        nombre: clienteSnap.nombre, telefono: clienteSnap.phone || clienteSnap.telefono || '',
+                        ...(clienteSnap.dni ? { dni: String(clienteSnap.dni) } : {}),
+                        tratamiento: servicioIngresado, reservaId: ref.id, origen: 'grilla',
+                        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+                    }, { merge: true }).catch((e) => console.warn('Mimar Radiante:', e));
+                }
                 actualizarKPIs();
                 poblarServiciosFiltro();
                 _grilla_fecha = fechaSnap;
@@ -8473,6 +8485,105 @@
                 return false;
             } finally { mostrarLoader(false); }
         }
+        // ═══ MIMAR RADIANTE ↔ GRILLA ═══
+        // Un turno de bronceado vive en los dos lugares: la reserva de la Grilla
+        // (Box 1 cuando se agenda desde Radiante) y su espejo en
+        // turnosMimarRadiante. Se vinculan por id (reserva.radianteId /
+        // turno.reservaId) y con ids fijos, así nunca se duplica.
+        const _RAD_BOX = 'b6'; // «Box 1»
+        async function _radReservasDelDia(fecha) {
+            const s = await getDocs(query(collection(db, 'reservas'), where('fecha', '==', fecha)));
+            return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(esReservaActiva);
+        }
+        async function _radEstadoReserva(id) {
+            const d = await getDoc(doc(db, 'reservas', id));
+            if (!d.exists()) return { existe: false };
+            const r = d.data();
+            return { existe: true, activa: esReservaActiva(r), fecha: r.fecha, hora: r.hora };
+        }
+        // Bloqueos de horario de una reserva (mismo criterio que el alta manual).
+        async function _radBloquearHorarios(reservaId, fecha, hora, dur, servicio) {
+            const baseId = `reserva_admin_${fecha}_${hora.replace(':', '-')}`;
+            if (!_lockDeOtroTurno(fecha, hora, reservaId)) {
+                await setDoc(doc(db, 'calendarExceptions', baseId), { fecha, hora, blocked: true, tipo: 'reserva', reservaId, boxes: _inferirBoxes(servicio || '', ''), updatedAt: serverTimestamp() }).catch(() => {});
+                bloqueosHorarios.set(keyBloqueo(fecha, hora), { id: baseId, fecha, hora, blocked: true, tipo: 'reserva', reservaId });
+            }
+            const [hh, mm] = hora.split(':').map(Number);
+            for (let i = 1; i <= Math.max(0, Math.ceil(dur / 30) - 1); i++) {
+                const m = hh * 60 + mm + i * 30; if (m >= 24 * 60) break;
+                const h = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+                if (_lockDeOtroTurno(fecha, h, reservaId)) continue;
+                const extId = `ext_${fecha}_${h.replace(':', 'h')}`;
+                await setDoc(doc(db, 'calendarExceptions', extId), { fecha, hora: h, blocked: true, tipo: 'extension', reservaId }).catch(() => {});
+                bloqueosHorarios.set(keyBloqueo(fecha, h), { id: extId, fecha, hora: h, blocked: true, tipo: 'extension', reservaId });
+            }
+        }
+        const _radRefrescarGrilla = () => {
+            try { actualizarKPIs(); poblarServiciosFiltro(); renderCalendario(); } catch (_) {}
+            if (fechaSeleccionada) { try { verTurnos(fechaSeleccionada, document.querySelector('.day.selected')); } catch (_) {} }
+            window.renderGrilla?.();
+        };
+        // Turno agendado en Mimar Radiante → reserva en la Grilla, siempre en Box 1.
+        async function _radCrearReserva(t) {
+            const id = 'rad_' + t.id;
+            const previa = await getDoc(doc(db, 'reservas', id));
+            if (previa.exists()) return id;
+            const nd = (x) => String(x || '').replace(/\D/g, '');
+            const nn = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+            const pac = (todasLosPacientes || []).find(p => (t.dni && nd(p.dni) === nd(t.dni)) || (nn(p.fullName) && nn(p.fullName) === nn(t.nombre))) || null;
+            const dni = t.dni || pac?.dni || '';
+            const tel = t.telefono || pac?.phone || pac?.telefono || null;
+            const bx = boxesParaFecha(_boxesConfigGuardada, t.fecha).find(b => b.id === _RAD_BOX);
+            const servicio = String(t.tratamiento || '').trim() || 'Mimar Radiante';
+            const dur = Number(t.duracionMinutos) > 0 ? Number(t.duracionMinutos) : 30;
+            const reserva = {
+                cliente: t.nombre, clienteNombre: t.nombre, nombre: t.nombre, title: t.nombre, displayName: t.nombre,
+                phone: tel, telefono: tel, dni: dni ? String(dni) : '',
+                servicio, fecha: t.fecha, hora: t.hora,
+                origen: 'normal', jornadaTipo: null,
+                status: 'confirmado', estado: 'confirmado', reminderSent: false,
+                duracionMinutos: dur, timestamp: serverTimestamp(),
+                creadoPor: 'mimar_radiante', radianteId: t.id,
+                boxes: _inferirBoxes(servicio, ''), box: _RAD_BOX, boxLabel: bx ? (bx.label || bx.title) : 'Box 1',
+                ...(t.nota ? { notas: t.nota } : {}),
+            };
+            await setDoc(doc(db, 'reservas', id), reserva);
+            await _radBloquearHorarios(id, t.fecha, t.hora, dur, servicio);
+            todasLasReservas = todasLasReservas.filter(r => r.id !== id).concat({ id, ...reserva, nombreLimpio: t.nombre });
+            _radRefrescarGrilla();
+            return id;
+        }
+        // Cambios hechos en Radiante → la misma reserva de la Grilla (mismo box).
+        async function _radActualizarReserva(reservaId, c) {
+            const d = await getDoc(doc(db, 'reservas', reservaId));
+            if (!d.exists()) return;
+            let r = todasLasReservas.find(x => x.id === reservaId);
+            if (!r) { r = { id: reservaId, ...d.data() }; todasLasReservas.push(r); }
+            const datos = {};
+            if (c.nombre && c.nombre !== r.nombre) Object.assign(datos, { cliente: c.nombre, clienteNombre: c.nombre, nombre: c.nombre, title: c.nombre, displayName: c.nombre });
+            if (c.telefono && c.telefono !== r.telefono) Object.assign(datos, { telefono: c.telefono, phone: c.telefono });
+            if (c.dni && c.dni !== r.dni) datos.dni = c.dni;
+            if (c.servicio && c.servicio !== r.servicio) datos.servicio = c.servicio;
+            if (c.duracionMinutos && Number(c.duracionMinutos) !== Number(r.duracionMinutos)) datos.duracionMinutos = Number(c.duracionMinutos);
+            if (Object.keys(datos).length) {
+                await updateDoc(doc(db, 'reservas', reservaId), { ...datos, updatedAt: serverTimestamp() });
+                Object.assign(r, datos, datos.nombre ? { nombreLimpio: datos.nombre } : {});
+            }
+            const movida = (c.fecha && c.fecha !== r.fecha) || (c.hora && normalizarHora(c.hora) !== normalizarHora(r.hora));
+            if (movida || datos.duracionMinutos) {
+                // Reprogramar mueve también los bloqueos de horario.
+                const ok = await _reprogramarReserva(r, { fecha: c.fecha || r.fecha, hora: c.hora || normalizarHora(r.hora), boxId: _grilla_boxDeReserva(r) || r.box || _RAD_BOX });
+                if (!ok) throw new Error('No se pudo mover en la Grilla');
+            } else _radRefrescarGrilla();
+        }
+        // Turno eliminado en Radiante → se borra la reserva (y sus bloqueos).
+        async function _radBorrarReserva(reservaId) {
+            const d = await getDoc(doc(db, 'reservas', reservaId));
+            if (!d.exists()) return;
+            await _borrarReservaNucleo(todasLasReservas.find(x => x.id === reservaId) || { id: reservaId, ...d.data() });
+            _radRefrescarGrilla();
+        }
+
         // ═══ LISTAS DE PACIENTES (suspensión + las que se creen) ═══
         // • "Suspensión" (configuracion/listaSuspension): quienes están ahí NO
         //   aparecen en ningún control ni resumen (Comparar sesiones, Centro de

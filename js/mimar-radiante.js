@@ -167,12 +167,25 @@ const CSS = `
 .mr-wa{background:#25d366;color:#fff;border:0}
 .mr-del{background:#fff;color:#a8433a;border:1.5px solid rgba(168,67,58,.35)}
 .mr-opc{display:flex;flex-direction:column;gap:8px}
+.mr-turno .mr-card+.mr-card{margin-top:8px}
 .mr-opc a{display:block;padding:12px 14px;border-radius:12px;text-decoration:none;font-weight:800;font-size:14px;color:#fff;text-align:center}
 @media (max-width:640px){.mr-nav{margin-left:0;width:100%}.mr-nav .mr-fecha{flex:1;min-width:0}.mr-tabla .mr-h{width:56px}.mr-bar button,.mr-bar a{flex:1 1 auto;justify-content:center}.mr-chips{margin-left:0}}
 `;
 
-export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), pacientes = () => [], numeroWhatsApp = (t) => String(t || '').replace(/\D/g, ''), ultimoDrenaje = () => null }) {
-  const { db, collection, getDocs, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } = fb;
+// Turno de la Grilla que corresponde a Mimar Radiante (servicio de bronceado
+// o creado desde acá).
+export const esReservaRadiante = (r) => !!r && (!!r.radianteId || /bronce|radiante|\btan\b|autobronc/i.test(String(r.servicio || '')));
+// Id del turno de Radiante espejo de una reserva de la Grilla.
+export const idRadianteDeReserva = (r) => r.radianteId || 'res_' + r.id;
+
+// grilla (opcional): conexión con la Grilla de boxes. Cada turno de Radiante
+// es también una reserva en la Grilla (Box 1) y viceversa:
+//   reservasDelDia(fecha) → reservas activas del día
+//   estado(reservaId)     → { existe, activa, fecha, hora, ... } | null
+//   crear(turno)          → id de la reserva creada en Box 1
+//   actualizar(reservaId, cambios) / borrar(reservaId)
+export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), pacientes = () => [], numeroWhatsApp = (t) => String(t || '').replace(/\D/g, ''), ultimoDrenaje = () => null, grilla = null }) {
+  const { db, collection, getDocs, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, setDoc } = fb;
   if (!document.getElementById('mrCss')) { const st = document.createElement('style'); st.id = 'mrCss'; st.textContent = CSS; document.head.appendChild(st); }
   else document.getElementById('mrCss').textContent = CSS;
   let fecha = hoyAR();
@@ -228,12 +241,61 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
     }));
   }
 
+  // Une los dos lugares. La Grilla manda en fecha, hora y cancelación:
+  // • reserva de bronceado sin turno acá → se crea el turno (mismo id siempre).
+  // • turno acá cuya reserva se movió o se canceló → se actualiza o se quita.
+  // • turno acá sin reserva (de antes de unir, de hoy en adelante) → se crea en Box 1.
+  // Si algo falla, la agenda se sigue viendo igual.
+  async function sincronizarConGrilla() {
+    if (!grilla || !setDoc) return;
+    try {
+      const delDia = (await grilla.reservasDelDia(fecha)).filter(esReservaRadiante);
+      const vistas = new Set();
+      for (const r of delDia) {
+        const id = idRadianteDeReserva(r);
+        vistas.add(r.id);
+        const espejo = {
+          fecha: r.fecha, hora: String(r.hora || '').slice(0, 5), duracionMinutos: Number(r.duracionMinutos) > 0 ? Number(r.duracionMinutos) : 30,
+          nombre: String(r.nombre || r.cliente || r.clienteNombre || '').trim() || 'Sin nombre', reservaId: r.id,
+          ...(r.dni ? { dni: String(r.dni) } : {}), ...((r.telefono || r.phone) ? { telefono: String(r.telefono || r.phone) } : {}),
+        };
+        const t = turnos.find((x) => x.id === id || x.reservaId === r.id);
+        if (!t) {
+          const nuevo = { ...espejo, tratamiento: r.servicio || '', origen: 'grilla' };
+          await setDoc(doc(db, COLECCION, id), { ...nuevo, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
+          turnos.push({ id, ...nuevo });
+        } else {
+          const cambios = {};
+          for (const k of ['fecha', 'hora', 'duracionMinutos', 'nombre', 'reservaId']) if (espejo[k] !== t[k]) cambios[k] = espejo[k];
+          if (Object.keys(cambios).length) { await updateDoc(doc(db, COLECCION, t.id), { ...cambios, updatedAt: serverTimestamp() }); Object.assign(t, cambios); }
+        }
+      }
+      for (const t of [...turnos]) {
+        if (t.reservaId) {
+          if (vistas.has(t.reservaId)) continue;
+          const r = await grilla.estado(t.reservaId);
+          if (!r || !r.existe || !r.activa) {
+            await deleteDoc(doc(db, COLECCION, t.id));
+            turnos = turnos.filter((x) => x !== t);
+          } else if (r.fecha && r.fecha !== fecha) {
+            await updateDoc(doc(db, COLECCION, t.id), { fecha: r.fecha, hora: String(r.hora || t.hora).slice(0, 5), updatedAt: serverTimestamp() });
+            turnos = turnos.filter((x) => x !== t);
+          }
+        } else if (t.fecha >= hoyAR()) {
+          const reservaId = await grilla.crear(t);
+          if (reservaId) { await updateDoc(doc(db, COLECCION, t.id), { reservaId }); t.reservaId = reservaId; }
+        }
+      }
+    } catch (e) { console.warn('Mimar Radiante ↔ Grilla:', e); }
+  }
+
   async function cargar() {
     try {
       const s = await getDocs(query(collection(db, COLECCION), where('fecha', '==', fecha)));
       turnos = []; s.forEach((d) => turnos.push({ id: d.id, ...d.data() }));
-      turnos.sort((a, b) => aMin(a.hora) - aMin(b.hora));
       sinPermiso = false;
+      await sincronizarConGrilla();
+      turnos.sort((a, b) => aMin(a.hora) - aMin(b.hora));
     } catch (e) {
       console.error('Mimar Radiante:', e);
       turnos = [];
@@ -280,17 +342,27 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
       : '<span class="mr-kpi">Sin turnos este día · tocá un horario para agendar</span>';
     $('mrMover').innerHTML = moviendo ? `<div class="mr-mover">⇅ Moviendo a <b>${esc(moviendo.nombre)}</b> (${esc(moviendo.fecha === fecha ? moviendo.hora : fechaCorta(moviendo.fecha) + ' ' + moviendo.hora)}). Tocá el horario nuevo — podés cambiar de día con las flechas. <button type="button" data-mr="cancelar-mover">Cancelar</button></div>` : '';
     contenedor.querySelector('.mr-wrap').classList.toggle('mr-moviendo', !!moviendo);
-    const porInicio = new Map(turnos.map((t) => [t.hora, t]));
+    // Grupos por franja de 30 min. Los turnos que vienen de la Grilla pueden
+    // empezar a cualquier hora (09:05) o pisarse: van en la franja que los
+    // contiene y, si se superponen, comparten la misma celda (nunca se pierden).
+    const grupos = new Map();
+    let abierto = null;
+    for (const t of [...turnos].sort((a, b) => aMin(a.hora) - aMin(b.hora))) {
+      const ini = Math.min(Math.max(aMin(t.hora), INICIO_MIN), FIN_MIN - PASO);
+      const slot = INICIO_MIN + Math.floor((ini - INICIO_MIN) / PASO) * PASO;
+      const fin = Math.min(FIN_MIN, Math.max(slot + PASO, Math.ceil((aMin(t.hora) + Number(t.duracionMinutos || 30) - INICIO_MIN) / PASO) * PASO + INICIO_MIN));
+      if (abierto && slot < abierto.hasta) { abierto.lista.push(t); abierto.hasta = Math.max(abierto.hasta, fin); }
+      else { abierto = { desde: slot, hasta: fin, lista: [t] }; grupos.set(slot, abierto); }
+    }
     let ocupadoHasta = 0;
     const filas = horarios().map((h) => {
       const m = aMin(h);
       let celda = '';
       if (m < ocupadoHasta) celda = '';
-      else if (porInicio.has(h)) {
-        const t = porInicio.get(h);
-        const filasT = Math.max(1, Math.round(Number(t.duracionMinutos || 30) / PASO));
-        ocupadoHasta = m + filasT * PASO;
-        celda = `<td class="mr-turno" rowspan="${filasT}">${cardHtml(t, aHora(ocupadoHasta))}</td>`;
+      else if (grupos.has(m)) {
+        const g = grupos.get(m);
+        ocupadoHasta = g.hasta;
+        celda = `<td class="mr-turno" rowspan="${Math.max(1, (g.hasta - g.desde) / PASO)}">${g.lista.map((t) => cardHtml(t, aHora(aMin(t.hora) + Number(t.duracionMinutos || 30)))).join('')}</td>`;
       } else celda = `<td class="mr-libre" data-slot="${h}"><button type="button" data-nuevo="${h}" aria-label="${moviendo ? 'Mover' : 'Agendar'} a las ${h}">${moviendo ? '⇅ Mover acá · ' : '+ '}${h}</button></td>`;
       return `<tr><th class="mr-h" scope="row">${h}</th>${celda}</tr>`;
     });
@@ -313,6 +385,7 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
       // Si cambió el horario, la confirmación anterior ya no vale.
       if (t.confirmacionEnviada || t.confirmado) Object.assign(cambio, { confirmacionEnviada: false, confirmado: false });
       await updateDoc(doc(db, COLECCION, t.id), cambio);
+      if (grilla && t.reservaId) { try { await grilla.actualizar(t.reservaId, { fecha: nuevaFecha, hora: nuevaHora }); } catch (eG) { console.warn(eG); aviso('Se movió acá, pero no en la Grilla. Revisalo en la Grilla.'); } }
       aviso(`Turno de ${t.nombre} movido a ${nuevaFecha === t.fecha ? '' : fechaCorta(nuevaFecha) + ' '}${nuevaHora} ✓${t.confirmacionEnviada ? ' · reenviá la confirmación' : ''}`);
       moviendo = null;
       await cargar();
@@ -364,7 +437,10 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
 
   async function borrar(t) {
     if (!confirm(`¿Eliminar el turno de ${t.nombre} (${t.hora})?`)) return;
-    try { await deleteDoc(doc(db, COLECCION, t.id)); aviso('Turno eliminado'); await cargar(); }
+    try {
+      if (grilla && t.reservaId) await grilla.borrar(t.reservaId);
+      await deleteDoc(doc(db, COLECCION, t.id)); aviso(grilla && t.reservaId ? 'Turno eliminado (también de la Grilla)' : 'Turno eliminado'); await cargar();
+    }
     catch (e) { console.error(e); aviso('No se pudo eliminar.'); }
   }
 
@@ -441,10 +517,22 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
       if (!nuevo && (datos.fecha !== t.fecha || datos.hora !== t.hora) && (t.confirmacionEnviada || t.confirmado)) Object.assign(datos, { confirmacionEnviada: false, confirmado: false });
       btn.disabled = true;
       try {
-        if (nuevo) await addDoc(collection(db, COLECCION), { ...datos, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-        else await updateDoc(doc(db, COLECCION, t.id), { ...datos, updatedAt: serverTimestamp() });
+        let avisoGrilla = '';
+        if (nuevo) {
+          const ref = await addDoc(collection(db, COLECCION), { ...datos, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          if (grilla) {
+            try { const reservaId = await grilla.crear({ id: ref.id, ...datos }); if (reservaId) { await updateDoc(doc(db, COLECCION, ref.id), { reservaId }); avisoGrilla = ' · también en la Grilla (Box 1)'; } }
+            catch (eG) { console.warn(eG); avisoGrilla = ' · no se pudo pasar a la Grilla, se reintenta solo'; }
+          }
+        } else {
+          await updateDoc(doc(db, COLECCION, t.id), { ...datos, updatedAt: serverTimestamp() });
+          if (grilla && t.reservaId) {
+            try { await grilla.actualizar(t.reservaId, { fecha: datos.fecha, hora: datos.hora, duracionMinutos: datos.duracionMinutos, nombre: datos.nombre, telefono: datos.telefono, servicio: datos.tratamiento, ...(datos.dni ? { dni: datos.dni } : {}) }); }
+            catch (eG) { console.warn(eG); avisoGrilla = ' · revisá la Grilla, no se pudo actualizar'; }
+          }
+        }
         cerrar();
-        aviso(nuevo ? 'Turno agendado en Mimar Radiante ✓' : 'Turno actualizado ✓');
+        aviso((nuevo ? 'Turno agendado en Mimar Radiante ✓' : 'Turno actualizado ✓') + avisoGrilla);
         if (datos.fecha !== fecha) fecha = datos.fecha;
         await cargar();
       } catch (e) {
