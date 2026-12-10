@@ -223,6 +223,52 @@ img, video { max-width: 100%; height: auto; }
   margin-bottom: 40px; opacity: 0; transform: translateY(20px);
   animation: fadeUp 0.8s 0.65s cubic-bezier(0.4,0,0.2,1) forwards;
 }
+.hero-professional {
+  position: absolute; z-index: 1; right: clamp(36px, 7vw, 110px); bottom: 0;
+  width: clamp(300px, 27vw, 390px); height: calc(100% - 72px);
+  display: flex; align-items: flex-end; pointer-events: none;
+  opacity: 0; transform: translateX(24px);
+  animation: professionalEnter 1s 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+.hero-professional::before {
+  content: ''; position: absolute; inset: 8% -8% 0 -8%;
+  background: radial-gradient(ellipse at 50% 70%, rgba(60, 179, 113, 0.20), transparent 58%);
+  filter: blur(8px);
+}
+.hero-professional-frame {
+  position: relative; width: 100%; height: min(78vh, 620px);
+  border-radius: 220px 220px 24px 24px;
+  border: 1px solid rgba(74, 222, 128, 0.24);
+  overflow: hidden;
+  background: rgba(20, 33, 25, 0.72);
+  box-shadow: 0 28px 80px rgba(0,0,0,0.38), 0 0 60px rgba(60,179,113,0.10);
+  pointer-events: auto;
+}
+.hero-professional-frame img {
+  width: 100%; height: 100%; display: block;
+  object-fit: cover; object-position: 50% 38%;
+  filter: saturate(0.82) contrast(1.03);
+}
+.hero-professional-frame::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 58%, rgba(8, 18, 13, 0.88) 100%);
+}
+.hero-professional-caption {
+  position: absolute; z-index: 2; left: 28px; right: 28px; bottom: 24px;
+  text-align: center;
+}
+.hero-professional-caption strong {
+  display: block; font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.25rem, 2vw, 1.65rem); font-weight: 500; color: #fff;
+}
+.hero-professional-caption span {
+  display: block; margin-top: 4px; font-family: 'Jost', sans-serif;
+  font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--gold-light);
+}
+@keyframes professionalEnter {
+  to { opacity: 1; transform: translateX(0); }
+}
 .hero-actions {
   display: flex; gap: 16px; flex-wrap: wrap;
   opacity: 0; transform: translateY(20px);
@@ -923,6 +969,44 @@ html:has(.lb[open]) { overflow: hidden; }
   .hb-content span { white-space: normal; }
 }
 
+@media (min-width: 769px) {
+  .hero-content { max-width: 720px; }
+  .hero-booking-grid { max-width: 720px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hb-card-curso { grid-column: auto; }
+  .hb-card-curso .hb-content strong { font-size: 0.90rem !important; }
+  .hb-card-curso .hb-tag-nuevo { margin-bottom: 3px; }
+  .hero-booking { max-width: 720px; }
+  .hero-title { font-size: clamp(3.2rem, 5.4vw, 5.2rem); }
+}
+@media (min-width: 769px) and (max-width: 1180px) {
+  .hero-professional { right: 28px; width: clamp(270px, 29vw, 330px); }
+  .hero-content { max-width: min(58vw, 620px); }
+  .hero-booking-grid { max-width: 620px; }
+  .hero-overlay { background: linear-gradient(100deg, rgba(14,26,20,0.94) 0%, rgba(14,26,20,0.82) 52%, rgba(14,26,20,0.42) 100%); }
+}
+@media (max-width: 768px) {
+  .hero-professional {
+    position: relative; left: auto; right: auto; bottom: auto;
+    width: min(280px, 78vw); height: 260px;
+    margin: 18px 0 8px; align-items: flex-end;
+  }
+  .hero-professional-frame {
+    height: 260px; border-radius: 150px 150px 18px 18px;
+  }
+  .hero-professional-frame img { object-position: 50% 26%; }
+  .hero-professional-caption { left: 18px; right: 18px; bottom: 14px; }
+  .hero-professional-caption strong { font-size: 1.2rem; }
+  .hero-professional-caption span { font-size: 0.58rem; }
+  .hero { align-items: flex-start; flex-direction: column; }
+  .hero-professional { align-self: center; width: min(300px, 82vw); height: auto; margin: 28px auto 8px; transform: translateY(16px); }
+  .hero-professional-frame { height: 360px; }
+  .hero-professional-frame img { position: absolute; inset: 0; height: 100% !important; max-height: none !important; object-position: 50% 30%; }
+  .hero-content { max-width: 100%; }
+  .hero-credentials { margin-bottom: 24px; line-height: 1.7; }
+  .hero-booking { margin-top: 24px; }
+  .hero-scroll-hint { display: none; }
+}
+
 /* Fix tratamientos toggle — always visible */
 .tratamientos-toggle { display: none !important; }
 .tratamientos-grid { max-height: unset !important; overflow: visible !important; opacity: 1 !important; }
@@ -1079,16 +1163,13 @@ body.doc-on .hero { padding-top: clamp(20px, 4svh, 48px); }
             <h1 class="hero-title">Espacio Mimar T</h1>
             <p class="hero-subtitle">Tratamientos con criterio profesional.<br><em>Cada piel, un protocolo único.</em></p>
             <div class="hero-credentials">Gimena Knack &nbsp;·&nbsp; Farmacéutica MP 1212 &nbsp;·&nbsp; Dermatocosmiatra RC 2319</div>
+            <div class="hero-actions">
+                <a href="/fecha.html" class="btn-primary">Reservar consulta inicial</a>
+                <a href="#tratamientos" class="btn-ghost">Ver tratamientos</a>
+            </div>
             <div class="hero-booking">
                 <p class="hero-booking-label">¿Qué querés hacer?</p>
                 <div class="hero-booking-grid">
-                    <a href="/fecha.html" class="hb-card hb-primary">
-                        <div class="hb-content">
-                            <strong>Consulta inicial</strong>
-                            <span>Con Gimena Knack · MP 1212 · RC 2319</span>
-                        </div>
-                        <span class="hb-arrow">→</span>
-                    </a>
                     <a href="/depilacion.html" class="hb-card">
                         <div class="hb-content">
                             <strong>Depilación definitiva</strong>
@@ -1123,6 +1204,15 @@ body.doc-on .hero { padding-top: clamp(20px, 4svh, 48px); }
                 <a href="#tratamientos" class="hb-link">Ver todos los servicios ↓</a>
             </div>
         </div>
+        <aside class="hero-professional" aria-label="Gimena Knack, profesional a cargo">
+            <div class="hero-professional-frame">
+                <img src="img/Gimena.jpeg" width="900" height="1600" alt="Gimena Knack, farmacéutica y dermatocosmiatra de Espacio Mimar T" fetchpriority="high" decoding="async">
+                <div class="hero-professional-caption">
+                    <strong>Gimena Knack</strong>
+                    <span>Farmacéutica · Dermatocosmiatra</span>
+                </div>
+            </div>
+        </aside>
         <div class="hero-scroll-hint" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>
         </div>
