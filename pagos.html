@@ -47,6 +47,8 @@ a { color: var(--forest); }
 .ayuda { font-size: 12.5px; color: var(--ink-soft); }
 .chip { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .chip.ok { background: var(--ok-bg); color: var(--ok); } .chip.warn { background: var(--warn-bg); color: var(--warn); }
+.pend-rojo { display: inline-block; padding: 3px 10px; border-radius: 8px; background: #FDECEC; color: #B3261E; border: 1px solid #F3B8B3; font-weight: 800; font-size: 13px; letter-spacing: .01em; white-space: nowrap; }
+.sin-saldo { color: #6b7a72; font-size: 13px; }
 .chip.err { background: var(--err-bg); color: var(--err); } .chip.info { background: var(--info-bg); color: var(--info); } .chip.neutro { background: #eef0f2; color: #3d4a52; }
 .aviso { padding: 10px 14px; border-radius: 12px; font-size: 14px; margin: 10px 0; }
 .aviso.ok { background: var(--ok-bg); color: var(--ok); } .aviso.err { background: var(--err-bg); color: var(--err); } .aviso.warn { background: var(--warn-bg); color: var(--warn); } .aviso.info { background: var(--info-bg); color: var(--info); }
@@ -220,6 +222,7 @@ button.kpi:hover { border-color: var(--forest); }
 <div id="modal-raiz"></div>
 
 <script type="module">
+const Mayus = (t) => { const x = String(t ?? ''); return x.charAt(0).toUpperCase() + x.slice(1); };
 import { auth, db, collection, getDocs, getDoc, doc, setDoc, query, where, runTransaction, serverTimestamp, onAuthStateChanged, signInWithEmailAndPassword, signOut, writeBatch } from "/js/firebase-web.js";
 import * as P from "/js/pagos-cuentas.js";
 
@@ -351,7 +354,7 @@ function renderCuenta(mensaje) {
       <div class="kpi"><span>Monto acordado</span><b>${st.precioPorDefinir ? 'Por definir' : P.formatearPesos(st.montoAcordado)}</b></div>
       <button class="kpi" data-acc="desglose" aria-expanded="false"><span>Total aplicado ▾</span><b>${P.formatearPesos(st.totalAplicado)}</b><small>Tocá para ver el desglose</small></button>
       <div class="kpi"><span>Saldo pendiente</span><b>${P.formatearPesos(st.saldoPendiente)}</b>${st.credito > 0 ? `<small>A favor: ${P.formatearPesos(st.credito)}</small>` : ''}</div>
-      <div class="kpi"><span>Meses abonados</span><b>${st.mesesAbonados.length}</b><small>${E(st.mesesAbonados.length ? P.textoMeses(st.mesesAbonados).split(' · ')[1] : 'Ninguno')}</small></div>
+      <div class="kpi"><span>Meses abonados</span><b>${st.mesesAbonados.length}</b><small>${E(st.mesesAbonados.length ? Mayus(P.textoMeses(st.mesesAbonados).split(' · ')[1]) : 'Ninguno')}</small></div>
     </div>
     <div class="card oculto" id="desglose"><h3>Total aplicado</h3>
       <table class="t"><tr><td>Con dinero</td><td class="num">${P.formatearPesos(st.fuente.dinero)}</td></tr><tr><td>Con vouchers</td><td class="num">${P.formatearPesos(st.fuente.voucher)}</td></tr><tr><td>Con crédito anterior</td><td class="num">${P.formatearPesos(st.fuente.credito)}</td></tr>
@@ -374,7 +377,7 @@ function acuerdoHtml(a, st) {
   const mod = a.modalidad === 'mensual' ? `${P.formatearPesos(a.montoMensual)} por mes` : a.modalidad === 'total' ? `Total ${P.formatearPesos(a.total)}${a.cuotas > 1 ? ' en ' + a.cuotas + ' cuotas' : ''}` : `${P.formatearPesos(a.valorSesion)} por sesión`;
   return `<div style="border-top:1px solid #eef2ef;padding:8px 0">
     <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between"><b>${E(a.concepto)}</b><span class="ayuda">${E(mod)}${a.sesionesIncluidas ? ' · ' + a.sesionesIncluidas + ' sesiones' : ''}${textoSesiones(a.sesionesFaciales, a.sesionesCorporales) ? ' · ' + textoSesiones(a.sesionesFaciales, a.sesionesCorporales) : ''}</span></div>
-    ${cs.length ? `<table class="t">${cs.map((x) => `<tr><td>${E(P.etiquetaCargo(x))}${x.vence ? ` <span class="ayuda">vence ${P.fechaAR(x.vence)}</span>` : ''}</td><td class="num">${P.formatearPesos(x.monto)}</td><td class="num">quedan ${P.formatearPesos(x.pendiente)}</td><td class="num">${chip(x.estado)}</td></tr>`).join('')}</table>` : '<p class="ayuda">Sin cargos todavía.</p>'}
+    ${cs.length ? `<table class="t">${cs.map((x) => `<tr><td>${E(Mayus(P.etiquetaCargo(x)))}${x.vence ? ` <span class="ayuda">Vence ${P.fechaAR(x.vence)}</span>` : ''}</td><td class="num">${P.formatearPesos(x.monto)}</td><td class="num">${(x.pendiente || 0) > 0 ? `<span class="pend-rojo">Pendiente ${P.formatearPesos(x.pendiente)}</span>` : '<span class="sin-saldo">Sin saldo</span>'}</td><td class="num">${chip(x.estado)}</td></tr>`).join('')}</table>` : '<p class="ayuda">Sin cargos todavía.</p>'}
     ${(a.mesesCubiertos || []).length ? `<p class="ayuda">Cubre: ${E(P.textoMeses(a.mesesCubiertos))} (sin desglose mensual)</p>` : ''}
     <div class="acciones no-print" style="margin-top:6px">
       ${a.modalidad !== 'total' ? `<button class="btn chico" data-acc="editar-monto" data-id="${E(a.id)}">✏️ Editar monto</button>` : ''}
