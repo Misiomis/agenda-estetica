@@ -159,6 +159,15 @@ button.kpi:hover { border-color: var(--forest); }
   .estado-ico svg path { stroke-dashoffset: 0; }
 }
 
+/* Cargar deuda */
+.deu-tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.deu-tipos label { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--sage); border-radius: 12px; padding: 10px 12px; cursor: pointer; font-weight: 600; font-size: 14px; transition: border-color .15s, background .15s, box-shadow .15s; }
+.deu-tipos label:hover { border-color: var(--forest); }
+.deu-tipos label:has(input:checked) { border-color: var(--forest); background: #f1f7f3; box-shadow: 0 0 0 2px rgba(45,74,50,.12); }
+.deu-tipos input { accent-color: var(--forest); margin: 0; }
+.deu-prev { border-radius: 12px; padding: 12px 14px; background: #FDF1F0; color: #8f1e18; font-size: 14px; line-height: 1.45; border: 1px solid #f3cfcb; }
+.deu-prev.vacio { background: var(--bg-suave); color: var(--ink-soft); border-color: var(--linea); font-style: normal; text-align: left; padding: 12px 14px; }
+
 /* Deudores */
 .dd-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
 .kpi.rojo b { color: #B3261E; } .kpi.verde b { color: #1f6b47; }
@@ -177,6 +186,7 @@ button.kpi:hover { border-color: var(--forest); }
 .dd-cargos li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 7px 0; border-top: 1px dashed #e6ece8; font-size: 14px; }
 .dd-cargos li .que { flex: 1; min-width: 160px; }
 .dd-cargos li .num { font-weight: 800; color: #B3261E; }
+.dd-nota { flex-basis: 100%; font-size: 12.5px; color: var(--ink-soft); font-style: italic; }
 .dd-det { font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
 .dd-pie { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .dd-pie .esp { flex: 1; }
@@ -447,7 +457,7 @@ function renderCuenta(mensaje) {
   $('detalle').innerHTML = `
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between">
       <div><h2 style="font-size:24px">${E(nombreDe(id))}</h2><div class="ayuda">${S.porId.get(id)?.phone ? 'Tel. ' + E(S.porId.get(id).phone) : ''}</div></div>
-      <div class="acciones no-print"><button class="btn pri btn-pago-arriba" data-acc="pago">Registrar pago</button><button class="btn" data-acc="puntual">Cobro puntual</button><button class="btn" data-acc="monto">Fijar monto</button><button class="btn" data-acc="voucher">Aplicar voucher</button>${st.cargos.some((x) => x.pendiente > 0 && x.exigible) ? '<button class="btn wa" data-acc="recordatorio">💬 Recordatorio</button>' : ''}</div>
+      <div class="acciones no-print"><button class="btn pri btn-pago-arriba" data-acc="pago">Registrar pago</button><button class="btn" data-acc="puntual">Cobro puntual</button><button class="btn" data-acc="deuda">Cargar deuda</button><button class="btn" data-acc="monto">Fijar monto</button><button class="btn" data-acc="voucher">Aplicar voucher</button>${st.cargos.some((x) => x.pendiente > 0 && x.exigible) ? '<button class="btn wa" data-acc="recordatorio">💬 Recordatorio</button>' : ''}</div>
     </div>
     ${mensaje ? `<div class="aviso ok" role="status">${E(mensaje)}</div>` : ''}
     ${st.precioPorDefinir ? '<div class="aviso warn">Precio por definir: todavía no hay un monto acordado. Usá «Fijar monto».</div>' : ''}
@@ -477,6 +487,7 @@ function filaEstado(a, st) {
       const ult = cubiertos.filter((x) => x.tipo === 'mes').sort((p, q) => q.periodo.localeCompare(p.periodo))[0];
       ins.push(ult ? `<span class="ok-verde">${E(etiq(ult))} cubierto</span>` : '<span class="ok-verde">Al día</span>');
     } else if (cubiertos.length === cs.length) ins.push(`<span class="ok-verde">Pagado completo · ${P.formatearPesos(cs.reduce((t, x) => t + x.monto, 0))}</span>`);
+    else if (a.esDeuda && futuros.length) ins.push('<span class="parcial-ambar">A pagar el ' + P.fechaAR(futuros[0].vence) + ' · ' + P.formatearPesos(futuros[0].pendiente) + '</span>');
     else ins.push('<span class="ok-verde">Cuotas al día</span>');
   }
   const det = [];
@@ -488,7 +499,8 @@ function filaEstado(a, st) {
     const tot = cs.reduce((t, x) => t + x.monto, 0), pag = cs.reduce((t, x) => t + Math.min(x.aplicado, x.monto), 0);
     det.push(`Total ${P.formatearPesos(tot)}${a.cuotas > 1 ? ' en ' + a.cuotas + ' cuotas' : ''} · pagado ${P.formatearPesos(pag)}`);
   } else det.push(`${P.formatearPesos(a.valorSesion)} por sesión`);
-  if (futuros.length) det.push(`Próximo: ${E(etiq(futuros[0]))} ${P.formatearPesos(futuros[0].pendiente)}`);
+  if (futuros.length && !(a.esDeuda && !deuda.length)) det.push(a.esDeuda && futuros[0].vence ? `Quedó en pagar el ${P.fechaAR(futuros[0].vence)}` : `Próximo: ${E(etiq(futuros[0]))} ${P.formatearPesos(futuros[0].pendiente)}`);
+  if (a.nota) det.push('Motivo: ' + a.nota);
   return `<div class="estado-fila"><b>${E(a.concepto)}</b><div class="insignias">${ins.join('')}</div><div class="det">${E(det.join(' · '))}</div></div>`;
 }
 function panelEstado(st, vig) {
@@ -553,6 +565,7 @@ $('detalle').addEventListener('click', (e) => {
   if (acc === 'corregir') modalCorregir(b.dataset.id);
   if (acc === 'borrar-rastro') modalBorrarRastro(b.dataset.id);
   if (acc === 'puntual') modalPuntual();
+  if (acc === 'deuda') modalDeuda();
   if (acc === 'editar-mov') modalEditarMov(b.dataset.id);
   if (acc === 'comprobante') comprobante(b.dataset.id);
   if (acc === 'anular-acuerdo') anularAcuerdo(b.dataset.id);
@@ -1058,6 +1071,73 @@ function modalPuntual() {
   });
 }
 
+// ═══ Cargar deuda: se llevó algo o quedó debiendo, sin dinero ═══════════
+function modalDeuda() {
+  if (!S.sel || !S.cuenta) return;
+  const id = 'pd_' + nuevoId('dd');
+  const tipos = [['kit', 'Kit'], ['tratamiento', 'Tratamiento'], ['jornada', 'Jornada única'], ['jornada_doctora', 'Jornada con la Dra.'], ['maquillaje', 'Maquillaje'], ['bronceado', 'Bronceo radiante'], ['otros', 'Otro']];
+  const opciones = (lista) => lista.map((t) => `<option>${E(t)}</option>`).join('') + '<option value="__otra">Otro…</option>';
+  abrirModal(`<h2>Cargar deuda</h2><div class="sub">${E(nombreDe(S.sel))} · queda anotado lo que debe. No registra dinero.</div>
+    <div class="campo" style="margin-bottom:0"><span>¿Qué debe?</span></div>
+    <div class="deu-tipos" role="radiogroup" aria-label="Qué debe">${tipos.map(([v, t], i) => `<label><input type="radio" name="dcat" value="${v}" ${i === 0 ? 'checked' : ''}>${E(t)}</label>`).join('')}</div>
+    <div data-dcat="kit"><label class="campo"><span>¿Qué kit?</span><select class="input" id="de-kit">${opciones(P.KITS)}</select></label><label class="campo oculto" id="de-kit-otro-l"><span>Nombre del kit</span><input class="input" id="de-kit-otro" placeholder="Ej: Kit antiacné"></label></div>
+    <div data-dcat="jornada" class="oculto"><label class="campo"><span>¿Qué jornada?</span><select class="input" id="de-jor">${opciones(P.JORNADAS)}</select></label><label class="campo oculto" id="de-jor-otra-l"><span>Nombre de la jornada</span><input class="input" id="de-jor-otra"></label></div>
+    <div data-dcat="texto" class="oculto"><label class="campo"><span id="de-txt-l">Detalle</span><input class="input" id="de-txt" maxlength="80"></label></div>
+    <label class="campo"><span>Monto que debe (pesos)</span><input class="input" id="de-monto" inputmode="numeric" placeholder="Ej: 35.000"></label>
+    <label class="campo"><span>¿A qué se debe? (opcional)</span><input class="input" id="de-nota" maxlength="140" placeholder="Ej: Se llevó el kit y quedó en pagarlo la semana que viene"></label>
+    <label class="campo"><span>¿Para cuándo quedó en pagar? (opcional)</span><input class="input" type="date" id="de-vence" min="${P.hoyISO()}"></label>
+    <div id="de-prev" class="deu-prev vacio"></div><div id="de-zona"></div>
+    <div class="pie"><button class="btn" id="de-no">Cancelar</button><button class="btn pri" id="de-ok">Cargar deuda</button></div>`, (bg) => {
+    const cat = () => bg.querySelector('input[name=dcat]:checked').value;
+    const TXT = { tratamiento: ['¿Qué tratamiento?', 'Ej: Limpieza facial profunda, Hi-Fu, sesión de drenaje…'], jornada_doctora: ['Tratamiento / detalle', 'Ej: Botox, rellenos…'], maquillaje: ['Detalle (opcional)', 'Ej: Maquillaje social'], bronceado: ['Detalle (opcional)', 'Ej: Sesión cuerpo completo'], otros: ['¿Qué debe?', 'Ej: Producto, seña, gift…'] };
+    const detalle = () => {
+      const c = cat();
+      if (c === 'kit') return $('de-kit').value === '__otra' ? $('de-kit-otro').value.trim() : $('de-kit').value;
+      if (c === 'jornada') return $('de-jor').value === '__otra' ? $('de-jor-otra').value.trim() : $('de-jor').value;
+      return $('de-txt').value.trim();
+    };
+    const armar = () => {
+      const c = cat(), det = detalle(), m = leerPesos($('de-monto')), v = $('de-vence').value || null;
+      const concepto = c === 'kit' || c === 'jornada' || c === 'otros' || c === 'tratamiento' ? (det || CAT_TXT[c]) : CAT_TXT[c] + (det ? ' · ' + det : '');
+      const a = { id, pacienteId: S.sel, concepto, modalidad: 'total', total: m.pesos || 0, cuotas: 1, vencimientos: [v], estado: 'vigente', categoria: c, detalle: det || null, nota: $('de-nota').value.trim() || null, esDeuda: true };
+      a.cargos = P.generarCargos(a);
+      return { a, m, c, det, v };
+    };
+    const prev = () => {
+      const c = cat();
+      $$('[data-dcat]', bg).forEach((x) => x.classList.toggle('oculto', x.dataset.dcat !== (c === 'kit' || c === 'jornada' ? c : 'texto')));
+      if (TXT[c]) { $('de-txt-l').textContent = TXT[c][0]; $('de-txt').placeholder = TXT[c][1]; }
+      $('de-kit-otro-l').classList.toggle('oculto', $('de-kit').value !== '__otra');
+      $('de-jor-otra-l').classList.toggle('oculto', $('de-jor').value !== '__otra');
+      const { a, m, v } = armar();
+      const p = $('de-prev');
+      if (!m.ok) { p.className = 'deu-prev'; p.textContent = m.error; return; }
+      if (!(a.total > 0)) { p.className = 'deu-prev vacio'; p.innerHTML = `<b>${E(a.concepto)}</b><br>Completá el monto que debe.`; return; }
+      p.className = 'deu-prev';
+      p.innerHTML = `Queda debiendo <b>${P.formatearPesos(a.total)}</b> por <b>${E(a.concepto)}</b>.${a.nota ? '<br>Motivo: ' + E(a.nota) : ''}<br>${v && v > P.hoyISO() ? 'Quedó en pagar el ' + P.fechaAR(v) + ': desde ese día figura como deuda.' : 'Figura en «Deudores» desde hoy.'}`;
+    };
+    bg.addEventListener('input', () => { $('de-zona').innerHTML = ''; prev(); }); bg.addEventListener('change', prev);
+    $('de-no').onclick = cerrarModal;
+    $('de-ok').onclick = async () => {
+      const { a, m, c, det } = armar();
+      const falla = (t) => { $('de-zona').innerHTML = `<div class="aviso err">${E(t)}</div>`; };
+      if (!m.ok) return falla(m.error);
+      if (!det && !['maquillaje', 'bronceado'].includes(c)) return falla(c === 'kit' ? 'Escribí el nombre del kit.' : c === 'jornada' ? 'Escribí el nombre de la jornada.' : c === 'tratamiento' ? 'Escribí qué tratamiento.' : c === 'jornada_doctora' ? 'Indicá el tratamiento de la jornada.' : 'Escribí qué debe.');
+      if (!(a.total > 0)) return falla('Indicá el monto que debe.');
+      $('de-ok').disabled = true;
+      try {
+        const ar = doc(db, 'cuentasAcuerdos', a.id);
+        if (!(await getDoc(ar)).exists()) await setDoc(ar, { ...a, moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() });
+        const cr = doc(db, 'cuentasPagos', S.sel);
+        if (!(await getDoc(cr)).exists()) await setDoc(cr, { pacienteId: S.sel, aplicado: {}, credito: 0, revertidos: {}, version: 0, actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
+      } catch (e) { $('de-ok').disabled = false; return falla('No se pudo guardar (' + (e.code || e.message) + '). Reintentá: no se duplica.'); }
+      S.conCuenta.add(S.sel); S.cuenta = await leerCuenta(S.sel); cerrarModal(); DD.datos = null;
+      renderCuenta(`Deuda cargada: ${a.concepto} · ${P.formatearPesos(a.total)}. Cuando pague, usá «Registrar pago».`);
+    };
+    prev();
+  });
+}
+
 // ═══ Editar un pago registrado ══════════════════════════════════════════
 // Nunca se pisa el registro: se anula el anterior (en su mismo día, marcado
 // como edición) y se registra la versión corregida vinculada. El historial
@@ -1376,7 +1456,7 @@ function itemDeudor(f, hoy) {
       <div class="dd-det">${E(det)}</div>${pie('')}</article>`;
   }
   const av = avisoDelMes(f);
-  const lis = f.deuda.map((x) => `<li><span class="que">${E(conceptoLimpio(x.concepto))}${x.tipo === 'total' ? '' : ' · ' + E(etiq(x))}</span>${atrasado(x, hoy) ? '<span class="chip err">Atrasado</span>' : ''}${x.aplicado > 0 ? `<span class="parcial-ambar">Pagó ${P.formatearPesos(x.aplicado)} de ${P.formatearPesos(x.monto)}</span>` : ''}<span class="num">${P.formatearPesos(x.pendiente)}</span></li>`).join('');
+  const lis = f.deuda.map((x) => `<li><span class="que">${E(conceptoLimpio(x.concepto))}${x.tipo === 'total' ? '' : ' · ' + E(etiq(x))}</span>${atrasado(x, hoy) ? '<span class="chip err">Atrasado</span>' : ''}${x.aplicado > 0 ? `<span class="parcial-ambar">Pagó ${P.formatearPesos(x.aplicado)} de ${P.formatearPesos(x.monto)}</span>` : ''}<span class="num">${P.formatearPesos(x.pendiente)}</span>${(f.vig.find((a) => a.id === x.acuerdoId) || {}).nota ? `<span class="dd-nota">${E(f.vig.find((a) => a.id === x.acuerdoId).nota)}</span>` : ''}</li>`).join('');
   return `<article class="dd-item"><div class="dd-cab"><div><b class="dd-nom">${E(f.nombre)}</b><small>${tel}</small></div><span class="dd-debe">Debe ${P.formatearPesos(f.debe)}</span></div>
     <ul class="dd-cargos">${lis}</ul>
     ${pie(av ? `<span class="dd-av si">✓ Recordatorio enviado el ${P.fechaAR(av.fecha)}</span>` : `<span class="dd-av no">Sin recordatorio en ${mesMin(P.mesDe(hoy))}</span>`)}</article>`;
