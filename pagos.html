@@ -159,6 +159,37 @@ button.kpi:hover { border-color: var(--forest); }
   .estado-ico svg path { stroke-dashoffset: 0; }
 }
 
+/* Deudores */
+.dd-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+.kpi.rojo b { color: #B3261E; } .kpi.verde b { color: #1f6b47; }
+.dd-barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.dd-barra .seg { margin: 0; }
+.dd-barra .input { max-width: 280px; }
+.dd-barra .esp { flex: 1; }
+.dd-lista { display: grid; gap: 10px; }
+.dd-item { border: 1px solid var(--linea); border-left: 4px solid #B3261E; border-radius: 14px; padding: 12px 14px; background: #fff; animation: aparecer .35s ease-out both; }
+.dd-item.al-dia { border-left-color: #2e9e66; }
+.dd-cab { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.dd-nom { font-size: 16px; }
+.dd-cab small { display: block; color: var(--ink-soft); font-size: 12.5px; margin-top: 2px; }
+.dd-debe { font-weight: 800; color: #B3261E; font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dd-cargos { list-style: none; margin: 8px 0 0; padding: 0; }
+.dd-cargos li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 7px 0; border-top: 1px dashed #e6ece8; font-size: 14px; }
+.dd-cargos li .que { flex: 1; min-width: 160px; }
+.dd-cargos li .num { font-weight: 800; color: #B3261E; }
+.dd-det { font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
+.dd-pie { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.dd-pie .esp { flex: 1; }
+.dd-av { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+.dd-av.si { background: var(--ok-bg); color: var(--ok); } .dd-av.no { background: var(--warn-bg); color: var(--warn); }
+.btn.wa { background: #1f8f4e; border-color: #1f8f4e; color: #fff; } .btn.wa:hover { background: #18733e; }
+.dd-msg { min-height: 230px; line-height: 1.5; resize: vertical; font-size: 14px; }
+.msg-caja { margin-top: 14px; border: 1px solid var(--linea); border-radius: 12px; padding: 12px; background: var(--bg-suave); }
+.msg-caja h3 { font-size: 16px; margin-bottom: 4px; }
+.msg-caja .acciones { margin-top: 8px; }
+@media (max-width: 860px) { .dd-kpis { grid-template-columns: 1fr 1fr; } .dd-barra .input { max-width: none; } }
+@media (prefers-reduced-motion: reduce) { .dd-item { animation: none; } }
+
 /* Importación */
 .imp-tool { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .imp-item { border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: grid; grid-template-columns: 28px 1fr; gap: 8px; }
@@ -223,6 +254,7 @@ button.kpi:hover { border-color: var(--forest); }
   </header>
   <nav class="tabs" id="tabs">
     <button class="tab activo" data-tab="cuentas">Cuentas</button>
+    <button class="tab" data-tab="deudores">Deudores</button>
     <button class="tab" data-tab="caja">Caja y períodos</button>
     <button class="tab" data-tab="vouchers">Vouchers</button>
     <button class="tab" data-tab="importar">Importar planilla</button>
@@ -236,6 +268,12 @@ button.kpi:hover { border-color: var(--forest); }
       <div id="lista"></div>
     </aside>
     <main class="detalle" id="detalle"><p class="vacio">Buscá un paciente para ver su cuenta.</p></main>
+  </section>
+
+  <section id="t-deudores" class="oculto" style="padding:16px">
+    <div id="dd-kpis" class="dd-kpis"></div>
+    <div class="dd-barra no-print"><div class="seg" id="dd-filtro" role="radiogroup" aria-label="Mostrar"></div><input class="input" id="dd-buscar" placeholder="Buscar por nombre" autocomplete="off"><span class="esp"></span><button class="btn chico" id="dd-act">↻ Actualizar</button></div>
+    <div id="dd-out"></div>
   </section>
 
   <section id="t-caja" class="oculto" style="padding:16px">
@@ -306,8 +344,8 @@ function mostrar(v) { ['vista-carga', 'vista-login', 'vista-sin-permiso', 'vista
 function cerrarVista() {
   // Al cerrar sesión: se vacía todo lo cargado en memoria y en pantalla.
   Object.assign(S, { user: null, esAdmin: false, pacientes: [], porId: new Map(), conCuenta: new Set(), sel: null, cuenta: null });
-  ['lista', 'detalle', 'cj-out', 'vc-out', 'imp-out', 'op-lista', 'modal-raiz'].forEach((id) => { if ($(id)) $(id).innerHTML = ''; });
-  IMP.items = []; IMP.meta = null;
+  ['lista', 'detalle', 'dd-out', 'dd-kpis', 'dd-filtro', 'cj-out', 'vc-out', 'imp-out', 'op-lista', 'modal-raiz'].forEach((id) => { if ($(id)) $(id).innerHTML = ''; });
+  IMP.items = []; IMP.meta = null; try { DD.datos = null; } catch (_) {}
 }
 $('form-login').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -347,8 +385,9 @@ $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
   S.tab = b.dataset.tab;
   $$('.tab').forEach((t) => t.classList.toggle('activo', t === b));
-  ['cuentas', 'caja', 'vouchers', 'importar', 'operadores'].forEach((t) => $('t-' + t).classList.toggle('oculto', t !== S.tab));
+  ['cuentas', 'deudores', 'caja', 'vouchers', 'importar', 'operadores'].forEach((t) => $('t-' + t).classList.toggle('oculto', t !== S.tab));
   $('pie-accion').style.visibility = S.tab === 'cuentas' && S.sel ? '' : 'hidden';
+  if (S.tab === 'deudores') renderDeudores(true);
   if (S.tab === 'caja') initCaja();
   if (S.tab === 'vouchers') renderVouchers();
   if (S.tab === 'operadores') renderOperadores();
@@ -384,7 +423,8 @@ async function leerCuenta(id) {
     // Cobros de "Precio y pagos" de la agenda: mismo id, solo lectura (están en miles de ARS).
     q('pagos', 'pacienteKey', 'dni:' + id).catch(() => null),
   ]);
-  return { acuerdos, movs, antecedentes, agenda };
+  const avisos = antecedentes.filter((a) => a.clase === 'aviso_cobro').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  return { acuerdos, movs, antecedentes: antecedentes.filter((a) => a.clase !== 'aviso_cobro'), agenda, avisos };
 }
 async function abrirCuenta(id) {
   S.sel = id;
@@ -407,7 +447,7 @@ function renderCuenta(mensaje) {
   $('detalle').innerHTML = `
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between">
       <div><h2 style="font-size:24px">${E(nombreDe(id))}</h2><div class="ayuda">${S.porId.get(id)?.phone ? 'Tel. ' + E(S.porId.get(id).phone) : ''}</div></div>
-      <div class="acciones no-print"><button class="btn pri btn-pago-arriba" data-acc="pago">Registrar pago</button><button class="btn" data-acc="puntual">Cobro puntual</button><button class="btn" data-acc="monto">Fijar monto</button><button class="btn" data-acc="voucher">Aplicar voucher</button></div>
+      <div class="acciones no-print"><button class="btn pri btn-pago-arriba" data-acc="pago">Registrar pago</button><button class="btn" data-acc="puntual">Cobro puntual</button><button class="btn" data-acc="monto">Fijar monto</button><button class="btn" data-acc="voucher">Aplicar voucher</button>${st.cargos.some((x) => x.pendiente > 0 && x.exigible) ? '<button class="btn wa" data-acc="recordatorio">💬 Recordatorio</button>' : ''}</div>
     </div>
     ${mensaje ? `<div class="aviso ok" role="status">${E(mensaje)}</div>` : ''}
     ${st.precioPorDefinir ? '<div class="aviso warn">Precio por definir: todavía no hay un monto acordado. Usá «Fijar monto».</div>' : ''}
@@ -508,6 +548,7 @@ $('detalle').addEventListener('click', (e) => {
   if (acc === 'desglose') { const d = $('desglose'); d.classList.toggle('oculto'); b.setAttribute('aria-expanded', String(!d.classList.contains('oculto'))); }
   if (acc === 'pago') modalPago();
   if (acc === 'voucher') modalAplicarVoucher();
+  if (acc === 'recordatorio') modalRecordatorio(fichaDeudor(S.sel, S.cuenta.acuerdos, S.cuenta.movs, S.cuenta.avisos || []));
   if (acc === 'monto') modalAcuerdo();
   if (acc === 'corregir') modalCorregir(b.dataset.id);
   if (acc === 'borrar-rastro') modalBorrarRastro(b.dataset.id);
@@ -1206,7 +1247,18 @@ async function comprobante(movId) {
       <label class="campo"><span>Sesiones corporales</span><input class="input" id="cp-c" type="number" min="0" max="99" value="${E(ses.c)}" placeholder="0"></label></div>
     <p class="ayuda" id="cp-ses"></p>
     <div id="cp-z"><p class="vacio">Generando…</p></div>
+    <div class="msg-caja"><h3>💬 Mensaje para acompañar</h3>
+      <p class="ayuda">Mandalo junto con la foto del comprobante. Lo podés retocar.</p>
+      <textarea class="input dd-msg" id="cp-msg" rows="9" style="min-height:190px"></textarea>
+      <div class="acciones"><button class="btn chico" id="cp-copiar">Copiar mensaje</button><a class="btn chico wa" id="cp-wa" target="_blank" rel="noopener">Abrir WhatsApp con el mensaje</a></div></div>
     <div class="pie"><button class="btn" id="cpr-no">Cerrar</button></div>`, () => { $('cpr-no').onclick = cerrarModal; });
+  $('cp-msg').value = mensajeComprobante(m, primerNombre(nombreDe(m.pacienteId)));
+  const telC = telWA((S.porId.get(m.pacienteId) || {}).phone);
+  const hrefC = () => { $('cp-wa').href = 'https://wa.me/' + telC + '?text=' + encodeURIComponent($('cp-msg').value); };
+  hrefC(); $('cp-msg').addEventListener('input', hrefC);
+  const avisoC = () => registrarAviso(m.pacienteId, 'comprobante', (m.dinero || 0) + (m.voucher ? m.voucher.monto : 0) + (m.creditoUsado || 0));
+  $('cp-wa').addEventListener('click', avisoC);
+  $('cp-copiar').onclick = async () => { await copiarTexto($('cp-msg').value); $('cp-copiar').textContent = 'Copiado ✓'; avisoC(); setTimeout(() => { if ($('cp-copiar')) $('cp-copiar').textContent = 'Copiar mensaje'; }, 1800); };
   const urls = [];
   const armar = async () => {
     ses.f = +$('cp-f').value || 0; ses.c = +$('cp-c').value || 0;
@@ -1224,7 +1276,7 @@ async function comprobante(movId) {
         <div style="display:flex;gap:8px;flex-wrap:wrap"><b style="width:100%;font-size:.85rem">📄 Como PDF</b>
           ${puede(fPdf) ? '<button class="btn" id="cp-share">📲 Compartir PDF</button>' : ''}<a class="btn" id="cp-dl" href="${uPdf}" download="${E(pdf.archivo)}">⬇️ Descargar PDF</a><a class="btn" href="${uPdf}" target="_blank" rel="noopener">👁️ Ver</a></div>
         ${puede(fImg) ? '' : '<p class="ayuda">En la compu: descargá la foto y en WhatsApp tocá el clip 📎 → Fotos y videos.</p>'}`;
-      const compartir = (f) => async () => { try { await navigator.share({ files: [f], title: f.name }); } catch (_) { /* cancelado */ } };
+      const compartir = (f) => async () => { try { await navigator.share({ files: [f], title: f.name, text: $('cp-msg') ? $('cp-msg').value : '' }); registrarAviso(m.pacienteId, 'comprobante', (m.dinero || 0) + (m.voucher ? m.voucher.monto : 0) + (m.creditoUsado || 0)); } catch (_) { /* cancelado */ } };
       if ($('cp-share-img')) $('cp-share-img').onclick = compartir(fImg);
       if ($('cp-share')) $('cp-share').onclick = compartir(fPdf);
     } catch (e) { $('cp-z').innerHTML = `<div class="aviso err">${E(e.message || 'No se pudo generar el comprobante.')}</div>`; }
@@ -1238,6 +1290,159 @@ async function comprobante(movId) {
   }, 350); };
   $('cp-f').addEventListener('input', alCambiar); $('cp-c').addEventListener('input', alCambiar);
   await armar();
+}
+
+// ═══ Deudores: quién debe, cuánto y si ya se le avisó ═══════════════════
+const DD = { datos: null, filtro: 'deben' };
+const conceptoLimpio = (t) => String(t || '').split(' · planilla')[0].trim() || 'Tratamiento';
+function telWA(t) { let n = String(t || '').replace(/\D/g, ''); if (n.startsWith('0')) n = n.slice(1); if (n.length < 10) return ''; return n.startsWith('54') ? n : '549' + n; }
+const primerNombre = (n) => { const w = String(n || '').trim().split(/\s+/)[0] || ''; return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : ''; };
+const mesMin = (ym) => P.nombreMes(ym, { conAnio: false }).toLowerCase();
+const fechaLarga = (iso) => Number(iso.slice(8, 10)) + ' de ' + mesMin(iso.slice(0, 7));
+const unirY = (l) => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+const minus1 = (t) => String(t || '').charAt(0).toLowerCase() + String(t || '').slice(1);
+const atrasado = (x, hoy) => (x.tipo === 'mes' ? x.periodo : P.mesDe(x.vence || '')) < P.mesDe(hoy) && !!(x.periodo || x.vence);
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (_) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (__) {} a.remove(); return true; }
+}
+// Un aviso por paciente, tipo y día (repetirlo el mismo día no duplica).
+async function registrarAviso(pacienteId, tipo, monto) {
+  const a = { pacienteId, clase: 'aviso_cobro', tipo, fecha: P.hoyISO(), monto: monto || 0, operador: operador() };
+  try { await setDoc(doc(db, 'cuentasAntecedentes', 'aviso_' + pacienteId + '_' + tipo + '_' + a.fecha), { ...a, creadoEn: serverTimestamp() }); } catch (_) { return; }
+  const sumar = (lista) => { const i = lista.findIndex((x) => x.tipo === tipo && x.fecha === a.fecha); if (i >= 0) lista.splice(i, 1); lista.unshift(a); };
+  if (S.cuenta && S.sel === pacienteId) sumar(S.cuenta.avisos || (S.cuenta.avisos = []));
+  const f = DD.datos && DD.datos.find((x) => x.id === pacienteId);
+  if (f) { sumar(f.avisos); if (S.tab === 'deudores') pintarDeudores(); }
+}
+function fichaDeudor(id, acuerdos, movs, avisos) {
+  const hoy = P.hoyISO();
+  const vig = acuerdos.filter((a) => a.estado !== 'anulado');
+  const st = P.estadoCuenta({ acuerdos, movimientos: movs, hoy });
+  const deuda = st.cargos.filter((x) => x.pendiente > 0 && x.exigible).sort((a, b) => (a.periodo || a.vence || '').localeCompare(b.periodo || b.vence || ''));
+  const p = S.porId.get(id) || {};
+  return { id, nombre: p.nombre || 'Paciente sin ficha', phone: p.phone || '', vig, st, deuda, debe: deuda.reduce((t, x) => t + x.pendiente, 0), avisos };
+}
+async function cargarDeudores() {
+  const [ac, mv, av] = await Promise.all([
+    getDocs(collection(db, 'cuentasAcuerdos')), getDocs(collection(db, 'cuentasMovimientos')),
+    getDocs(query(collection(db, 'cuentasAntecedentes'), where('clase', '==', 'aviso_cobro'))).catch(() => null),
+  ]);
+  const g = new Map(); const de = (id) => { if (!g.has(id)) g.set(id, { acuerdos: [], movs: [], avisos: [] }); return g.get(id); };
+  ac.docs.forEach((d) => { const a = { id: d.id, ...d.data() }; if (a.pacienteId) de(a.pacienteId).acuerdos.push(a); });
+  mv.docs.forEach((d) => { const m = { id: d.id, ...d.data() }; if (m.pacienteId && g.has(m.pacienteId)) g.get(m.pacienteId).movs.push(m); });
+  if (av) av.docs.forEach((d) => { const a = d.data(); if (g.has(a.pacienteId)) g.get(a.pacienteId).avisos.push(a); });
+  const out = [];
+  g.forEach((v, id) => {
+    if (!v.acuerdos.some((a) => a.estado !== 'anulado')) return;
+    v.avisos.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+    out.push(fichaDeudor(id, v.acuerdos, v.movs, v.avisos));
+  });
+  return out;
+}
+async function renderDeudores(recargar) {
+  if (!DD.datos || recargar) {
+    $('dd-out').innerHTML = '<p class="vacio">Cargando cuentas…</p>';
+    try { DD.datos = await cargarDeudores(); }
+    catch (e) { $('dd-out').innerHTML = `<div class="aviso err">No se pudieron leer las cuentas (${E(e.code || e.message)}). <button class="btn chico" id="dd-reint">Reintentar</button></div>`; $('dd-reint').onclick = () => renderDeudores(true); return; }
+  }
+  pintarDeudores();
+}
+const avisoDelMes = (f) => f.avisos.find((a) => a.tipo === 'recordatorio' && P.mesDe(a.fecha) === P.mesDe(P.hoyISO()));
+function pintarDeudores() {
+  const T = DD.datos || []; const hoy = P.hoyISO();
+  const deben = T.filter((f) => f.debe > 0), alDia = T.filter((f) => !f.debe);
+  const avisadas = deben.filter(avisoDelMes).length;
+  $('dd-kpis').innerHTML = `<div class="kpi rojo"><span>Deben</span><b>${deben.length}</b><small>de ${T.length} con monto pactado</small></div>
+    <div class="kpi rojo"><span>Total por cobrar</span><b>${P.formatearPesos(deben.reduce((t, f) => t + f.debe, 0))}</b><small>lo que ya corresponde pagar</small></div>
+    <div class="kpi"><span>Recordatorio enviado</span><b>${avisadas} de ${deben.length}</b><small>en ${mesMin(P.mesDe(hoy))}</small></div>
+    <div class="kpi verde"><span>Al día</span><b>${alDia.length}</b><small>sin nada pendiente</small></div>`;
+  $('dd-filtro').innerHTML = [['deben', 'Deben', deben.length], ['sinaviso', 'Sin avisar', deben.length - avisadas], ['aldia', 'Al día', alDia.length], ['todos', 'Todos', T.length]]
+    .map(([v, t, n]) => `<label><input type="radio" name="ddf" value="${v}" ${DD.filtro === v ? 'checked' : ''}>${t} (${n})</label>`).join('');
+  const q = $('dd-buscar').value.trim();
+  let L = DD.filtro === 'deben' ? deben : DD.filtro === 'sinaviso' ? deben.filter((f) => !avisoDelMes(f)) : DD.filtro === 'aldia' ? alDia : T;
+  if (q) L = L.filter((f) => P.coincideBusqueda({ nombre: f.nombre, id: f.id }, q));
+  L = [...L].sort((a, b) => (b.debe - a.debe) || a.nombre.localeCompare(b.nombre, 'es'));
+  if (!L.length) { $('dd-out').innerHTML = `<p class="vacio">${q ? 'Nadie coincide con la búsqueda.' : DD.filtro === 'aldia' ? 'Nadie está al día todavía.' : DD.filtro === 'todos' ? 'Todavía no hay montos pactados.' : 'Nadie debe nada. ¡Todo al día!'}</p>`; return; }
+  $('dd-out').innerHTML = '<div class="dd-lista">' + L.map((f) => itemDeudor(f, hoy)).join('') + '</div>';
+}
+function itemDeudor(f, hoy) {
+  const tel = f.phone ? 'Tel. ' + E(f.phone) : 'Sin teléfono cargado';
+  const pie = (extra) => `<div class="dd-pie">${extra}<span class="esp"></span>${f.debe ? `<button class="btn chico wa" data-dd="msg" data-id="${E(f.id)}">💬 Recordatorio</button>` : ''}<button class="btn chico" data-dd="cuenta" data-id="${E(f.id)}">Ver cuenta</button></div>`;
+  if (!f.debe) {
+    const ult = f.st.cargos.filter((x) => x.tipo === 'mes' && x.estado === 'cubierto').sort((a, b) => b.periodo.localeCompare(a.periodo))[0];
+    const det = f.vig.map((a) => conceptoLimpio(a.concepto) + ' · ' + (a.modalidad === 'mensual' ? P.formatearPesos(a.montoMensual) + ' por mes' : a.modalidad === 'total' ? 'total ' + P.formatearPesos(a.total || 0) : P.formatearPesos(a.valorSesion || 0) + ' por sesión')).join(' — ');
+    return `<article class="dd-item al-dia"><div class="dd-cab"><div><b class="dd-nom">${E(f.nombre)}</b><small>${tel}</small></div><span class="ok-verde">${ult ? E(etiq(ult)) + ' cubierto' : 'Al día'}</span></div>
+      <div class="dd-det">${E(det)}</div>${pie('')}</article>`;
+  }
+  const av = avisoDelMes(f);
+  const lis = f.deuda.map((x) => `<li><span class="que">${E(conceptoLimpio(x.concepto))}${x.tipo === 'total' ? '' : ' · ' + E(etiq(x))}</span>${atrasado(x, hoy) ? '<span class="chip err">Atrasado</span>' : ''}${x.aplicado > 0 ? `<span class="parcial-ambar">Pagó ${P.formatearPesos(x.aplicado)} de ${P.formatearPesos(x.monto)}</span>` : ''}<span class="num">${P.formatearPesos(x.pendiente)}</span></li>`).join('');
+  return `<article class="dd-item"><div class="dd-cab"><div><b class="dd-nom">${E(f.nombre)}</b><small>${tel}</small></div><span class="dd-debe">Debe ${P.formatearPesos(f.debe)}</span></div>
+    <ul class="dd-cargos">${lis}</ul>
+    ${pie(av ? `<span class="dd-av si">✓ Recordatorio enviado el ${P.fechaAR(av.fecha)}</span>` : `<span class="dd-av no">Sin recordatorio en ${mesMin(P.mesDe(hoy))}</span>`)}</article>`;
+}
+$('dd-filtro').addEventListener('change', (e) => { if (e.target.name === 'ddf') { DD.filtro = e.target.value; pintarDeudores(); } });
+$('dd-buscar').addEventListener('input', () => DD.datos && pintarDeudores());
+$('dd-act').onclick = () => renderDeudores(true);
+$('dd-out').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dd]'); if (!b) return;
+  const f = (DD.datos || []).find((x) => x.id === b.dataset.id); if (!f) return;
+  if (b.dataset.dd === 'msg') modalRecordatorio(f);
+  if (b.dataset.dd === 'cuenta') { document.querySelector('.tab[data-tab="cuentas"]').click(); abrirCuenta(f.id); }
+});
+function lineaDeuda(x) {
+  const que = x.tipo === 'mes' ? 'cuota de ' + mesMin(x.periodo) : x.tipo === 'total' ? '' : minus1(P.etiquetaCargo(x));
+  const base = conceptoLimpio(x.concepto) + (que ? ' (' + que + ')' : '');
+  return x.aplicado > 0 ? `${base}: ${P.formatearPesos(x.pendiente)} (de ${P.formatearPesos(x.monto)}, ya abonaste ${P.formatearPesos(x.aplicado)})` : `${base}: ${P.formatearPesos(x.pendiente)}`;
+}
+function mensajeRecordatorio(nombre, deuda, hoy) {
+  const hayMes = deuda.some((x) => x.tipo === 'mes');
+  const L = deuda.map((x) => '• ' + lineaDeuda(x));
+  if (deuda.length > 1) L.push('Total: ' + P.formatearPesos(deuda.reduce((t, x) => t + x.pendiente, 0)));
+  return [
+    `¡Hola${nombre ? ', ' + nombre : ''}! Esperamos que estés muy bien.`,
+    'Te compartimos el detalle correspondiente a este mes de tus tratamientos en Espacio MimarT:',
+    L.join('\n'),
+    `Te recordamos que hoy estamos a ${fechaLarga(hoy)} y, si aún tenés pendiente ${hayMes ? 'tu cuota mensual, te agradecemos que puedas abonarla' : 'este pago, te agradecemos que puedas abonarlo'} dentro de la fecha acordada.`,
+    'Esto nos permite mantener una buena organización y continuar brindándote la atención que merecés.',
+    'Ante cualquier duda, estamos a tu disposición.',
+    '¡Muchas gracias por confiar en nosotros y ser parte de Espacio MimarT! 🤍',
+  ].join('\n\n');
+}
+function mensajeComprobante(m, nombre) {
+  const st = estadoActual();
+  const tocados = (m.aplicaciones || []).map((a) => st.cargos.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId)).filter(Boolean);
+  const meses = [...new Set(tocados.filter((x) => x.tipo === 'mes').map((x) => mesMin(x.periodo)))];
+  const cat = P.categoriaDe(m);
+  const que = meses.length ? 'de tu cuota de ' + unirY(meses) : cat !== 'tratamiento' ? 'de ' + minus1(CAT_TXT[cat]) + (m.detalle ? ' (' + m.detalle + ')' : '') : tocados[0] ? 'de ' + conceptoLimpio(tocados[0].concepto) : 'de este mes';
+  const total = (m.dinero || 0) + (m.voucher ? m.voucher.monto : 0) + (m.creditoUsado || 0);
+  const pend = tocados.reduce((t, x) => t + x.pendiente, 0);
+  return [
+    `¡Hola${nombre ? ', ' + nombre : ''}! Esperamos que estés muy bien.`,
+    `Te compartimos el comprobante correspondiente al pago ${que} por ${P.formatearPesos(total)}. Ya quedó registrado ✅`,
+    pend ? `Queda un saldo pendiente de ${P.formatearPesos(pend)}.` : '',
+    'A medida que vayamos registrando los pagos, te iremos enviando los comprobantes para que también puedas llevar un control de tus tratamientos y abonos.',
+    '¡Muchas gracias por tu compromiso, por confiar en nosotros y por seguir eligiendo Espacio MimarT! 🤍',
+  ].filter(Boolean).join('\n\n');
+}
+function modalRecordatorio(f) {
+  const hoy = P.hoyISO(), tel = telWA(f.phone), ult = f.avisos[0];
+  abrirModal(`<h2>Recordatorio de pago</h2><div class="sub">${E(f.nombre)} · debe ${P.formatearPesos(f.debe)}</div>
+    ${ult ? `<div class="aviso info">Último aviso: ${ult.tipo === 'comprobante' ? 'comprobante' : 'recordatorio'} del ${P.fechaAR(ult.fecha)}${ult.operador ? ' · ' + E(ult.operador) : ''}</div>` : ''}
+    <label class="campo"><span>Saludar como</span><input class="input" id="rc-nom" maxlength="40" value="${E(primerNombre(f.nombre))}"></label>
+    <label class="campo"><span>Mensaje (lo podés retocar)</span><textarea class="input dd-msg" id="rc-txt" rows="14"></textarea></label>
+    <p class="ayuda">${tel ? 'Se abre WhatsApp con el mensaje listo para ' + E(f.phone) + '.' : 'No tiene teléfono cargado: WhatsApp te deja elegir el contacto.'}</p>
+    <div class="pie"><button class="btn" id="rc-no">Cerrar</button><button class="btn" id="rc-copiar">Copiar mensaje</button><a class="btn wa" id="rc-wa" target="_blank" rel="noopener">💬 Abrir WhatsApp</a></div>`, () => {
+    let tocado = false;
+    const href = () => { $('rc-wa').href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent($('rc-txt').value); };
+    const armar = () => { if (!tocado) $('rc-txt').value = mensajeRecordatorio($('rc-nom').value.trim(), f.deuda, hoy); href(); };
+    $('rc-nom').addEventListener('input', armar);
+    $('rc-txt').addEventListener('input', () => { tocado = true; href(); });
+    $('rc-no').onclick = cerrarModal;
+    $('rc-wa').addEventListener('click', () => registrarAviso(f.id, 'recordatorio', f.debe));
+    $('rc-copiar').onclick = async () => { await copiarTexto($('rc-txt').value); $('rc-copiar').textContent = 'Copiado ✓'; registrarAviso(f.id, 'recordatorio', f.debe); setTimeout(() => { if ($('rc-copiar')) $('rc-copiar').textContent = 'Copiar mensaje'; }, 1800); };
+    armar();
+  });
 }
 
 // ═══ Acuerdos ══════════════════════════════════════════════════════════
