@@ -2772,6 +2772,31 @@
             .grilla-tarjeta-turno .grilla-quick-actions { padding: 1px 2px !important; }
             .grilla-tarjeta-turno.gr-det-2 .card-bottom-footer { display: none; }
         }
+        /* ── Celular: Grilla más clara ──
+           • Las filas de 5 min quedan finitas y sin botones (el minuto exacto se
+             elige al agendar): una hora ocupa la mitad de alto y se ve el día.
+           • Sin 🔒 en cada casillero (se bloquea igual desde la hora en punto).
+           • Tarjeta: hora de inicio, nombre completo y servicio en 2 líneas. */
+        @media (max-width: 768px) {
+            table#grilla-table tr.grilla-row-15:not(.gr-cuarto) > td:not(.gr-span) { height: 6px !important; }
+            table#grilla-table tr.grilla-row-15:not(.gr-cuarto) > td.grilla-td-hora { font-size: 0 !important; background: transparent !important; border-color: transparent !important; }
+            table#grilla-table tr.grilla-row-15:not(.gr-cuarto) > td:not(.gr-span) > :is(.grilla-celda-libre, .grilla-celda-bloq, .grilla-celda-default-bloq) { display: none !important; }
+            table#grilla-table tr.grilla-row-15:not(.gr-cuarto) > td:not(.gr-span) { padding: 0 !important; }
+            table#grilla-table tr.gr-cuarto > td:not(.gr-span) .gcl-reg { font-size: 11px; opacity: .55; }
+            table#grilla-table tr:not(.gr-en-punto) .gcl-blk { display: none !important; }
+            table#grilla-table .gcl-reg { flex: 1; }
+            /* Cabecera: el 🎨 chiquito en la esquina, el nombre del box centrado */
+            table#grilla-table th.grilla-th-box { position: relative; text-align: center; }
+            table#grilla-table th.grilla-th-box .gth-marca { position: absolute; top: 2px; right: 2px; float: none; margin: 0; width: 22px; height: 22px; min-height: 0 !important; min-width: 0 !important; font-size: 10px; line-height: 1; border-radius: 6px; opacity: .75; padding: 0; }
+            /* Tarjeta: más ancho para el nombre */
+            .grilla-tarjeta-turno .card-top-info { padding-right: 0 !important; }
+            .grilla-tarjeta-turno .gc-horario { margin-right: 14px; font-size: 0 !important; }
+            .grilla-tarjeta-turno .gc-horario .gch-ini { display: inline !important; font-size: 9.5px; font-weight: 800; }
+            .grilla-tarjeta-turno .gc-horario .gch-sep { display: none !important; }
+            .grilla-tarjeta-turno:not(.gr-det-1) .grilla-paciente-nombre { font-size: 11.5px !important; -webkit-line-clamp: 3; letter-spacing: -0.01em; }
+            .grilla-tarjeta-turno .grilla-paciente-servicio { white-space: normal !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: normal; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; font-size: 9.5px !important; line-height: 1.2; }
+            .grilla-tarjeta-turno .gc-sigue { display: none !important; }
+        }
 
         /* ── Desbloqueo selectivo (Agenda) ── */
         .dsb-ov { position: fixed; inset: 0; z-index: 200000; background: rgba(6, 22, 15, 0.55); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 16px; }
@@ -20020,7 +20045,7 @@ li.letra:first-child { padding-top: 0; }
         window.abrirFicha360Enc = (claveEnc, tab) => abrirFicha360(decodeURIComponent(claveEnc), tab || 'resumen');
         window.abrirFicha360 = (clave, tab = 'resumen', resaltar = null) => {
             if (!clave) return;
-            _f360 = { clave, tab, resaltar, verCanceladas: false };
+            _f360 = { clave, tab, resaltar, verCanceladas: false, verTodasRealizadas: false };
             _f360Render();
             const dr = document.getElementById('f360-drawer');
             document.getElementById('f360-fondo')?.classList.add('visible');
@@ -20104,7 +20129,11 @@ li.letra:first-child { padding-top: 0; }
                 : _f360Resumen(d);
             if (_f360.resaltar) {
                 const el = document.getElementById('f360-ses-' + _f360.resaltar);
-                if (el) { el.classList.add('resaltada'); setTimeout(() => el.scrollIntoView({ block: 'center' }), 60); }
+                // Turno marcado: se resalta. Si es una sesión anterior escondida, se
+                // despliegan todas; solo se baja hasta él si es una realizada (las
+                // últimas sesiones realizadas quedan siempre a la vista arriba).
+                if (!el && _f360.tab === 'historial' && !_f360.verTodasRealizadas && d.entrada.realizadas.some(r => r.id === _f360.resaltar)) { _f360.verTodasRealizadas = true; _f360Render(); return; }
+                if (el) { el.classList.add('resaltada'); if (el.classList.contains('realizada')) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60); }
             }
         }
 
@@ -20205,11 +20234,16 @@ li.letra:first-child { padding-top: 0; }
         function _f360Historial(d) {
             const e = d.entrada;
             const realizadas = [...e.realizadas].reverse();
+            // Primero las últimas 5 realizadas; el resto, a un toque.
+            const ULT = 5;
+            const ultimas = realizadas.slice(0, ULT), anteriores = realizadas.slice(ULT);
             return `
+                <div class="f360-sec-t">Últimas sesiones realizadas (${ultimas.length}${realizadas.length > ULT ? ' de ' + realizadas.length : ''}) — de la más reciente a la más antigua</div>
+                ${ultimas.length ? ultimas.map(r => _f360Sesion(r, 'realizada')).join('') : '<div class="p360-vacio">Todavía no hay sesiones realizadas.</div>'}
+                ${anteriores.length ? `<button class="p360-btn" onclick="f360ToggleRealizadas()">${_f360.verTodasRealizadas ? 'Ocultar' : 'Ver'} ${anteriores.length} sesi${anteriores.length !== 1 ? 'ones' : 'ón'} anterior${anteriores.length !== 1 ? 'es' : ''}</button>
+                    ${_f360.verTodasRealizadas ? anteriores.map(r => _f360Sesion(r, 'realizada')).join('') : ''}` : ''}
                 <div class="f360-sec-t">Próximos turnos (${e.proximas.length})</div>
                 ${e.proximas.length ? e.proximas.map(r => _f360Sesion(r, 'proxima')).join('') : '<div class="p360-vacio">Sin turnos futuros agendados.</div>'}
-                <div class="f360-sec-t">Sesiones realizadas (${realizadas.length}) — de la más reciente a la más antigua</div>
-                ${realizadas.length ? realizadas.map(r => _f360Sesion(r, 'realizada')).join('') : '<div class="p360-vacio">Todavía no hay sesiones realizadas.</div>'}
                 ${e.canceladas.length ? `<button class="p360-btn" onclick="f360ToggleCanceladas()">${_f360.verCanceladas ? 'Ocultar' : 'Ver'} ${e.canceladas.length} turno${e.canceladas.length !== 1 ? 's' : ''} cancelado${e.canceladas.length !== 1 ? 's' : ''}</button>
                     ${_f360.verCanceladas ? [...e.canceladas].reverse().map(r => _f360Sesion(r, 'cancelada')).join('') : ''}` : ''}`;
         }
@@ -20337,6 +20371,7 @@ li.letra:first-child { padding-top: 0; }
             catch (e) { console.error(e); mostrarAviso('No se pudo guardar: ' + (e?.code || e?.message || 'sin conexión')); if (btn) btn.disabled = false; }
         };
         window.f360ToggleCanceladas = () => { _f360.verCanceladas = !_f360.verCanceladas; _f360Render(); };
+        window.f360ToggleRealizadas = () => { _f360.verTodasRealizadas = !_f360.verTodasRealizadas; _f360Render(); };
         window.f360ReintentarKit = () => Promise.all([_kitAsegurar(true), _ctAsegurar(true)]).then(_f360Render);
         window.f360PrecioPagos = (reservaId) => {
             const r = todasLasReservas.find(x => x.id === reservaId);
