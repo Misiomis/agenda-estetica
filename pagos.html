@@ -507,7 +507,7 @@ $('detalle').addEventListener('click', (e) => {
   const acc = b.dataset.acc;
   if (acc === 'desglose') { const d = $('desglose'); d.classList.toggle('oculto'); b.setAttribute('aria-expanded', String(!d.classList.contains('oculto'))); }
   if (acc === 'pago') modalPago();
-  if (acc === 'voucher') modalPago({ conVoucher: true });
+  if (acc === 'voucher') modalAplicarVoucher();
   if (acc === 'monto') modalAcuerdo();
   if (acc === 'corregir') modalCorregir(b.dataset.id);
   if (acc === 'borrar-rastro') modalBorrarRastro(b.dataset.id);
@@ -663,9 +663,6 @@ function modalPago({ conVoucher = false } = {}) {
     <div id="pg-comb" class="fila2 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="pg-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="pg-tr" inputmode="numeric"></label></div>
     <div class="fila2"><label class="campo"><span>Fecha real del cobro</span><input class="input" type="date" id="pg-fecha" value="${P.hoyISO()}" max="${P.hoyISO()}"></label>
       <label class="campo"><span>Referencia de transferencia (opcional)</span><input class="input" id="pg-ref"></label></div>
-    <details ${conVoucher ? 'open' : ''} class="card" style="padding:10px"><summary><b>Voucher</b></summary>
-      <div class="fila2" style="margin-top:8px"><label class="campo"><span>Código</span><input class="input" id="pg-vcod" autocomplete="off"></label><label class="campo"><span>Importe a aplicar (pesos)</span><input class="input" id="pg-vmonto" inputmode="numeric"></label></div>
-      <div id="pg-vinfo" class="ayuda"></div></details>
     ${st.credito > 0 ? `<label class="campo"><span>Usar crédito a favor (disponible ${P.formatearPesos(st.credito)})</span><input class="input" id="pg-cred" inputmode="numeric" placeholder="0"></label>` : ''}
     <details class="card" style="padding:10px"><summary><b>Más datos</b> <span class="ayuda">(concepto y observación)</span></summary>
       <div class="fila2" style="margin-top:8px"><label class="campo"><span>Concepto</span><input class="input" id="pg-concepto"></label><label class="campo"><span>Observación (opcional)</span><input class="input" id="pg-obs" maxlength="140"></label></div></details>
@@ -744,23 +741,6 @@ function modalPago({ conVoucher = false } = {}) {
       refrescar();
     });
     $('pg-manual') && $('pg-manual').addEventListener('toggle', refrescar);
-    $('pg-vcod').addEventListener('change', async () => {
-      const cod = P.normalizarCodigo($('pg-vcod').value);
-      voucher = null; $('pg-vinfo').textContent = cod ? 'Buscando…' : '';
-      if (!cod) { refrescar(); return; }
-      try {
-        const s = await getDoc(doc(db, 'vouchersPagos', cod));
-        if (!s.exists()) { $('pg-vinfo').innerHTML = '<span class="chip err">No existe ese código</span>'; refrescar(); return; }
-        voucher = { id: s.id, ...s.data() };
-        const est = P.estadoVoucher(voucher);
-        const disp = voucher.tipo === 'servicio' ? `${voucher.unidadesDisponibles} de ${voucher.unidades} · ${voucher.servicio}` : `${P.formatearPesos(voucher.saldo)} de ${P.formatearPesos(voucher.nominal)}`;
-        const okServ = voucher.tipo !== 'servicio' || P.normalizarNombre($('pg-concepto').value).includes(P.normalizarNombre(voucher.servicio).split(' ')[0] || '~');
-        $('pg-vinfo').innerHTML = `<span class="chip ${est === 'disponible' || est === 'parcial' ? 'ok' : 'err'}">${P.ETIQUETA_VOUCHER[est]}</span> Disponible: ${E(disp)}${voucher.tipo === 'servicio' ? ' · se descuenta 1 unidad' + (okServ ? '' : ' · <b>el concepto no coincide con el servicio del voucher</b>') : ''}`;
-        const objetivo = sel.size ? elegidos().reduce((t, x) => t + x.pendiente, 0) : st.saldoPendiente;
-        if (!$('pg-vmonto').value) $('pg-vmonto').value = voucher.tipo === 'servicio' ? '' : fmt(Math.min(voucher.saldo, objetivo));
-      } catch (e) { $('pg-vinfo').textContent = 'No se pudo leer el voucher.'; }
-      refrescar();
-    });
     $('pg-sugerir') && ($('pg-sugerir').onclick = () => {
       const { d } = construir();
       const { aplicaciones } = P.sugerirReparto(pend, d.dinero + d.vmonto + d.cred);
@@ -780,6 +760,118 @@ function modalPago({ conVoucher = false } = {}) {
         S.cuenta = await leerCuenta(S.sel);
         const msj = r.yaExistia ? 'Este cobro ya estaba registrado: no se duplicó.' : P.mensajeConfirmacion(op, estadoActual());
         cerrarModal(); renderCuenta(msj);
+      });
+    };
+    refrescar();
+  });
+}
+
+// ═══ Aplicar voucher (regalo): sin códigos, elegir y listo ═════════════
+// Muestra los vouchers a nombre de la persona; si no está cargado, se carga
+// acá mismo (de parte de quién y cuánto vale). Después: para qué lo usa.
+async function modalAplicarVoucher() {
+  if (!S.sel || !S.cuenta) return;
+  const st = estadoActual();
+  const pend = st.cargos.filter((x) => x.pendiente > 0).sort((a, b) => (a.periodo || a.vence || '9999').localeCompare(b.periodo || b.vence || '9999') || a.acuerdoId.localeCompare(b.acuerdoId));
+  const exig = pend.filter((x) => x.exigible);
+  const opId = nuevoId('op');
+  const codNuevo = 'RG-' + opId.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
+  let lista = [];
+  try { lista = (await getDocs(collection(db, 'vouchersPagos'))).docs.map((d) => ({ id: d.id, ...d.data() })).filter((v) => ['disponible', 'parcial'].includes(P.estadoVoucher(v))); } catch (e) { console.error(e); }
+  const tokens = P.normalizarNombre(nombreDe(S.sel)).split(' ').filter((t) => t.length > 2);
+  const esDeElla = (v) => v.beneficiarioId === S.sel || (() => { const b = P.normalizarNombre(v.beneficiarioNombre); return !!b && tokens.length > 0 && tokens.filter((t) => b.includes(t)).length >= Math.min(2, tokens.length); })();
+  const deElla = lista.filter(esDeElla), otros = lista.filter((v) => !esDeElla(v));
+  const disp = (v) => v.tipo === 'servicio' ? `${v.servicio} · quedan ${v.unidadesDisponibles} de ${v.unidades}` : `Disponible ${P.formatearPesos(v.saldo)}${v.saldo < v.nominal ? ' de ' + P.formatearPesos(v.nominal) : ''}`;
+  const cardV = (v, marcado) => `<label class="cargo-op" data-busca="${E(P.normalizarNombre([v.compradorNombre, v.beneficiarioNombre, v.id].join(' ')))}"><input type="radio" name="vch" value="${E(v.id)}" ${marcado ? 'checked' : ''}>
+    <span><b>${v.compradorNombre ? 'Regalo de ' + E(v.compradorNombre) : 'Voucher'}${v.beneficiarioNombre ? ' para ' + E(v.beneficiarioNombre) : ''}</b><small>${E(disp(v))}${v.vence ? ' · vence ' + P.fechaAR(v.vence) : ''}</small></span><span></span></label>`;
+  const destInicial = exig.length === 1 ? pend.indexOf(exig[0]) : !pend.length ? '__otro' : null;
+  const cardD = (x, i) => `<label class="cargo-op"><input type="radio" name="dest" value="${i}" ${destInicial === i ? 'checked' : ''}>
+    <span><b>${E(x.concepto)}</b><small>${E(Mayus(P.etiquetaCargo(x)))}${x.aplicado > 0 ? ' · ya pagó ' + P.formatearPesos(x.aplicado) : ''}${x.exigible ? '' : ' · adelanto'}</small></span><span class="num">${P.formatearPesos(x.pendiente)}</span></label>`;
+  abrirModal(`<h2>Aplicar voucher</h2><div class="sub">${E(nombreDe(S.sel))} · un regalo que usa para un tratamiento</div>
+    <h3 style="font-size:16px;margin-bottom:4px">¿Qué voucher?</h3>
+    <div class="cargos-sel">
+      ${deElla.map((v, i) => cardV(v, i === 0)).join('')}
+      <label class="cargo-op"><input type="radio" name="vch" value="__nuevo" ${deElla.length ? '' : 'checked'}><span><b>Voucher de regalo nuevo</b><small>Todavía no está cargado: se carga ahora</small></span><span></span></label>
+      <div id="av-nuevo" class="fila2" style="padding:2px 4px 0"><label class="campo"><span>De parte de (opcional)</span><input class="input" id="av-de" placeholder="Ej: su hija Laura"></label><label class="campo"><span>Valor del voucher (pesos)</span><input class="input" id="av-valor" inputmode="numeric" placeholder="Ej: 60.000"></label></div>
+      ${otros.length ? `<details id="av-otros"><summary class="ayuda" style="cursor:pointer">Buscar entre otros vouchers cargados (${otros.length})</summary>
+        <input class="input" id="av-buscar" placeholder="Nombre de quien lo regaló o de quien lo recibe" style="margin:8px 0" autocomplete="off"><div class="cargos-sel" id="av-lista">${otros.map((v) => cardV(v, false)).join('')}</div></details>` : ''}
+    </div>
+    <h3 style="font-size:16px;margin-bottom:4px">¿Para qué lo usa?</h3>
+    <div class="cargos-sel">${pend.map(cardD).join('')}
+      <label class="cargo-op"><input type="radio" name="dest" value="__otro" ${destInicial === '__otro' ? 'checked' : ''}><span><b>Otro tratamiento o servicio</b><small>No está en la cuenta todavía</small></span><span></span></label>
+      <div id="av-otro" class="fila2 oculto" style="padding:2px 4px 0"><label class="campo"><span>Tratamiento o servicio</span><input class="input" id="av-trat" placeholder="Ej: Limpieza facial profunda"></label><label class="campo"><span>Valor (pesos)</span><input class="input" id="av-tvalor" inputmode="numeric" placeholder="Se completa con el voucher"></label></div>
+    </div>
+    <div id="av-resumen" class="aviso info"></div><div id="av-zona"></div>
+    <div class="pie"><button class="btn" id="av-no">Cancelar</button><button class="btn pri" id="av-ok">Aplicar voucher</button></div>`, (bg) => {
+    const val = (n) => { const r = bg.querySelector(`input[name=${n}]:checked`); return r ? r.value : null; };
+    let tvalorTocado = false;
+    const calc = () => {
+      const vid = val('vch'), dv = val('dest');
+      const nuevo = vid === '__nuevo';
+      const v = nuevo ? null : lista.find((x) => x.id === vid);
+      const valorN = leerPesos($('av-valor'));
+      const servicio = !!(v && v.tipo === 'servicio');
+      const saldoV = nuevo ? (valorN.pesos || 0) : servicio ? null : (v ? v.saldo : 0);
+      if (nuevo && !valorN.ok) return { err: valorN.error };
+      if (dv == null) return { err: 'Elegí para qué lo usa.', parcial: true };
+      if (dv === '__otro') {
+        const tv = leerPesos($('av-tvalor')); if (!tv.ok) return { err: tv.error };
+        const valorT = tv.pesos || 0, trat = $('av-trat').value.trim();
+        const monto = servicio ? valorT : Math.min(saldoV || 0, valorT);
+        return { vid, v, nuevo, servicio, saldoV, otro: true, trat, valorT, monto, cargo: null };
+      }
+      const cargo = pend[+dv];
+      const monto = servicio ? cargo.pendiente : Math.min(saldoV || 0, cargo.pendiente);
+      return { vid, v, nuevo, servicio, saldoV, otro: false, cargo, monto };
+    };
+    const refrescar = () => {
+      $('av-nuevo').classList.toggle('oculto', val('vch') !== '__nuevo');
+      $('av-otro').classList.toggle('oculto', val('dest') !== '__otro');
+      if (val('dest') === '__otro' && !tvalorTocado) { const c0 = calc(); $('av-tvalor').value = c0.saldoV > 0 ? c0.saldoV.toLocaleString('es-AR') : ''; }
+      const c = calc();
+      if (c.err) { $('av-resumen').innerHTML = E(c.err); return; }
+      const destino = c.otro ? (c.trat || 'el tratamiento') : `${c.cargo.concepto} · ${Mayus(P.etiquetaCargo(c.cargo))}`;
+      if (!(c.monto > 0)) { $('av-resumen').innerHTML = c.nuevo ? 'Escribí el valor del voucher.' : 'Completá el valor del tratamiento.'; return; }
+      const falta = (c.otro ? c.valorT : c.cargo.pendiente) - c.monto;
+      const sobra = c.servicio ? 0 : (c.saldoV || 0) - c.monto;
+      $('av-resumen').innerHTML = `Se usan <b>${P.formatearPesos(c.monto)}</b>${c.servicio ? ' (1 unidad)' : ''} del voucher para <b>${E(destino)}</b>.
+        <ul class="reparto-auto"><li><span>${E(destino)}</span><span>${falta > 0 ? `<span class="pend-rojo">Falta ${P.formatearPesos(falta)} (lo paga aparte)</span>` : '<span class="ok-verde">Cubierto</span>'}</span></li>
+        ${sobra > 0 ? `<li><span>Le queda en el voucher</span><span><b>${P.formatearPesos(sobra)}</b></span></li>` : ''}</ul>`;
+    };
+    $('av-tvalor').addEventListener('input', () => { tvalorTocado = !!$('av-tvalor').value.trim(); });
+    $('av-buscar') && $('av-buscar').addEventListener('input', () => { const q = P.normalizarNombre($('av-buscar').value); $$('#av-lista .cargo-op', bg).forEach((l) => l.classList.toggle('oculto', !!q && !l.dataset.busca.includes(q))); });
+    bg.addEventListener('input', refrescar); bg.addEventListener('change', refrescar);
+    $('av-no').onclick = cerrarModal;
+    $('av-ok').onclick = async () => {
+      const c = calc();
+      const falla = (t) => { $('av-zona').innerHTML = `<div class="aviso err">${E(t)}</div>`; };
+      if (c.err) return falla(c.err);
+      if (c.nuevo && !(c.saldoV > 0)) return falla('Escribí el valor del voucher.');
+      if (c.otro && !c.trat) return falla('Escribí para qué tratamiento lo usa.');
+      if (!(c.monto > 0)) return falla(c.otro ? 'Completá el valor del tratamiento.' : 'El voucher no tiene saldo.');
+      const vid = c.nuevo ? codNuevo : c.vid;
+      const a = c.otro ? { id: 'pt_' + opId, pacienteId: S.sel, concepto: c.trat, modalidad: 'total', total: c.valorT, cuotas: 1, vencimientos: [null], estado: 'vigente', categoria: 'tratamiento', detalle: 'Con voucher de regalo' } : null;
+      if (a) a.cargos = P.generarCargos(a);
+      const aplic = [{ acuerdoId: a ? a.id : c.cargo.acuerdoId, cargoId: a ? a.cargos[0].id : c.cargo.id, monto: c.monto }];
+      const op = { id: opId, tipo: 'canje', pacienteId: S.sel, fechaCobro: P.hoyISO(), medios: { efectivo: 0, transferencia: 0, otro: 0 }, dinero: 0, medioElegido: null,
+        voucher: { id: vid, monto: c.monto, unidades: c.servicio ? 1 : 0 }, voucherId: vid, creditoUsado: 0, creditoOrigen: [], aplicaciones: aplic, aCredito: 0,
+        categoria: P.categoriaPorAplicaciones(aplic, a ? [...S.cuenta.acuerdos, a] : S.cuenta.acuerdos), concepto: a ? a.concepto : c.cargo.concepto, referencia: '', observacion: '', revierte: null, periodosDeclarados: [] };
+      const err = P.validarOperacion(op, P.estadoCuenta({ acuerdos: a ? [...S.cuenta.acuerdos, a] : S.cuenta.acuerdos, movimientos: S.cuenta.movs }), { voucherDisponible: c.servicio ? Infinity : (c.nuevo ? c.saldoV : c.v.saldo) });
+      if (err) return falla(err);
+      $('av-ok').disabled = true;
+      try {
+        if (c.nuevo) {
+          const vr = doc(db, 'vouchersPagos', vid);
+          if (!(await getDoc(vr)).exists()) await setDoc(vr, { codigo: vid, tipo: 'importe', origen: 'regalo', fecha: P.hoyISO(), nominal: c.saldoV, saldo: c.saldoV, servicio: null, unidades: null, unidadesDisponibles: null,
+            precioVenta: 0, compradorNombre: $('av-de').value.trim(), beneficiarioNombre: nombreDe(S.sel), beneficiarioId: S.sel, vence: null, anulado: false, moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() });
+        }
+        if (a) { const ar = doc(db, 'cuentasAcuerdos', a.id); if (!(await getDoc(ar)).exists()) await setDoc(ar, { ...a, moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() }); }
+      } catch (e) { $('av-ok').disabled = false; return falla('No se pudo guardar (' + (e.code || e.message) + '). Reintentá: no se duplica.'); }
+      $('av-ok').disabled = false;
+      confirmarConReintento(op, $('av-ok'), $('av-zona'), async (r) => {
+        S.conCuenta.add(S.sel); S.cuenta = await leerCuenta(S.sel); VCH = [];
+        const destino = a ? a.concepto : `${c.cargo.concepto} · ${Mayus(P.etiquetaCargo(c.cargo))}`;
+        cerrarModal(); renderCuenta(r.yaExistia ? 'Este voucher ya estaba aplicado: no se duplicó.' : `Voucher aplicado: ${P.formatearPesos(c.monto)} a ${destino}.`);
       });
     };
     refrescar();
@@ -1375,7 +1467,7 @@ function pintarVouchers() {
   const q = P.normalizarNombre($('vc-buscar').value);
   const l = VCH.filter((v) => !q || P.normalizarNombre([v.id, v.compradorNombre, v.beneficiarioNombre].join(' ')).includes(q)).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
   $('vc-out').innerHTML = l.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>Código</th><th>Fecha</th><th>Comprador → beneficiario</th><th>Valor</th><th class="num">Disponible</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${l.map((v) => { const est = P.estadoVoucher(v); return `<tr><td><b>${E(v.id)}</b>${v.origen === 'cortesia' ? ' <span class="chip info">Cortesía</span>' : ''}</td><td>${P.fechaAR(v.fecha)}</td><td>${E(v.compradorNombre || '—')} → ${E(v.beneficiarioNombre || 'Sin consignar')}</td>
+    ${l.map((v) => { const est = P.estadoVoucher(v); return `<tr><td><b>${E(v.id)}</b>${v.origen === 'cortesia' ? ' <span class="chip info">Cortesía</span>' : v.origen === 'regalo' ? ' <span class="chip info">Regalo</span>' : ''}</td><td>${P.fechaAR(v.fecha)}</td><td>${E(v.compradorNombre || '—')} → ${E(v.beneficiarioNombre || 'Sin consignar')}</td>
       <td>${v.tipo === 'servicio' ? E(v.servicio) + ' × ' + v.unidades : P.formatearPesos(v.nominal)}</td><td class="num">${v.tipo === 'servicio' ? v.unidadesDisponibles + ' u.' : P.formatearPesos(v.saldo)}</td>
       <td><span class="chip ${est === 'disponible' ? 'ok' : est === 'parcial' ? 'warn' : 'neutro'}">${P.ETIQUETA_VOUCHER[est]}</span></td><td><button class="btn chico" data-vc="${E(v.id)}">Ver</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="vacio">No hay vouchers.</p>';
 }
@@ -1443,7 +1535,7 @@ async function verVoucher(cod) {
   const cobrado = ventas.reduce((s, m) => s + (m.dinero || 0), 0);
   const est = P.estadoVoucher(v);
   const usado = v.tipo === 'servicio' ? `${v.unidades - v.unidadesDisponibles} u.` : P.formatearPesos((v.nominal || 0) - (v.saldo || 0));
-  abrirModal(`<h2>Voucher ${E(cod)}</h2><div class="sub">${E(v.origen === 'cortesia' ? 'Cortesía del espacio' : 'Venta')} · ${P.fechaAR(v.fecha)} · <span class="chip ${est === 'disponible' ? 'ok' : 'neutro'}">${P.ETIQUETA_VOUCHER[est]}</span></div>
+  abrirModal(`<h2>Voucher ${E(cod)}</h2><div class="sub">${E(v.origen === 'cortesia' ? 'Cortesía del espacio' : v.origen === 'regalo' ? 'Regalo (cargado al usarlo)' : 'Venta')} · ${P.fechaAR(v.fecha)} · <span class="chip ${est === 'disponible' ? 'ok' : 'neutro'}">${P.ETIQUETA_VOUCHER[est]}</span></div>
     <table class="t"><tr><td>Valor</td><td class="num">${v.tipo === 'servicio' ? E(v.servicio) + ' × ' + v.unidades : P.formatearPesos(v.nominal)}</td></tr><tr><td>Disponible</td><td class="num">${v.tipo === 'servicio' ? v.unidadesDisponibles + ' u.' : P.formatearPesos(v.saldo)}</td></tr>
     <tr><td>Precio de venta</td><td class="num">${P.formatearPesos(v.precioVenta)}</td></tr><tr><td>Cobrado</td><td class="num">${P.formatearPesos(cobrado)}</td></tr><tr><td>Utilizado</td><td class="num">${usado}</td></tr>
     <tr><td>Comprador → beneficiario</td><td class="num">${E(v.compradorNombre || 'Sin consignar')} → ${E(v.beneficiarioNombre || 'Sin consignar')}</td></tr>${v.vence ? `<tr><td>Vence</td><td class="num">${P.fechaAR(v.vence)}</td></tr>` : ''}</table>
