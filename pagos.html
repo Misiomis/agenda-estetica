@@ -1470,23 +1470,33 @@ $('dd-out').addEventListener('click', (e) => {
   if (b.dataset.dd === 'msg') modalRecordatorio(f);
   if (b.dataset.dd === 'cuenta') { document.querySelector('.tab[data-tab="cuentas"]').click(); abrirCuenta(f.id); }
 });
-function lineaDeuda(x) {
-  const que = x.tipo === 'mes' ? 'cuota de ' + mesMin(x.periodo) : x.tipo === 'total' ? '' : minus1(P.etiquetaCargo(x));
-  const base = conceptoLimpio(x.concepto) + (que ? ' (' + que + ')' : '');
-  return x.aplicado > 0 ? `${base}: ${P.formatearPesos(x.pendiente)} (de ${P.formatearPesos(x.monto)}, ya abonaste ${P.formatearPesos(x.aplicado)})` : `${base}: ${P.formatearPesos(x.pendiente)}`;
+function lineaDeuda(x, conMes) {
+  const que = x.tipo === 'mes' ? (conMes ? 'cuota de ' + mesMin(x.periodo) : '') : x.tipo === 'total' ? '' : minus1(P.etiquetaCargo(x));
+  const base = '*' + conceptoLimpio(x.concepto) + (que ? ' (' + que + ')' : '') + ':*';
+  return x.aplicado > 0 ? `${base} ${P.formatearPesos(x.pendiente)} (ya abonaste ${P.formatearPesos(x.aplicado)} de ${P.formatearPesos(x.monto)}, ¡gracias!)` : `${base} ${P.formatearPesos(x.pendiente)}`;
 }
+// Recordatorio cálido: que nadie se sienta reclamado. Negritas con *…* (WhatsApp).
 function mensajeRecordatorio(nombre, deuda, hoy) {
-  const hayMes = deuda.some((x) => x.tipo === 'mes');
-  const L = deuda.map((x) => '• ' + lineaDeuda(x));
-  if (deuda.length > 1) L.push('Total: ' + P.formatearPesos(deuda.reduce((t, x) => t + x.pendiente, 0)));
+  const meses = [...new Set(deuda.filter((x) => x.tipo === 'mes').map((x) => x.periodo))].sort();
+  const soloMeses = deuda.length && deuda.every((x) => x.tipo === 'mes');
+  const L = deuda.map((x) => '• ' + lineaDeuda(x, meses.length > 1 || !soloMeses));
+  if (deuda.length > 1) L.push('*Total:* ' + P.formatearPesos(deuda.reduce((t, x) => t + x.pendiente, 0)));
+  const mesHoy = mesMin(P.mesDe(hoy)), dia = Number(hoy.slice(8, 10));
+  const intro = soloMeses ? `Te compartimos el detalle correspondiente a ${meses.length > 1 ? 'las cuotas de ' + unirY(meses.map(mesMin)) : 'la cuota de ' + mesMin(meses[0])} de tus tratamientos en Espacio MimarT:`
+    : 'Te compartimos el detalle de lo que figura pendiente en tu cuenta de Espacio MimarT:';
+  const fecha = !meses.length ? 'Aprovechamos para recordártelo con mucho cariño.'
+    : dia === 10 ? `Aprovechamos para recordarte, con mucho cariño, que hoy, 10 de ${mesHoy}, es la fecha de referencia para el pago de la cuota mensual.`
+    : dia < 10 ? `Aprovechamos para recordarte, con mucho cariño, que el 10 de ${mesHoy} es la fecha de referencia para el pago de la cuota mensual.`
+    : 'Aprovechamos para recordarte, con mucho cariño, que la cuota mensual tiene como fecha de referencia el día 10 de cada mes.';
   return [
-    `¡Hola${nombre ? ', ' + nombre : ''}! Esperamos que estés muy bien.`,
-    'Te compartimos el detalle correspondiente a este mes de tus tratamientos en Espacio MimarT:',
+    `¡Hola${nombre ? ', ' + nombre : ''}! ¿Cómo estás? 💚`,
+    'Esperamos que estés muy bien y disfrutando de los resultados de tus tratamientos.',
+    intro,
     L.join('\n'),
-    `Te recordamos que hoy estamos a ${fechaLarga(hoy)} y, si aún tenés pendiente ${hayMes ? 'tu cuota mensual, te agradecemos que puedas abonarla' : 'este pago, te agradecemos que puedas abonarlo'} dentro de la fecha acordada.`,
-    'Esto nos permite mantener una buena organización y continuar brindándote la atención que merecés.',
-    'Ante cualquier duda, estamos a tu disposición.',
-    '¡Muchas gracias por confiar en nosotros y ser parte de Espacio MimarT! 🤍',
+    `${fecha} Si todavía tenés pendiente el abono, te agradeceríamos muchísimo que puedas realizarlo dentro del plazo acordado. Y si ya lo hiciste, ¡muchas gracias! Podés desestimar este mensaje 😊`,
+    'Esto nos ayuda a mantener una buena organización y seguir acompañándote con la atención y dedicación de siempre.',
+    'Por supuesto, si tenés alguna consulta o necesitás que te aclaremos algo, estamos a tu disposición. 🤍',
+    `¡Muchas gracias${nombre ? ', ' + nombre + ',' : ''} por seguir confiando en Espacio MimarT y permitirnos acompañarte en este proceso! 🌿`,
   ].join('\n\n');
 }
 function mensajeComprobante(m, nombre) {
