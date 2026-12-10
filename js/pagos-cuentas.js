@@ -285,7 +285,7 @@ export function construirReversion(orig, { id, motivo, operador, fecha }) {
 // ── Cobros por concepto (maquillaje, jornadas, kit) ───────────────────────
 export const CATEGORIAS_COBRO = {
   tratamiento: 'Tratamientos / planes', maquillaje: 'Maquillaje', jornada: 'Jornada única',
-  jornada_doctora: 'Jornada con la Dra.', kit: 'Kit',
+  jornada_doctora: 'Jornada con la Dra.', kit: 'Kit', bronceado: 'Bronceo radiante', otros: 'Otros',
 };
 export const JORNADAS = ['Jornada Crio', 'Jornada Detox', 'Jornada Radiofrecuencia'];
 export const KITS = ['Kit facial post-tratamiento', 'Kit de rutina domiciliaria'];
