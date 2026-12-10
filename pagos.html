@@ -127,6 +127,21 @@ button.kpi:hover { border-color: var(--forest); }
 @keyframes brillo { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
 @keyframes aparecer { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 
+/* Cuadros de confirmación propios (reemplazan los del navegador) */
+.dlg-bg { position: fixed; inset: 0; background: rgba(15,30,20,.5); z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; animation: dlgFondo .15s ease-out; }
+.dlg { background: #fff; border-radius: 18px; width: 100%; max-width: 440px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.28); animation: dlgEntra .18s ease-out; }
+.dlg-cab { display: flex; gap: 12px; align-items: flex-start; }
+.dlg-ico { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--sage-soft); color: var(--forest); }
+.dlg.peligro .dlg-ico { background: #FDECEC; color: #B3261E; }
+.dlg h2 { font-size: 20px; margin: 4px 0 6px; }
+.dlg p { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.45; }
+.dlg .campo { margin: 14px 0 0; }
+.dlg .dlg-err { color: #B3261E; font-size: 12.5px; min-height: 16px; margin-top: 4px; }
+.dlg .pie { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+.btn.rojo { background: #B3261E; border-color: #B3261E; color: #fff; } .btn.rojo:hover { background: #8f1e18; }
+@keyframes dlgFondo { from { opacity: 0; } }
+@keyframes dlgEntra { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
 /* Registrar pago: elegir qué paga */
 .cargos-sel { display: grid; gap: 8px; margin: 4px 0 12px; }
 .cargo-op { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; border: 1.5px solid var(--sage); border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
@@ -264,7 +279,7 @@ button.kpi:hover { border-color: var(--forest); }
   <div class="pie-accion" id="pie-accion"><button class="btn pri" style="flex:1" id="pie-pago">Registrar pago</button><button class="btn" id="pie-volver">← Lista</button></div>
 </div>
 
-<div id="modal-raiz"></div>
+<div id="modal-raiz"></div><div id="dlg-raiz"></div>
 
 <script type="module">
 const Mayus = (t) => { const x = String(t ?? ''); return x.charAt(0).toUpperCase() + x.slice(1); };
@@ -515,6 +530,31 @@ function abrirModal(html, alAbrir) {
   const f = bg.querySelector('input,select,button'); f && f.focus();
 }
 const cerrarModal = () => { $('modal-raiz').innerHTML = ''; };
+// Cuadro propio para confirmar, pedir un dato o avisar. Devuelve una promesa:
+// confirmar → true/false · pedir → texto o null · avisar → undefined.
+function dialogo({ titulo, texto = '', campo = null, aceptar = 'Aceptar', cancelar = 'Cancelar', peligro = false, soloAviso = false, icono }) {
+  return new Promise((resolver) => {
+    const raiz = $('dlg-raiz');
+    raiz.innerHTML = `<div class="dlg-bg"><div class="dlg${peligro ? ' peligro' : ''}" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t">
+      <div class="dlg-cab"><div class="dlg-ico" aria-hidden="true">${icono || (peligro ? '!' : soloAviso ? 'i' : '?')}</div><div style="flex:1;min-width:0"><h2 id="dlg-t">${E(titulo)}</h2>${texto ? `<p>${E(texto)}</p>` : ''}</div></div>
+      ${campo ? `<label class="campo"><span>${E(campo.etiqueta || '')}</span><input class="input" id="dlg-in" maxlength="200" placeholder="${E(campo.ejemplo || '')}" autocomplete="off"></label><div class="dlg-err" id="dlg-err"></div>` : ''}
+      <div class="pie">${soloAviso ? '' : `<button class="btn" id="dlg-no">${E(cancelar)}</button>`}<button class="btn ${peligro ? 'rojo' : 'pri'}" id="dlg-si">${E(soloAviso ? 'Entendido' : aceptar)}</button></div></div></div>`;
+    const fin = (v) => { raiz.innerHTML = ''; resolver(v); };
+    const si = () => {
+      if (!campo) return fin(soloAviso ? undefined : true);
+      const v = $('dlg-in').value.trim();
+      if (campo.obligatorio && !v) { $('dlg-err').textContent = campo.falta || 'Completá este dato.'; $('dlg-in').focus(); return; }
+      fin(v);
+    };
+    const no = () => fin(soloAviso ? undefined : campo ? null : false);
+    $('dlg-si').onclick = si; $('dlg-no') && ($('dlg-no').onclick = no);
+    raiz.querySelector('.dlg-bg').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) no(); });
+    raiz.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { e.stopPropagation(); raiz.removeEventListener('keydown', k); no(); } if (e.key === 'Enter' && e.target.id === 'dlg-in') { e.preventDefault(); si(); } });
+    (campo ? $('dlg-in') : $('dlg-si')).focus();
+  });
+}
+const confirmar = (titulo, texto, o = {}) => dialogo({ titulo, texto, ...o });
+const avisar = (titulo, texto) => dialogo({ titulo, texto, soloAviso: true });
 const leerPesos = (el) => P.parsearPesos(el ? el.value : '');
 
 // ═══ Transacción única para toda operación con dinero, voucher o crédito ═══
@@ -728,11 +768,11 @@ function modalPago({ conVoucher = false } = {}) {
       refrescar();
     });
     $('pg-cancelar').onclick = cerrarModal;
-    $('pg-ok').onclick = () => {
+    $('pg-ok').onclick = async () => {
       const { d, op, exced } = construir();
       if (d.err) { $('pg-zona').innerHTML = `<div class="aviso err">${E(d.err)}</div>`; return; }
       if (exced > 0 && !$('pg-favor').checked) { $('pg-zona').innerHTML = '<div class="aviso warn">Sobra dinero: marcá otro pago arriba o tildá «Dejar el excedente a favor».</div>'; return; }
-      if (op.voucher && voucher.tipo === 'servicio' && !confirm(`Se descuenta 1 unidad de «${voucher.servicio}». ¿Confirmás?`)) return;
+      if (op.voucher && voucher.tipo === 'servicio' && !(await confirmar('¿Descontar una unidad del voucher?', `Se descuenta 1 unidad de «${voucher.servicio}».`, { aceptar: 'Sí, descontar' }))) return;
       const err = P.validarOperacion(op, st, { voucherDisponible: voucher ? (voucher.tipo === 'servicio' ? Infinity : voucher.saldo) : null });
       if (err) { $('pg-zona').innerHTML = `<div class="aviso err">${E(err)}</div>`; return; }
       confirmarConReintento(op, $('pg-ok'), $('pg-zona'), async (r) => {
@@ -1231,7 +1271,9 @@ function modalEditarMonto(acuerdoId) {
   });
 }
 async function anularAcuerdo(id) {
-  const motivo = prompt('Motivo para anular este acuerdo:'); if (!motivo || !motivo.trim()) return;
+  const a = S.cuenta.acuerdos.find((x) => x.id === id);
+  const motivo = await dialogo({ titulo: 'Anular acuerdo', texto: `«${a ? a.concepto : 'Acuerdo'}» deja de figurar en la cuenta. Queda registrado quién lo anuló y por qué.`, campo: { etiqueta: 'Motivo', ejemplo: 'Ej: se cargó por error, cambió el plan…', obligatorio: true, falta: 'Escribí el motivo para poder anular.' }, aceptar: 'Anular acuerdo', peligro: true });
+  if (!motivo) return;
   try {
     await runTransaction(db, async (tx) => {
       const cs = await tx.get(doc(db, 'cuentasPagos', S.sel)); const apl = cs.exists() ? cs.data().aplicado || {} : {};
@@ -1239,7 +1281,7 @@ async function anularAcuerdo(id) {
       tx.update(doc(db, 'cuentasAcuerdos', id), { estado: 'anulado', motivoAnulacion: motivo.trim(), anuladoPor: operador(), anuladoEn: serverTimestamp() });
     });
     S.cuenta = await leerCuenta(S.sel); renderCuenta('Acuerdo anulado.');
-  } catch (e) { alert(e.message); }
+  } catch (e) { avisar('No se pudo anular', e.message); }
 }
 async function masSesion(id) {
   try {
@@ -1249,7 +1291,7 @@ async function masSesion(id) {
       tx.update(r, { sesionesCargadas: n, cargos: [...(a.cargos || []), { id: 's' + n, tipo: 'sesion', periodo: null, vence: P.hoyISO(), monto: a.valorSesion, etiqueta: `Sesión ${n} (${P.fechaAR(P.hoyISO())})` }], actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
     });
     S.cuenta = await leerCuenta(S.sel); renderCuenta('Sesión agregada a la cuenta.');
-  } catch (e) { alert('No se pudo agregar: ' + e.message); }
+  } catch (e) { avisar('No se pudo agregar la sesión', e.message); }
 }
 
 // ═══ Caja y cuenta por período ═════════════════════════════════════════
@@ -1422,7 +1464,7 @@ async function verVoucher(cod) {
       const r = leerPesos($('vd-monto')); const motivo = $('vd-motivo').value.trim();
       if (!r.ok || (r.pesos || 0) > cobrado) { $('vd-zona').innerHTML = `<div class="aviso err">La devolución no puede superar lo cobrado (${P.formatearPesos(cobrado)}).</div>`; return; }
       if (motivo.length < 3) { $('vd-zona').innerHTML = '<div class="aviso err">Escribí el motivo.</div>'; return; }
-      if (!confirm(`Anular ${cod}${r.pesos ? ' y devolver ' + P.formatearPesos(r.pesos) : ''}. Lo ya utilizado (${usado}) queda registrado. ¿Confirmás?`)) return;
+      if (!(await confirmar(`¿Anular el voucher ${cod}?`, `${r.pesos ? 'Se devuelven ' + P.formatearPesos(r.pesos) + '. ' : ''}Lo ya utilizado (${usado}) queda registrado.`, { aceptar: 'Anular voucher', peligro: true }))) return;
       try {
         await runTransaction(db, async (tx) => {
           const vr = doc(db, 'vouchersPagos', cod);
@@ -1589,16 +1631,17 @@ function renderImportacion(aviso) {
 const itemDe = (el) => IMP.items.find((x) => x.clave === el.closest('[data-clave]').dataset.clave);
 const seleccionados = () => $$('.imp-sel:checked').map(itemDe);
 const listoParaCargar = (x) => x.estado !== 'confirmada' && x.estado !== 'omitida' && !!x.d.pacienteId && (x.tipo === 'nota' || x.d.interpretacion !== 'sin_importe');
-$('imp-out').addEventListener('change', (e) => {
+$('imp-out').addEventListener('change', async (e) => {
   const el = e.target; if (!el.closest('[data-clave]')) return;
   const x = itemDe(el);
   if (el.dataset.linea != null) { const i = +el.dataset.linea; x.d.crearLineas = el.checked ? [...new Set([...(x.d.crearLineas || []), i])] : (x.d.crearLineas || []).filter((n) => n !== i); return; }
   const f = el.dataset.f; if (!f) return;
   if (f === 'pacienteId' && el.value === '__buscar') {
-    const q = prompt('Buscar paciente (nombre, apellido o DNI):'); el.value = x.d.pacienteId || '';
+    el.value = x.d.pacienteId || '';
+    const q = await dialogo({ titulo: 'Buscar paciente', campo: { etiqueta: 'Nombre, apellido o DNI', ejemplo: 'Ej: Gómez' }, aceptar: 'Buscar', icono: '⌕' });
     if (!q) return;
     const res = S.pacientes.filter((p) => P.coincideBusqueda(p, q)).slice(0, 8);
-    if (!res.length) { alert('Sin resultados. La importación no crea pacientes: cargala primero en Pacientes.'); return; }
+    if (!res.length) { avisar('Sin resultados', 'La importación no crea pacientes: cargala primero en Pacientes.'); return; }
     x.vin = { ...x.vin, candidatos: [...new Set([...res.map((p) => p.id), ...(x.vin.candidatos || [])])] };
     if (res.length === 1) x.d.pacienteId = res[0].id;
     renderImportacion(); return;
@@ -1674,7 +1717,7 @@ async function confirmarItem(x) {
     const id = 'imp_' + x.clave;
     const ya = (await getDocs(query(collection(db, 'cuentasMovimientos'), where('pacienteId', '==', d.pacienteId)))).docs.map((s) => ({ id: s.id, ...s.data() }))
       .find((m) => m.id !== id && m.dinero === d.importe && m.tipo !== 'reversion');
-    if (ya && confirm(`${nombreDe(d.pacienteId)} ya tiene un cobro de ${P.formatearPesos(ya.dinero)} (${P.fechaAR(ya.fechaCobro)}, id ${ya.id}). ¿Vincular el renglón ${x.renglon} a ese cobro en vez de crear otro?`)) {
+    if (ya && await confirmar('¿Es el mismo cobro?', `${nombreDe(d.pacienteId)} ya tiene un cobro de ${P.formatearPesos(ya.dinero)} del ${P.fechaAR(ya.fechaCobro)}. ¿Vincular el renglón ${x.renglon} a ese cobro en vez de crear otro?`, { aceptar: 'Sí, vincular', cancelar: 'No, crear otro' })) {
       x.vinculadoA = ya.id; return { creados, importe: d.importe };
     }
     await escribirHistorico(id, d.pacienteId, d.importe, d.periodos || [], lit, origenDe(x));
