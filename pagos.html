@@ -269,7 +269,9 @@ button.kpi:hover { border-color: var(--forest); }
 <script type="module">
 const Mayus = (t) => { const x = String(t ?? ''); return x.charAt(0).toUpperCase() + x.slice(1); };
 import { auth, db, collection, getDocs, getDoc, doc, setDoc, query, where, runTransaction, serverTimestamp, onAuthStateChanged, signInWithEmailAndPassword, signOut, writeBatch } from "/js/firebase-web.js";
-import * as P from "/js/pagos-cuentas.js";
+import * as P from "/js/pagos-cuentas.js?v=20261210c";
+// Nombres de los conceptos: también acá, por si el navegador tiene guardada una versión vieja del módulo.
+const CAT_TXT = { tratamiento: 'Tratamientos / planes', maquillaje: 'Maquillaje', jornada: 'Jornada única', jornada_doctora: 'Jornada con la Dra.', kit: 'Kit', bronceado: 'Bronceo radiante', otros: 'Otros', ...(P.CATEGORIAS_COBRO || {}) };
 
 const ADMIN_EMAILS = ['espaciomimart36@gmail.com'];
 const $ = (id) => document.getElementById(id);
@@ -473,7 +475,7 @@ function movHtml(m, st) {
   const esEditado = revertido && S.cuenta.movs.some((x) => x.revierte === m.id && x.esEdicion);
   const editable = !revertido && m.tipo === 'cobro' && !(m.voucher && m.voucher.monto) && !m.creditoUsado;
   return `<div class="mov${revertido ? ' revertido' : ''}">
-    <div><b>${E(m.tipo === 'reversion' && m.esEdicion ? 'Edición (anula el registro anterior)' : TIPO_MOV[m.tipo] || m.tipo)}</b> · ${E(P.fechaAR(m.fechaCobro))}${cat !== 'tratamiento' && m.tipo !== 'agenda' ? ` <span class="chip info">${E(P.CATEGORIAS_COBRO[cat])}${m.detalle ? ' · ' + E(m.detalle) : ''}</span>` : ''}${revertido ? ` <span class="chip neutro">${esEditado ? 'Editado' : 'Revertido'}</span>` : ''}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Reemplaza' : 'Anula'} ${E(refMov(m.revierte))}</span>` : ''}${m.editaA ? ` <span class="chip info">Corrige ${E(refMov(m.editaA))}</span>` : ''}${m.concepto && cat === 'tratamiento' ? `<div class="meta">${E(m.concepto)}</div>` : ''}
+    <div><b>${E(m.tipo === 'reversion' && m.esEdicion ? 'Edición (anula el registro anterior)' : TIPO_MOV[m.tipo] || m.tipo)}</b> · ${E(P.fechaAR(m.fechaCobro))}${cat !== 'tratamiento' && m.tipo !== 'agenda' ? ` <span class="chip info">${E(CAT_TXT[cat])}${m.detalle ? ' · ' + E(m.detalle) : ''}</span>` : ''}${revertido ? ` <span class="chip neutro">${esEditado ? 'Editado' : 'Revertido'}</span>` : ''}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Reemplaza' : 'Anula'} ${E(refMov(m.revierte))}</span>` : ''}${m.editaA ? ` <span class="chip info">Corrige ${E(refMov(m.editaA))}</span>` : ''}${m.concepto && cat === 'tratamiento' ? `<div class="meta">${E(m.concepto)}</div>` : ''}
       <div class="meta">${E(medios)}${extra ? ' · ' + E(extra) : ''}</div>
       ${apl ? `<div class="meta">Aplicado a: ${E(apl)}</div>` : ''}${(m.periodosDeclarados || []).length ? `<div class="meta">Declara: ${E(P.textoMeses(m.periodosDeclarados))} · sin desglose mensual</div>` : ''}
       ${m.motivo ? `<div class="meta">Motivo: ${E(m.motivo)}</div>` : ''}${m.referencia ? `<div class="meta">Ref. transferencia: ${E(m.referencia)}</div>` : ''}${m.observacion ? `<div class="meta">${E(m.observacion)}</div>` : ''}
@@ -801,7 +803,7 @@ function modalPuntual() {
   const cats = ['maquillaje', 'bronceado', 'jornada', 'jornada_doctora', 'kit', 'otros'];
   const opciones = (lista) => lista.map((t) => `<option>${E(t)}</option>`).join('') + '<option value="__otra">Otra…</option>';
   abrirModal(`<h2>Cobro puntual</h2><div class="sub">${E(nombreDe(S.sel))} · queda registrado el precio y lo que pagó.</div>
-    <div class="seg" role="radiogroup" aria-label="Concepto">${cats.map((c, i) => `<label><input type="radio" name="cat" value="${c}" ${i === 0 ? 'checked' : ''}>${E(P.CATEGORIAS_COBRO[c])}</label>`).join('')}</div>
+    <div class="seg" role="radiogroup" aria-label="Concepto">${cats.map((c, i) => `<label><input type="radio" name="cat" value="${c}" ${i === 0 ? 'checked' : ''}>${E(CAT_TXT[c])}</label>`).join('')}</div>
     <div data-cat="maquillaje"><label class="campo"><span>Detalle</span><input class="input" id="pu-maq" placeholder="Ej: Maquillaje social, novia, 15 años…"></label></div>
     <div data-cat="bronceado" class="oculto"><label class="campo"><span>Detalle (opcional)</span><input class="input" id="pu-bro" placeholder="Ej: Sesión cuerpo completo, pack x3…"></label></div>
     <div data-cat="otros" class="oculto"><label class="campo"><span>¿Qué se cobra?</span><input class="input" id="pu-otro" placeholder="Ej: Seña, producto, gift…"></label></div>
@@ -843,7 +845,7 @@ function modalPuntual() {
     };
     const armar = () => {
       const d = leer(), c = cat(), det = detalle();
-      const a = { id: 'pt_' + opId, pacienteId: S.sel, concepto: `${P.CATEGORIAS_COBRO[c]}${det ? ' · ' + det : ''}`, modalidad: 'total', total: d.precio, cuotas: 1, vencimientos: [null], estado: 'vigente', categoria: c, detalle: det || null };
+      const a = { id: 'pt_' + opId, pacienteId: S.sel, concepto: `${CAT_TXT[c]}${det ? ' · ' + det : ''}`, modalidad: 'total', total: d.precio, cuotas: 1, vencimientos: [null], estado: 'vigente', categoria: c, detalle: det || null };
       a.cargos = P.generarCargos(a);
       const op = { id: opId, tipo: 'cobro', pacienteId: S.sel, fechaCobro: $('pu-fecha').value || P.hoyISO(), medios: { efectivo: d.ef, transferencia: d.tr, otro: 0 }, dinero: d.abono, medioElegido: medio(),
         voucher: null, voucherId: null, creditoUsado: 0, creditoOrigen: [], aplicaciones: d.abono > 0 ? [{ acuerdoId: a.id, cargoId: 't1', monto: d.abono }] : [], aCredito: 0,
@@ -856,7 +858,7 @@ function modalPuntual() {
       $('pu-kit-otro-l').classList.toggle('oculto', $('pu-kit').value !== '__otra');
       const c = medio() === 'combinado'; $('pu-simple').classList.toggle('oculto', c); $('pu-comb').classList.toggle('oculto', !c);
       const { d, a } = armar();
-      $('pu-prev').innerHTML = d.err ? E(d.err) : `<b>${E(a.concepto)}</b><br>Precio ${P.formatearPesos(d.precio)} · abona ${P.formatearPesos(d.abono)}${d.ef && d.tr ? ` (efectivo ${P.formatearPesos(d.ef)} + transferencia ${P.formatearPesos(d.tr)})` : ''}<br>${d.precio > 0 && d.abono >= d.precio ? '✅ Queda <b>pagado en su totalidad</b>.' : d.precio > 0 ? `Queda debiendo <b>${P.formatearPesos(Math.max(0, d.precio - d.abono))}</b>.` : ''}`;
+      $('pu-prev').innerHTML = d.err ? E(d.err) : !d.precio ? `<b>${E(a.concepto)}</b><br>Completá el precio total.` : `<b>${E(a.concepto)}</b><br>Precio ${P.formatearPesos(d.precio)} · abona ${P.formatearPesos(d.abono)}${d.ef && d.tr ? ` (efectivo ${P.formatearPesos(d.ef)} + transferencia ${P.formatearPesos(d.tr)})` : ''}<br>${d.precio > 0 && d.abono >= d.precio ? '✅ Queda <b>pagado en su totalidad</b>.' : d.precio > 0 ? `Queda debiendo <b>${P.formatearPesos(Math.max(0, d.precio - d.abono))}</b>.` : ''}`;
     };
     $('pu-precio').addEventListener('input', () => { if (!montoTocado && medio() !== 'combinado') $('pu-monto').value = $('pu-precio').value; });
     $('pu-monto').addEventListener('input', () => { montoTocado = true; });
@@ -981,7 +983,7 @@ function datosComprobante(m, ses) {
   const filas = [['Recibimos de', nombre, true]];
   const cat = P.categoriaDe(m);
   const cargosTocados = (m.aplicaciones || []).map((a) => ({ a, cg: st.cargos.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId) }));
-  filas.push(['Concepto', cat !== 'tratamiento' ? P.CATEGORIAS_COBRO[cat] + (m.detalle ? ' - ' + m.detalle : '') : (m.concepto || (cargosTocados[0] && cargosTocados[0].cg ? cargosTocados[0].cg.concepto : 'Tratamiento'))]);
+  filas.push(['Concepto', cat !== 'tratamiento' ? CAT_TXT[cat] + (m.detalle ? ' - ' + m.detalle : '') : (m.concepto || (cargosTocados[0] && cargosTocados[0].cg ? cargosTocados[0].cg.concepto : 'Tratamiento'))]);
   const sesTxt = textoSesiones(ses && ses.f, ses && ses.c);
   if (sesTxt) filas.push(['Equivale a', sesTxt, true]);
   const medios = [];
@@ -1305,8 +1307,8 @@ function renderCaja() {
       <tfoot>${c.filas.length ? fila({ ...c.total, fecha: '' }) : ''}</tfoot></table></div></div>
     <div class="card"><h3>Por concepto</h3>
       <div style="overflow-x:auto"><table class="t"><thead><tr><th>Concepto</th><th class="num">Efectivo</th><th class="num">Transferencia</th><th class="num">Otros</th><th class="num">Neto</th><th class="num">Cobros</th></tr></thead>
-      <tbody>${Object.entries(pc).map(([k, r]) => `<tr><td>${E(P.CATEGORIAS_COBRO[k])}</td><td class="num">${P.formatearPesos(r.efectivo)}</td><td class="num">${P.formatearPesos(r.transferencia)}</td><td class="num">${P.formatearPesos(r.otro)}</td><td class="num"><b>${P.formatearPesos(r.neto)}</b></td><td class="num">${r.operaciones}</td></tr>`).join('')}</tbody></table></div>
-      ${Object.entries(pc).filter(([k, r]) => k !== 'tratamiento' && r.items.length).map(([k, r]) => `<details style="margin-top:8px"><summary><b>${E(P.CATEGORIAS_COBRO[k])}</b> · detalle (${r.items.length})</summary><table class="t">${r.items.sort((a, b) => (a.fechaCobro || '').localeCompare(b.fechaCobro || '')).map((m) => `<tr><td>${P.fechaAR(m.fechaCobro)}</td><td>${E(m.pacienteId ? nombreDe(m.pacienteId) : '')}</td><td>${E(m.detalle || '')}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Edición' : 'Anulación'}</span>` : ''}</td><td class="num">${P.formatearPesos(m.dinero)}</td></tr>`).join('')}</table></details>`).join('')}
+      <tbody>${Object.entries(pc).map(([k, r]) => `<tr><td>${E(CAT_TXT[k])}</td><td class="num">${P.formatearPesos(r.efectivo)}</td><td class="num">${P.formatearPesos(r.transferencia)}</td><td class="num">${P.formatearPesos(r.otro)}</td><td class="num"><b>${P.formatearPesos(r.neto)}</b></td><td class="num">${r.operaciones}</td></tr>`).join('')}</tbody></table></div>
+      ${Object.entries(pc).filter(([k, r]) => k !== 'tratamiento' && r.items.length).map(([k, r]) => `<details style="margin-top:8px"><summary><b>${E(CAT_TXT[k])}</b> · detalle (${r.items.length})</summary><table class="t">${r.items.sort((a, b) => (a.fechaCobro || '').localeCompare(b.fechaCobro || '')).map((m) => `<tr><td>${P.fechaAR(m.fechaCobro)}</td><td>${E(m.pacienteId ? nombreDe(m.pacienteId) : '')}</td><td>${E(m.detalle || '')}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Edición' : 'Anulación'}</span>` : ''}</td><td class="num">${P.formatearPesos(m.dinero)}</td></tr>`).join('')}</table></details>`).join('')}
       ${(() => { const deben = CAJA.acuerdos.filter((a) => a.categoria && a.categoria !== 'tratamiento' && a.estado !== 'anulado' && (!q || P.coincideBusqueda({ id: a.pacienteId, nombre: nombreDe(a.pacienteId) }, q))).map((a) => { const st = P.estadoCuenta({ acuerdos: [a], movimientos: CAJA.movs.filter((m) => m.pacienteId === a.pacienteId) }); return { a, pend: st.saldoPendiente }; }).filter((x) => x.pend > 0);
         return deben.length ? `<div class="aviso warn" style="margin-top:8px"><b>Saldos pendientes de cobros puntuales (${deben.length}):</b><br>${deben.map((x) => `${E(nombreDe(x.a.pacienteId))} · ${E(x.a.concepto)}: ${P.formatearPesos(x.pend)}`).join('<br>')}</div>` : ''; })()}</div>
     <div class="card"><h3>Aplicaciones sin dinero (canjes y crédito)</h3>
