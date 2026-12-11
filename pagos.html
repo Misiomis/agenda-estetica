@@ -159,6 +159,25 @@ button.kpi:hover { border-color: var(--forest); }
   .estado-ico svg path { stroke-dashoffset: 0; }
 }
 
+/* Sesiones */
+.ses-add { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 6px; }
+.ses-add .campo { margin: 0; flex: 1; min-width: 150px; }
+.stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--sage); border-radius: 999px; overflow: hidden; height: 44px; }
+.stepper button { width: 44px; height: 44px; border: none; background: #fff; font-size: 22px; font-weight: 700; color: var(--forest); cursor: pointer; }
+.stepper button:hover { background: var(--sage-soft); }
+.stepper button:disabled { opacity: .35; cursor: not-allowed; }
+.stepper output { min-width: 46px; text-align: center; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+.ses-lista { border: 1px solid var(--linea); border-radius: 12px; margin: 6px 0 12px; max-height: 260px; overflow: auto; }
+.ses-fila { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid #eef2ef; font-size: 14px; }
+.ses-fila:first-child { border-top: none; }
+.ses-fila.nueva { background: #f1f7f3; }
+.ses-fila.quitada > span:first-child, .ses-fila.quitada .num { text-decoration: line-through; color: var(--ink-soft); }
+.ses-fila .num { font-weight: 700; }
+.ses-res { border-radius: 12px; padding: 12px 14px; background: var(--bg-suave); border: 1px solid var(--linea); font-size: 14px; line-height: 1.55; }
+.ses-res .tot { display: flex; justify-content: space-between; gap: 10px; }
+.ses-res .tot.fin { border-top: 1px solid var(--linea); margin-top: 6px; padding-top: 6px; font-weight: 800; font-size: 15px; }
+.ses-res .menos { color: #1f6b47; }
+
 /* Cargar deuda */
 .deu-tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 4px 0 12px; }
 .deu-tipos label { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--sage); border-radius: 12px; padding: 10px 12px; cursor: pointer; font-weight: 600; font-size: 14px; transition: border-color .15s, background .15s, box-shadow .15s; }
@@ -506,13 +525,14 @@ function filaEstado(a, st) {
 function panelEstado(st, vig) {
   if (!vig.length) return '';
   const deuda = st.cargos.filter((x) => x.pendiente > 0 && x.exigible);
-  const debe = deuda.reduce((t, x) => t + x.pendiente, 0);
+  const bruto = deuda.reduce((t, x) => t + x.pendiente, 0);
+  const usaFavor = Math.min(bruto, st.credito > 0 ? st.credito : 0), debe = bruto - usaFavor, sobra = (st.credito > 0 ? st.credito : 0) - usaFavor;
   const clase = debe > 0 ? 'debe' : 'al-dia';
   const tit = debe > 0 ? `Debe ${P.formatearPesos(debe)}` : 'Al día';
-  const sub = debe > 0 ? (deuda.length === 1 ? 'Hay 1 pago pendiente' : `Hay ${deuda.length} pagos pendientes`) + ' · el detalle está abajo'
-    : 'Todo lo que corresponde hasta hoy está pagado';
+  const sub = debe > 0 ? (usaFavor ? `Pendiente ${P.formatearPesos(bruto)} − a favor ${P.formatearPesos(usaFavor)}` : (deuda.length === 1 ? 'Hay 1 pago pendiente' : `Hay ${deuda.length} pagos pendientes`) + ' · el detalle está abajo')
+    : usaFavor ? `El saldo a favor cubre lo pendiente (${P.formatearPesos(bruto)})` : 'Todo lo que corresponde hasta hoy está pagado';
   return `<div class="estado ${clase}" aria-label="Estado de la cuenta"><div class="estado-cab"><div class="estado-ico">${debe > 0 ? '!' : CHECK_SVG}</div>
-    <div><div class="estado-tit">${tit}</div><div class="estado-sub">${sub}${st.credito > 0 ? ` · <span class="a-favor">A favor ${P.formatearPesos(st.credito)}</span>` : ''}</div></div></div>
+    <div><div class="estado-tit">${tit}</div><div class="estado-sub">${sub}${sobra > 0 ? ` · <span class="a-favor">A favor ${P.formatearPesos(sobra)}</span>` : ''}</div></div></div>
     ${vig.map((a) => filaEstado(a, st)).join('')}</div>`;
 }
 const chip = (estado) => { const [k, t] = ESTADO_CHIP[estado] || ['neutro', estado]; return `<span class="chip ${k}">${t}</span>`; };
@@ -525,9 +545,9 @@ function acuerdoHtml(a, st) {
     ${cs.length ? `<table class="t">${cs.map((x) => `<tr><td>${E(Mayus(P.etiquetaCargo(x)))}${x.vence ? ` <span class="ayuda">Vence ${P.fechaAR(x.vence)}</span>` : ''}</td><td class="num">${P.formatearPesos(x.monto)}</td><td class="num">${(x.pendiente || 0) > 0 ? `<span class="pend-rojo">Pendiente ${P.formatearPesos(x.pendiente)}</span>` : '<span class="sin-saldo">Sin saldo</span>'}</td><td class="num">${chip(x.estado)}</td></tr>`).join('')}</table>` : '<p class="ayuda">Sin cargos todavía.</p>'}
     ${(a.mesesCubiertos || []).length ? `<p class="ayuda">Cubre: ${E(P.textoMeses(a.mesesCubiertos))} (sin desglose mensual)</p>` : ''}
     <div class="acciones no-print" style="margin-top:6px">
-      ${a.modalidad !== 'total' ? `<button class="btn chico" data-acc="editar-monto" data-id="${E(a.id)}">✏️ Editar monto</button>` : ''}
+      ${a.modalidad === 'mensual' ? `<button class="btn chico" data-acc="editar-monto" data-id="${E(a.id)}">✏️ Editar monto</button>` : ''}
       ${a.modalidad === 'mensual' ? `<button class="btn chico" data-acc="cambiar-precio" data-id="${E(a.id)}">Cambiar precio desde…</button>` : ''}
-      ${a.modalidad === 'sesion' ? `<button class="btn chico" data-acc="mas-sesion" data-id="${E(a.id)}">+ Sesión realizada</button>` : ''}
+      ${a.modalidad === 'sesion' ? `<button class="btn chico" data-acc="mas-sesion" data-id="${E(a.id)}">✏️ Sesiones y precio</button>` : ''}
       ${cs.every((x) => x.aplicado === 0) ? `<button class="btn chico peligro" data-acc="anular-acuerdo" data-id="${E(a.id)}">Anular</button>` : ''}
     </div></div>`;
 }
@@ -542,7 +562,7 @@ function movHtml(m, st) {
   const esEditado = revertido && S.cuenta.movs.some((x) => x.revierte === m.id && x.esEdicion);
   const editable = !revertido && m.tipo === 'cobro' && !(m.voucher && m.voucher.monto) && !m.creditoUsado;
   return `<div class="mov${revertido ? ' revertido' : ''}">
-    <div><b>${E(m.tipo === 'reversion' && m.esEdicion ? 'Edición (anula el registro anterior)' : TIPO_MOV[m.tipo] || m.tipo)}</b> · ${E(P.fechaAR(m.fechaCobro))}${cat !== 'tratamiento' && m.tipo !== 'agenda' ? ` <span class="chip info">${E(CAT_TXT[cat])}${m.detalle ? ' · ' + E(m.detalle) : ''}</span>` : ''}${revertido ? ` <span class="chip neutro">${esEditado ? 'Editado' : 'Revertido'}</span>` : ''}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Reemplaza' : 'Anula'} ${E(refMov(m.revierte))}</span>` : ''}${m.editaA ? ` <span class="chip info">Corrige ${E(refMov(m.editaA))}</span>` : ''}${m.concepto && cat === 'tratamiento' ? `<div class="meta">${E(m.concepto)}</div>` : ''}
+    <div><b>${E(m.tipo === 'reversion' && m.esEdicion ? 'Edición (anula el registro anterior)' : m.tipo === 'cobro' && !m.dinero && m.creditoUsado ? 'Saldo a favor aplicado' : TIPO_MOV[m.tipo] || m.tipo)}</b> · ${E(P.fechaAR(m.fechaCobro))}${cat !== 'tratamiento' && m.tipo !== 'agenda' ? ` <span class="chip info">${E(CAT_TXT[cat])}${m.detalle ? ' · ' + E(m.detalle) : ''}</span>` : ''}${revertido ? ` <span class="chip neutro">${esEditado ? 'Editado' : 'Revertido'}</span>` : ''}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Reemplaza' : 'Anula'} ${E(refMov(m.revierte))}</span>` : ''}${m.editaA ? ` <span class="chip info">Corrige ${E(refMov(m.editaA))}</span>` : ''}${m.concepto && cat === 'tratamiento' ? `<div class="meta">${E(m.concepto)}</div>` : ''}
       <div class="meta">${E(medios)}${extra ? ' · ' + E(extra) : ''}</div>
       ${apl ? `<div class="meta">Aplicado a: ${E(apl)}</div>` : ''}${(m.periodosDeclarados || []).length ? `<div class="meta">Declara: ${E(P.textoMeses(m.periodosDeclarados))} · sin desglose mensual</div>` : ''}
       ${m.motivo ? `<div class="meta">Motivo: ${E(m.motivo)}</div>` : ''}${m.referencia ? `<div class="meta">Ref. transferencia: ${E(m.referencia)}</div>` : ''}${m.observacion ? `<div class="meta">${E(m.observacion)}</div>` : ''}
@@ -569,7 +589,7 @@ $('detalle').addEventListener('click', (e) => {
   if (acc === 'editar-mov') modalEditarMov(b.dataset.id);
   if (acc === 'comprobante') comprobante(b.dataset.id);
   if (acc === 'anular-acuerdo') anularAcuerdo(b.dataset.id);
-  if (acc === 'mas-sesion') masSesion(b.dataset.id);
+  if (acc === 'mas-sesion') modalSesiones(b.dataset.id);
   if (acc === 'cambiar-precio') modalCambiarPrecio(b.dataset.id);
   if (acc === 'editar-monto') modalEditarMonto(b.dataset.id);
 });
@@ -701,7 +721,7 @@ function modalPago({ conVoucher = false } = {}) {
   const opId = nuevoId('op');
   // Si hay un único pago pendiente exigible, ya viene marcado.
   const sel = new Set(exig.length === 1 ? [pend.indexOf(exig[0])] : []);
-  let montoAuto = !conVoucher, conceptoAuto = true;
+  let montoAuto = !conVoucher, conceptoAuto = true, credAuto = true;
   const tarjeta = (x, i) => `<label class="cargo-op${x.exigible ? '' : ' futuro'}" data-i="${i}"><input type="checkbox" class="pg-sel" data-i="${i}" ${sel.has(i) ? 'checked' : ''}>
       <span><b>${E(x.concepto)}</b><small>${E(Mayus(P.etiquetaCargo(x)))}${x.aplicado > 0 ? ' · ya pagó ' + P.formatearPesos(x.aplicado) + ' de ' + P.formatearPesos(x.monto) : ''}${x.exigible ? '' : ' · adelanto'}</small></span>
       <span class="num">${P.formatearPesos(x.pendiente)}</span></label>`;
@@ -717,7 +737,7 @@ function modalPago({ conVoucher = false } = {}) {
     <div id="pg-comb" class="fila2 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="pg-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="pg-tr" inputmode="numeric"></label></div>
     <div class="fila2"><label class="campo"><span>Fecha real del cobro</span><input class="input" type="date" id="pg-fecha" value="${P.hoyISO()}" max="${P.hoyISO()}"></label>
       <label class="campo"><span>Referencia de transferencia (opcional)</span><input class="input" id="pg-ref"></label></div>
-    ${st.credito > 0 ? `<label class="campo"><span>Usar crédito a favor (disponible ${P.formatearPesos(st.credito)})</span><input class="input" id="pg-cred" inputmode="numeric" placeholder="0"></label>` : ''}
+    ${st.credito > 0 ? `<label class="campo"><span>Saldo a favor que se descuenta (tiene ${P.formatearPesos(st.credito)})</span><input class="input" id="pg-cred" inputmode="numeric" placeholder="0"></label>` : ''}
     <details class="card" style="padding:10px"><summary><b>Más datos</b> <span class="ayuda">(concepto y observación)</span></summary>
       <div class="fila2" style="margin-top:8px"><label class="campo"><span>Concepto</span><input class="input" id="pg-concepto"></label><label class="campo"><span>Observación (opcional)</span><input class="input" id="pg-obs" maxlength="140"></label></div></details>
     ${pend.length ? `<details class="card" style="padding:10px" id="pg-manual"><summary><b>Repartir a mano</b> <span class="ayuda">(solo si querés otro reparto)</span></summary>
@@ -771,6 +791,8 @@ function modalPago({ conVoucher = false } = {}) {
     // Completa el monto con lo elegido (descontando voucher y crédito), mientras no se haya tipeado a mano.
     const autoMonto = () => {
       if (!montoAuto || medio() === 'combinado') return;
+      const total = elegidos().reduce((s, x) => s + x.pendiente, 0);
+      if (credAuto && $('pg-cred')) $('pg-cred').value = fmt(Math.min(st.credito, total));
       const vm = voucher ? (leerPesos($('pg-vmonto')).pesos || 0) : 0, cr = leerPesos($('pg-cred')).pesos || 0;
       $('pg-monto').value = fmt(elegidos().reduce((s, x) => s + x.pendiente, 0) - vm - cr);
     };
@@ -787,6 +809,7 @@ function modalPago({ conVoucher = false } = {}) {
           ${lineas ? `<ul class="reparto-auto">${lineas}</ul>` : ''}${exced > 0 ? `Sobran ${P.formatearPesos(exced)}.<br>` : exced < 0 ? `<b>El reparto supera lo recibido en ${P.formatearPesos(-exced)}</b><br>` : ''}Saldo pendiente: ${P.formatearPesos(st.saldoPendiente)} → <b>${P.formatearPesos(Math.max(0, st.saldoPendiente - aplTotal))}</b>`;
     };
     $('pg-monto').addEventListener('input', () => { montoAuto = !$('pg-monto').value.trim(); });
+    $('pg-cred') && $('pg-cred').addEventListener('input', () => { credAuto = false; });
     $('pg-concepto').addEventListener('input', () => { conceptoAuto = !$('pg-concepto').value.trim(); });
     bg.addEventListener('input', refrescar);
     bg.addEventListener('change', (e) => {
@@ -1131,8 +1154,10 @@ function modalDeuda() {
         const cr = doc(db, 'cuentasPagos', S.sel);
         if (!(await getDoc(cr)).exists()) await setDoc(cr, { pacienteId: S.sel, aplicado: {}, credito: 0, revertidos: {}, version: 0, actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
       } catch (e) { $('de-ok').disabled = false; return falla('No se pudo guardar (' + (e.code || e.message) + '). Reintentá: no se duplica.'); }
-      S.conCuenta.add(S.sel); S.cuenta = await leerCuenta(S.sel); cerrarModal(); DD.datos = null;
-      renderCuenta(`Deuda cargada: ${a.concepto} · ${P.formatearPesos(a.total)}. Cuando pague, usá «Registrar pago».`);
+      S.conCuenta.add(S.sel); S.cuenta = await leerCuenta(S.sel); DD.datos = null;
+      const usado = await usarFavorAutomatico(); if (usado) S.cuenta = await leerCuenta(S.sel);
+      cerrarModal();
+      renderCuenta(`Deuda cargada: ${a.concepto} · ${P.formatearPesos(a.total)}.${usado ? ' Se descontaron ' + P.formatearPesos(usado) + ' del saldo a favor.' : ' Cuando pague, usá «Registrar pago».'}`);
     };
     prev();
   });
@@ -1401,7 +1426,8 @@ function fichaDeudor(id, acuerdos, movs, avisos) {
   const st = P.estadoCuenta({ acuerdos, movimientos: movs, hoy });
   const deuda = st.cargos.filter((x) => x.pendiente > 0 && x.exigible).sort((a, b) => (a.periodo || a.vence || '').localeCompare(b.periodo || b.vence || ''));
   const p = S.porId.get(id) || {};
-  return { id, nombre: p.nombre || 'Paciente sin ficha', phone: p.phone || '', vig, st, deuda, debe: deuda.reduce((t, x) => t + x.pendiente, 0), avisos };
+  const bruto = deuda.reduce((t, x) => t + x.pendiente, 0), favor = Math.min(bruto, Math.max(0, st.credito || 0));
+  return { id, nombre: p.nombre || 'Paciente sin ficha', phone: p.phone || '', vig, st, deuda: bruto - favor > 0 ? deuda : [], bruto, favor, debe: bruto - favor, avisos };
 }
 async function cargarDeudores() {
   const [ac, mv, av] = await Promise.all([
@@ -1458,7 +1484,7 @@ function itemDeudor(f, hoy) {
   const av = avisoDelMes(f);
   const lis = f.deuda.map((x) => `<li><span class="que">${E(conceptoLimpio(x.concepto))}${x.tipo === 'total' ? '' : ' · ' + E(etiq(x))}</span>${atrasado(x, hoy) ? '<span class="chip err">Atrasado</span>' : ''}${x.aplicado > 0 ? `<span class="parcial-ambar">Pagó ${P.formatearPesos(x.aplicado)} de ${P.formatearPesos(x.monto)}</span>` : ''}<span class="num">${P.formatearPesos(x.pendiente)}</span>${(f.vig.find((a) => a.id === x.acuerdoId) || {}).nota ? `<span class="dd-nota">${E(f.vig.find((a) => a.id === x.acuerdoId).nota)}</span>` : ''}</li>`).join('');
   return `<article class="dd-item"><div class="dd-cab"><div><b class="dd-nom">${E(f.nombre)}</b><small>${tel}</small></div><span class="dd-debe">Debe ${P.formatearPesos(f.debe)}</span></div>
-    <ul class="dd-cargos">${lis}</ul>
+    <ul class="dd-cargos">${lis}${f.favor ? `<li><span class="que">Saldo a favor (se descuenta)</span><span class="num" style="color:#1f6b47">− ${P.formatearPesos(f.favor)}</span></li>` : ''}</ul>
     ${pie(av ? `<span class="dd-av si">✓ Recordatorio enviado el ${P.fechaAR(av.fecha)}</span>` : `<span class="dd-av no">Sin recordatorio en ${mesMin(P.mesDe(hoy))}</span>`)}</article>`;
 }
 $('dd-filtro').addEventListener('change', (e) => { if (e.target.name === 'ddf') { DD.filtro = e.target.value; pintarDeudores(); } });
@@ -1476,11 +1502,13 @@ function lineaDeuda(x, conMes) {
   return x.aplicado > 0 ? `${base} ${P.formatearPesos(x.pendiente)} (ya abonaste ${P.formatearPesos(x.aplicado)} de ${P.formatearPesos(x.monto)}, ¡gracias!)` : `${base} ${P.formatearPesos(x.pendiente)}`;
 }
 // Recordatorio cálido: que nadie se sienta reclamado. Negritas con *…* (WhatsApp).
-function mensajeRecordatorio(nombre, deuda, hoy) {
+function mensajeRecordatorio(nombre, deuda, hoy, favor0) {
   const meses = [...new Set(deuda.filter((x) => x.tipo === 'mes').map((x) => x.periodo))].sort();
   const soloMeses = deuda.length && deuda.every((x) => x.tipo === 'mes');
   const L = deuda.map((x) => '• ' + lineaDeuda(x, meses.length > 1 || !soloMeses));
-  if (deuda.length > 1) L.push('*Total:* ' + P.formatearPesos(deuda.reduce((t, x) => t + x.pendiente, 0)));
+  const bruto = deuda.reduce((t, x) => t + x.pendiente, 0), favor = Math.min(bruto, Math.max(0, favor0 || 0));
+  if (favor) L.push('*Saldo a favor:* − ' + P.formatearPesos(favor));
+  if (deuda.length > 1 || favor) L.push('*Total a abonar:* ' + P.formatearPesos(bruto - favor));
   const mesHoy = mesMin(P.mesDe(hoy)), dia = Number(hoy.slice(8, 10));
   const intro = soloMeses ? `Te compartimos el detalle correspondiente a ${meses.length > 1 ? 'las cuotas de ' + unirY(meses.map(mesMin)) : 'la cuota de ' + mesMin(meses[0])} de tus tratamientos en Espacio MimarT:`
     : 'Te compartimos el detalle de lo que figura pendiente en tu cuenta de Espacio MimarT:';
@@ -1525,7 +1553,7 @@ function modalRecordatorio(f) {
     <div class="pie"><button class="btn" id="rc-no">Cerrar</button><button class="btn" id="rc-copiar">Copiar mensaje</button><a class="btn wa" id="rc-wa" target="_blank" rel="noopener">💬 Abrir WhatsApp</a></div>`, () => {
     let tocado = false;
     const href = () => { $('rc-wa').href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent($('rc-txt').value); };
-    const armar = () => { if (!tocado) $('rc-txt').value = mensajeRecordatorio($('rc-nom').value.trim(), f.deuda, hoy); href(); };
+    const armar = () => { if (!tocado) $('rc-txt').value = mensajeRecordatorio($('rc-nom').value.trim(), f.deuda, hoy, f.favor); href(); };
     $('rc-nom').addEventListener('input', armar);
     $('rc-txt').addEventListener('input', () => { tocado = true; href(); });
     $('rc-no').onclick = cerrarModal;
@@ -1626,6 +1654,104 @@ function modalCambiarPrecio(acuerdoId) {
 // Corregir el monto de un acuerdo (por ejemplo, uno cargado de la planilla).
 // Si todavía no tiene pagos aplicados, el acuerdo queda anulado con el motivo
 // y se crea uno igual con el monto nuevo: el historial conserva el anterior.
+// Usa el saldo a favor para lo que ya corresponde pagar (sin dinero nuevo).
+async function usarFavorAutomatico() {
+  const st = estadoActual();
+  if (!(st.credito > 0)) return 0;
+  const pend = st.cargos.filter((x) => x.pendiente > 0 && x.exigible);
+  const total = pend.reduce((t, x) => t + x.pendiente, 0);
+  if (!total) return 0;
+  const monto = Math.min(st.credito, total);
+  const { aplicaciones } = P.sugerirReparto(pend, monto);
+  const op = { id: nuevoId('op'), tipo: 'cobro', pacienteId: S.sel, fechaCobro: P.hoyISO(), medios: { efectivo: 0, transferencia: 0, otro: 0 }, dinero: 0, medioElegido: null,
+    voucher: null, voucherId: null, creditoUsado: monto, creditoOrigen: P.consumirCredito(S.cuenta.movs, monto) || [], aplicaciones, aCredito: 0,
+    categoria: P.categoriaPorAplicaciones(aplicaciones, S.cuenta.acuerdos), concepto: 'Saldo a favor aplicado', referencia: '', observacion: 'Se descontó solo del saldo a favor', revierte: null, periodosDeclarados: [] };
+  if (P.validarOperacion(op, st)) return 0;
+  try { await ejecutarOperacion(op); return monto; } catch (_) { return 0; }
+}
+function modalSesiones(acuerdoId) {
+  const a = S.cuenta.acuerdos.find((x) => x.id === acuerdoId); if (!a) return;
+  const st = estadoActual();
+  const cs = st.cargos.filter((x) => x.acuerdoId === a.id);
+  const quitar = new Set();
+  let cant = 0;
+  const hoy = P.hoyISO();
+  abrirModal(`<h2>Sesiones y precio</h2><div class="sub">${E(a.concepto)} · ${P.formatearPesos(a.valorSesion)} por sesión</div>
+    <h3 style="font-size:16px;margin-bottom:6px">Agregar sesiones realizadas</h3>
+    <div class="ses-add"><div class="campo" style="flex:none;min-width:0"><span>Cantidad</span><div class="stepper"><button type="button" id="ss-menos" aria-label="Una menos">−</button><output id="ss-n" aria-live="polite">0</output><button type="button" id="ss-mas" aria-label="Una más">+</button></div></div>
+      <label class="campo"><span>Fecha de las sesiones</span><input class="input" type="date" id="ss-fecha" value="${hoy}" max="${hoy}"></label>
+      ${S.esAdmin ? `<label class="campo"><span>Valor por sesión (pesos)</span><input class="input" id="ss-valor" inputmode="numeric" value="${(a.valorSesion || 0).toLocaleString('es-AR')}"></label>` : ''}</div>
+    ${S.esAdmin ? '<p class="ayuda" style="margin:0 0 10px">El valor nuevo se aplica a las sesiones sin pagar y a las que agregues. Las ya pagadas no cambian.</p>' : ''}
+    <h3 style="font-size:16px;margin:10px 0 0">Sesiones de la cuenta</h3>
+    <div class="ses-lista" id="ss-lista"></div>
+    <div id="ss-res" class="ses-res"></div><div id="ss-zona"></div>
+    <div class="pie"><button class="btn" id="ss-no">Cancelar</button><button class="btn pri" id="ss-ok">Guardar</button></div>`, () => {
+    const valor = () => { if (!$('ss-valor')) return a.valorSesion; const r = leerPesos($('ss-valor')); return r.ok && r.pesos > 0 ? r.pesos : 0; };
+    const resultado = () => {
+      const v = valor();
+      const quedan = cs.filter((x) => !quitar.has(x.id)).map((x) => ({ ...x, montoNuevo: x.aplicado === 0 && v ? v : x.monto }));
+      const nuevas = Array.from({ length: cant }, (_, i) => ({ nueva: true, montoNuevo: v, fecha: $('ss-fecha').value || hoy, i }));
+      return { v, quedan, nuevas };
+    };
+    const pintar = () => {
+      const { v, quedan, nuevas } = resultado();
+      $('ss-n').textContent = cant; $('ss-menos').disabled = cant === 0; $('ss-mas').disabled = cant >= 20;
+      let n = 0;
+      const filas = cs.map((x) => {
+        const q = quitar.has(x.id); if (!q) n++;
+        const est = x.estado === 'cubierto' ? '<span class="chip ok">Pagada</span>' : x.aplicado > 0 ? `<span class="parcial-ambar">Pagó ${P.formatearPesos(x.aplicado)}</span>` : q ? `<button class="btn chico" data-ss="volver" data-id="${E(x.id)}">Deshacer</button>` : `<button class="btn chico peligro" data-ss="quitar" data-id="${E(x.id)}">Quitar</button>`;
+        const monto = x.aplicado === 0 && v && !q ? v : x.monto;
+        return `<div class="ses-fila${q ? ' quitada' : ''}"><span>${q ? 'Se quita' : 'Sesión ' + n}${x.vence ? ' · ' + P.fechaAR(x.vence) : ''}</span><span class="num">${P.formatearPesos(monto)}</span>${est}</div>`;
+      }).concat(nuevas.map(() => { n++; return `<div class="ses-fila nueva"><span>Sesión ${n} · ${P.fechaAR($('ss-fecha').value || hoy)} <b>· nueva</b></span><span class="num">${P.formatearPesos(v)}</span><span class="chip info">Se agrega</span></div>`; }));
+      $('ss-lista').innerHTML = filas.join('') || '<p class="vacio" style="margin:12px">Todavía no hay sesiones cargadas.</p>';
+      const pendiente = quedan.reduce((t, x) => t + Math.max(0, x.montoNuevo - x.aplicado), 0) + nuevas.reduce((t, x) => t + x.montoNuevo, 0);
+      const otras = st.cargos.filter((x) => x.acuerdoId !== a.id && x.pendiente > 0 && x.exigible).reduce((t, x) => t + x.pendiente, 0);
+      const favor = Math.max(0, st.credito || 0), usa = Math.min(favor, pendiente + otras), total = pendiente + otras - usa;
+      $('ss-res').innerHTML = `<div class="tot"><span>Sesiones sin pagar (${quedan.filter((x) => x.montoNuevo - x.aplicado > 0).length + nuevas.length})</span><b>${P.formatearPesos(pendiente)}</b></div>
+        ${otras ? `<div class="tot"><span>Otros pendientes de la cuenta</span><b>${P.formatearPesos(otras)}</b></div>` : ''}
+        ${usa ? `<div class="tot menos"><span>Saldo a favor (se descuenta solo)</span><b>− ${P.formatearPesos(usa)}</b></div>` : ''}
+        <div class="tot fin"><span>${total ? 'Queda debiendo' : 'Queda al día'}</span><span>${P.formatearPesos(total)}</span></div>`;
+    };
+    $('ss-menos').onclick = () => { cant = Math.max(0, cant - 1); pintar(); };
+    $('ss-mas').onclick = () => { cant = Math.min(20, cant + 1); pintar(); };
+    $('ss-lista').addEventListener('click', (e) => { const b = e.target.closest('[data-ss]'); if (!b) return; b.dataset.ss === 'quitar' ? quitar.add(b.dataset.id) : quitar.delete(b.dataset.id); pintar(); });
+    $('ss-fecha').addEventListener('change', pintar);
+    $('ss-valor') && $('ss-valor').addEventListener('input', () => { $('ss-zona').innerHTML = ''; pintar(); });
+    $('ss-no').onclick = cerrarModal;
+    $('ss-ok').onclick = async () => {
+      const { v } = resultado();
+      const falla = (t) => { $('ss-zona').innerHTML = `<div class="aviso err">${E(t)}</div>`; };
+      if (!v) return falla('Escribí el valor por sesión en pesos.');
+      const cambiaValor = S.esAdmin && v !== a.valorSesion;
+      if (!cant && !quitar.size && !cambiaValor) return falla('No hay cambios: sumá sesiones con «+», quitá alguna o cambiá el valor.');
+      const fecha = $('ss-fecha').value || hoy;
+      $('ss-ok').disabled = true;
+      try {
+        await runTransaction(db, async (tx) => {
+          const r = doc(db, 'cuentasAcuerdos', a.id); const sn = await tx.get(r); const ad = sn.data();
+          const cp = await tx.get(doc(db, 'cuentasPagos', a.pacienteId)); const apl = cp.exists() ? cp.data().aplicado || {} : {};
+          const pagado = (c) => apl[P.claveCargo(a.id, c.id)] || 0;
+          const prev = ad.cargos || [];
+          if (prev.some((c) => quitar.has(c.id) && pagado(c) > 0)) throw new Error('Una de las sesiones que querés quitar ya tiene un pago. Actualizá la cuenta.');
+          let maxN = Math.max(ad.sesionesCargadas || 0, ...prev.map((c) => Number(String(c.id).replace(/\D/g, '')) || 0));
+          const cargos = prev.filter((c) => !quitar.has(c.id)).map((c) => (cambiaValor && pagado(c) === 0 ? { ...c, monto: v } : c));
+          for (let i = 0; i < cant; i++) { maxN++; cargos.push({ id: 's' + maxN, tipo: 'sesion', periodo: null, vence: fecha, monto: v }); }
+          cargos.forEach((c, i) => { c.etiqueta = `Sesión ${i + 1}${c.vence ? ' (' + P.fechaAR(c.vence) + ')' : ''}`; });
+          const upd = { cargos, sesionesCargadas: maxN, actualizadoEn: serverTimestamp(), actualizadoPor: operador() };
+          if (cambiaValor) upd.valorSesion = v;
+          tx.update(r, upd);
+        });
+        S.cuenta = await leerCuenta(S.sel);
+        const usado = await usarFavorAutomatico();
+        if (usado) S.cuenta = await leerCuenta(S.sel);
+        cerrarModal();
+        const partes = [cant ? (cant === 1 ? '1 sesión agregada' : cant + ' sesiones agregadas') : '', quitar.size ? (quitar.size === 1 ? '1 sesión quitada' : quitar.size + ' sesiones quitadas') : '', cambiaValor ? 'valor por sesión: ' + P.formatearPesos(v) : '', usado ? 'se descontaron ' + P.formatearPesos(usado) + ' del saldo a favor' : ''].filter(Boolean);
+        renderCuenta(Mayus(partes.join(' · ')) + '.');
+      } catch (e) { $('ss-ok').disabled = false; falla(e.message || 'No se pudo guardar.'); }
+    };
+    pintar();
+  });
+}
 function modalEditarMonto(acuerdoId) {
   const a = S.cuenta.acuerdos.find((x) => x.id === acuerdoId); if (!a) return;
   const actual = a.modalidad === 'mensual' ? a.montoMensual : a.valorSesion;
