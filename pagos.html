@@ -733,7 +733,7 @@ function modalPago({ conVoucher = false } = {}) {
       ${fut.length ? `<details ${exig.length ? '' : 'open'}><summary class="ayuda" style="cursor:pointer">Adelantar pagos futuros (${fut.length})</summary><div class="cargos-sel" style="margin-top:8px">${fut.slice(0, 12).map(([x, i]) => tarjeta(x, i)).join('')}</div></details>` : ''}</div>`
       : '<p class="ayuda">No hay pagos pendientes. Para cobrar algo suelto (bronceo, kit, seña u otros) usá «Cobro puntual»; lo que se cobre acá queda a favor.</p>'}
     <div class="seg" role="radiogroup" aria-label="Medio">${['efectivo', 'transferencia', 'combinado'].map((m, i) => `<label><input type="radio" name="medio" value="${m}" ${i === 0 ? 'checked' : ''}>${MEDIOS[m]}</label>`).join('')}</div>
-    <div id="pg-simple"><label class="campo"><span>Monto que abona (pesos)</span><input class="input" id="pg-monto" inputmode="numeric" placeholder="${conVoucher ? '0 si no paga diferencia' : pend.length ? 'Se completa al elegir qué paga' : 'Ej: 70.000'}"></label></div>
+    <div id="pg-simple"><label class="campo"><span>Monto que abona (pesos) · si pagó otra cantidad, escribila acá</span><input class="input" id="pg-monto" inputmode="numeric" placeholder="${conVoucher ? '0 si no paga diferencia' : pend.length ? 'Se completa al elegir qué paga' : 'Ej: 70.000'}"></label></div>
     <div id="pg-comb" class="fila2 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="pg-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="pg-tr" inputmode="numeric"></label></div>
     <div class="fila2"><label class="campo"><span>Fecha real del cobro</span><input class="input" type="date" id="pg-fecha" value="${P.hoyISO()}" max="${P.hoyISO()}"></label>
       <label class="campo"><span>Referencia de transferencia (opcional)</span><input class="input" id="pg-ref"></label></div>
@@ -808,7 +808,9 @@ function modalPago({ conVoucher = false } = {}) {
         : `Recibido ${P.formatearPesos(recibido)}${d.dinero ? ` (dinero ${P.formatearPesos(d.dinero)}${d.ef && d.tr ? `: efectivo ${P.formatearPesos(d.ef)} + transferencia ${P.formatearPesos(d.tr)}` : ''})` : ''}${d.vmonto ? ` · voucher ${P.formatearPesos(d.vmonto)}` : ''}${d.cred ? ` · crédito ${P.formatearPesos(d.cred)}` : ''}
           ${lineas ? `<ul class="reparto-auto">${lineas}</ul>` : ''}${exced > 0 ? `Sobran ${P.formatearPesos(exced)}.<br>` : exced < 0 ? `<b>El reparto supera lo recibido en ${P.formatearPesos(-exced)}</b><br>` : ''}Saldo pendiente: ${P.formatearPesos(st.saldoPendiente)} → <b>${P.formatearPesos(Math.max(0, st.saldoPendiente - aplTotal))}</b>`;
     };
-    $('pg-monto').addEventListener('input', () => { montoAuto = !$('pg-monto').value.trim(); });
+    // Si escribe o borra el monto, se respeta lo que pone (pagó otra cantidad).
+    $('pg-monto').addEventListener('input', () => { montoAuto = false; });
+    $('pg-monto').addEventListener('focus', () => $('pg-monto').select());
     $('pg-cred') && $('pg-cred').addEventListener('input', () => { credAuto = false; });
     $('pg-concepto').addEventListener('input', () => { conceptoAuto = !$('pg-concepto').value.trim(); });
     bg.addEventListener('input', refrescar);
