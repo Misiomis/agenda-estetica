@@ -30,6 +30,23 @@ export const BOX_1_NUEVO = { id: 'b6', num: 6, title: 'Box 1', sub: 'General', i
 // Ids que nunca se reutilizan para un box nuevo (históricos o reservados).
 export const IDS_RESERVADOS = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'bv'];
 export const MAX_LARGO_NOMBRE = 24;
+export const MAX_LARGO_SUB = 80;
+
+// Qué se hace en cada box (pedido de Gimena, 15/12/2026). Se aplica una sola
+// vez sobre lo guardado (configuracion/boxesGrilla.rotulos); después se puede
+// seguir editando desde «Servicios y boxes» sin que se pise.
+export const ROTULOS_VERSION = '2026-12-15';
+export const ROTULOS = {
+  1: { sub: 'CRIO Y HIFU · Ultracavitación y radiofrecuencia corporal' },
+  2: { sub: 'SOLO DRENAJE · Ultracavitación y radiofrecuencia corporal' },
+  3: { sub: 'FACIAL · Tratamientos de estrías y manchas' },
+  4: { sub: 'MIO UP' },
+  5: { title: 'Box5/Bronceado/Depi/Vela', sub: 'DEPILACIÓN Y VELA · Espacio de bronceado' },
+};
+// Devuelve la lista con los rótulos nuevos (por número de box).
+export function aplicarRotulos(lista) {
+  return lista.map((b) => { const r = ROTULOS[numeroDe(b)]; return r ? { ...b, ...(r.title ? { title: r.title, label: r.title } : {}), sub: r.sub } : b; });
+}
 
 // ── Color propio de cada box (elegido en Servicios y boxes) ──
 // Pinta la tarjeta entera del turno y el encabezado de la columna. La letra
@@ -77,7 +94,7 @@ export function normalizarBoxes(config) {
       id,
       num: base ? base.num : (Number(g.num) > 100 ? Number(g.num) : 100 + Number(id.slice(2))),
       title: limpiar(g.title, MAX_LARGO_NOMBRE) || (base ? base.title : id),
-      sub: limpiar(g.sub, 40) || (base ? base.sub : ''),
+      sub: limpiar(g.sub, MAX_LARGO_SUB) || (base ? base.sub : ''),
       icon: limpiar(g.icon, 4) || (base ? base.icon : '▫️'),
       accent: /^#[0-9a-f]{6}$/i.test(g.accent || '') ? g.accent : (base ? base.accent : '#475569'),
       color: colorValido(g.color),
@@ -106,14 +123,14 @@ export function nuevoBox(lista, { nombre, sub = '', icon = '▫️' }) {
   if (!v.ok) return v;
   let n = 1;
   while (lista.some((b) => b.id === `bx${n}`) || IDS_RESERVADOS.includes(`bx${n}`)) n++;
-  const box = conVisual({ id: `bx${n}`, num: 100 + n, title: v.nombre, sub: limpiar(sub, 40), icon: limpiar(icon, 4) || '▫️', accent: '#475569' });
+  const box = conVisual({ id: `bx${n}`, num: 100 + n, title: v.nombre, sub: limpiar(sub, MAX_LARGO_SUB), icon: limpiar(icon, 4) || '▫️', accent: '#475569' });
   return { ok: true, box, lista: [...lista, box] };
 }
 
 export function renombrar(lista, id, { nombre, sub, icon }) {
   const v = validarNombre(lista, nombre, id);
   if (!v.ok) return v;
-  return { ok: true, lista: lista.map((b) => (b.id === id ? conVisual({ ...b, title: v.nombre, sub: sub === undefined ? b.sub : limpiar(sub, 40), icon: icon === undefined ? b.icon : (limpiar(icon, 4) || b.icon) }) : b)) };
+  return { ok: true, lista: lista.map((b) => (b.id === id ? conVisual({ ...b, title: v.nombre, sub: sub === undefined ? b.sub : limpiar(sub, MAX_LARGO_SUB), icon: icon === undefined ? b.icon : (limpiar(icon, 4) || b.icon) }) : b)) };
 }
 
 export function mover(lista, id, delta) {
@@ -127,13 +144,13 @@ export function mover(lista, id, delta) {
 // Etiqueta corta para columnas angostas y badges: «Box 4» → «B4», «Camilla» → «Cam».
 export function nombreCorto(box) {
   const t = String(box && box.title || '');
-  const m = /(\d+)\s*$/.exec(t);
+  const m = /(\d+)/.exec(t); // el primer número: «Box 4» → 4, «Box5/Bronceado» → 5
   return m ? 'B' + m[1] : t.slice(0, 3);
 }
 
 // Orden por el número del nombre («Box 1» … «Box 5»); los que no tienen número
 // quedan al final en el orden en que estaban.
-const numeroDe = (b) => { const m = /(\d+)\s*$/.exec(String(b.title || '')); return m ? Number(m[1]) : Infinity; };
+function numeroDe(b) { const m = /(\d+)/.exec(String(b.title || '')); return m ? Number(m[1]) : Infinity; }
 export const ordenarPorNumero = (lista) => lista.map((b, i) => ({ b, i })).sort((x, y) => (numeroDe(x.b) - numeroDe(y.b)) || (x.i - y.i)).map((x) => x.b);
 
 // Boxes de la Grilla para un día. Antes de FECHA_BOXES_NUEVOS: exactamente los
@@ -144,7 +161,7 @@ export function boxesParaFecha(config, fecha) {
   if (!fecha || fecha < FECHA_BOXES_NUEVOS) return base;
   const guardado = Array.isArray(config && config.boxes) ? config.boxes.find((g) => g && g.id === BOX_1_NUEVO.id) : null;
   const box1 = conVisual({ ...BOX_1_NUEVO, ...(guardado ? {
-    title: limpiar(guardado.title, MAX_LARGO_NOMBRE) || BOX_1_NUEVO.title, sub: limpiar(guardado.sub, 40) || BOX_1_NUEVO.sub,
+    title: limpiar(guardado.title, MAX_LARGO_NOMBRE) || BOX_1_NUEVO.title, sub: limpiar(guardado.sub, MAX_LARGO_SUB) || BOX_1_NUEVO.sub,
     icon: limpiar(guardado.icon, 4) || BOX_1_NUEVO.icon, accent: /^#[0-9a-f]{6}$/i.test(guardado.accent || '') ? guardado.accent : BOX_1_NUEVO.accent, color: colorValido(guardado.color) } : {}) });
   const yaHay = base.some((b) => b.title.toLowerCase() === box1.title.toLowerCase());
   return ordenarPorNumero(yaHay ? base : [...base, box1]);

@@ -958,7 +958,8 @@
             position: sticky; left: 0; z-index: 6;
         }
         .grilla-th-box { text-align: center; font-size: 11.5px; font-weight: 800; letter-spacing: .03em; padding: 10px 6px; color: var(--grilla-texto); min-width: 122px; background: var(--grilla-header); }
-        .grilla-box-sub { display: block; font-size: 9px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--grilla-texto); opacity: .75; margin-top: 2px; }
+        .grilla-box-sub { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--grilla-texto); opacity: .95; margin-top: 3px; line-height: 1.25; white-space: normal; }
+        .grilla-box-det { display: block; font-size: 10px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--grilla-texto); opacity: .78; margin-top: 2px; line-height: 1.25; white-space: normal; }
         .grilla-td-hora { text-align: center; font-size: 11px; font-weight: 700; color: var(--grilla-texto); padding: 0 2px; background: var(--grilla-fondo); position: sticky; left: 0; z-index: 2; white-space: nowrap; }
         .grilla-td-box { padding: 3px 4px; height: 40px; vertical-align: middle; }
         .grilla-row-15 .grilla-td-hora { color: #A9B3A6; font-size: 9.5px; }
@@ -2364,7 +2365,8 @@
             border-radius: 12px;
         }
         .grilla-table thead th * { color: inherit !important; }
-        .grilla-table thead th .grilla-box-sub, .grilla-table thead th small { color: rgba(243, 247, 244, 0.68) !important; }
+        .grilla-table thead th .grilla-box-sub, .grilla-table thead th small { color: rgba(243, 247, 244, 0.92) !important; }
+        .grilla-table thead th .grilla-box-det { color: rgba(243, 247, 244, 0.72) !important; }
         @media (min-width: 769px) { .grilla-table thead th { top: var(--topbar-h-real, var(--topbar-h, 0px)); } }
         .grilla-celda-ocupada { border-radius: 12px; transition: all 0.25s var(--ease-lux); }
         .grilla-celda-ocupada:hover { border-color: rgba(200, 157, 84, 0.5) !important; box-shadow: 0 0 0 2px rgba(200, 157, 84, 0.18), 0 10px 22px -12px rgba(20, 42, 31, 0.30); }
@@ -4376,7 +4378,7 @@
         import { MEDIOS, etiquetaMedio, iconoMedio, parsearPesos, milesAPesos, pesosAMiles, formatoPesos, formatoPesosEnteros, estadoCobro, planCobro, restoMixto, totalesPorMedio, ultimoPrecio, normalizarMontoARS, normalizarDocMontos, MONTOS_RAPIDOS } from "/js/cobro-rapido.js";
         import { esTurnoDeJornadaValido, origenParaNuevoTurno } from "/js/turno-jornada.js";
         import { textoSobre as textoSobreBox, colorValido as colorBoxValido } from "/js/boxes-grilla.js";
-        import { normalizarBoxes, boxesParaFecha, FECHA_BOXES_NUEVOS, serializarBoxes, nuevoBox, renombrar as renombrarBox, mover as moverBox, nombreCorto as nombreCortoBox, validarNombre as validarNombreBox, MAX_LARGO_NOMBRE as MAX_NOMBRE_BOX } from "/js/boxes-grilla.js";
+        import { aplicarRotulos, ROTULOS_VERSION, MAX_LARGO_SUB as MAX_SUB_BOX, normalizarBoxes, boxesParaFecha, FECHA_BOXES_NUEVOS, serializarBoxes, nuevoBox, renombrar as renombrarBox, mover as moverBox, nombreCorto as nombreCortoBox, validarNombre as validarNombreBox, MAX_LARGO_NOMBRE as MAX_NOMBRE_BOX } from "/js/boxes-grilla.js";
         import { armarDiasBloqueados, planDesbloqueo } from "/js/desbloqueo-selectivo.js";
         import { numeroWhatsApp } from "/js/telefono-wa.js";
         import { armarPedidoKit, lineasPedidoKit, totalLineas, etiquetaLinea, cambiarPrecioLinea, normalizarCantidad as normalizarCantKit, CANT_MAX_KIT } from "/js/kit-cantidades.js";
@@ -5648,6 +5650,17 @@
                 }
                 if (_bgSnap?.exists?.()) { _boxesGrillaGuardados = true; _aplicarConfigBoxes(_bgSnap.data()); }
                 else if (_blSnap?.exists?.()) _aplicarBoxLabels(_blSnap.data().boxes || {});
+                // Rótulos de cada box (qué se hace en cada uno): se cargan una sola vez.
+                if (!(_bgSnap?.exists?.() && _bgSnap.data().rotulos === ROTULOS_VERSION)) {
+                    try {
+                        const _cfg0 = _bgSnap?.exists?.() ? _bgSnap.data() : null;
+                        const _base0 = normalizarBoxes(_cfg0);
+                        const _lista0 = aplicarRotulos([..._base0, ...boxesParaFecha(_cfg0, '9999-12-31').filter(b => !_base0.some(x => x.id === b.id))]);
+                        const _guardar0 = { ...serializarBoxes(_lista0), rotulos: ROTULOS_VERSION, actualizadoEn: serverTimestamp(), actualizadoPor: (auth.currentUser && auth.currentUser.email) || null };
+                        await setDoc(doc(db, 'configuracion', 'boxesGrilla'), _guardar0);
+                        _boxesGrillaGuardados = true; _aplicarConfigBoxes({ boxes: _guardar0.boxes, rotulos: ROTULOS_VERSION });
+                    } catch (_eRot) { console.warn('Rótulos de boxes: no se pudieron guardar', _eRot); }
+                }
 
                 // Reservas del mes: phone solo del campo directo (cross-ref viene en Fase 2)
                 todasLasReservas = snapR.docs.map(d => {
@@ -17218,7 +17231,7 @@ li.letra:first-child { padding-top: 0; }
                     <span class="bxg-pos" title="Posición en la Grilla">${i + 1}</span>
                     <input id="bxg-ico-${b.id}" class="bxg-in bxg-icon" maxlength="4" value="${escapeHtml(b.icon || '')}" aria-label="Ícono de ${escapeHtml(b.title)}">
                     <input id="bxg-nom-${b.id}" class="bxg-in bxg-nombre" maxlength="${MAX_NOMBRE_BOX}" value="${escapeHtml(b.title)}" aria-label="Nombre del box">
-                    <input id="bxg-sub-${b.id}" class="bxg-in" maxlength="40" value="${escapeHtml(b.sub || '')}" aria-label="Descripción de ${escapeHtml(b.title)}">
+                    <input id="bxg-sub-${b.id}" class="bxg-in" maxlength="${MAX_SUB_BOX}" value="${escapeHtml(b.sub || '')}" aria-label="Descripción de ${escapeHtml(b.title)}">
                     <span class="bxg-mov">
                         <button type="button" class="btn-ghost" onclick="bxgMover('${b.id}',-1)" ${i === 0 ? 'disabled' : ''} aria-label="Mover a la izquierda">◀</button>
                         <button type="button" class="btn-ghost" onclick="bxgMover('${b.id}',1)" ${i === n - 1 ? 'disabled' : ''} aria-label="Mover a la derecha">▶</button>
@@ -17247,7 +17260,7 @@ li.letra:first-child { padding-top: 0; }
                 lista = r.lista;
             }
             try {
-                await setDoc(doc(db, 'configuracion', 'boxesGrilla'), { ...serializarBoxes(lista), actualizadoEn: serverTimestamp(), actualizadoPor: (auth.currentUser && auth.currentUser.email) || null });
+                await setDoc(doc(db, 'configuracion', 'boxesGrilla'), { ...serializarBoxes(lista), rotulos: ROTULOS_VERSION, actualizadoEn: serverTimestamp(), actualizadoPor: (auth.currentUser && auth.currentUser.email) || null });
                 _boxesGrillaGuardados = true;
                 _aplicarConfigBoxes({ boxes: serializarBoxes(lista).boxes });
                 _bxgBorrador = null;
@@ -19314,7 +19327,7 @@ li.letra:first-child { padding-top: 0; }
             if (_thead) {
                 const _subCorto = _boxesGrillaGuardados ? {} : { b1: 'General', b4: 'Relax · Drenaje', b3: 'Facial', b2: 'Corporal' };
                 _thead.innerHTML = '<th class="grilla-th-hora">Hora</th>' + GRILLA_BOXES.map(b =>
-                    `<th class="grilla-th-box" data-box="${b.id}"><button type="button" class="gth-marca" onclick="grillaMarcaAbrir('${b.id}')" title="Marcar un horario de ${escapeHtml(b.title)} con color y aviso" aria-label="Marcar horario en ${escapeHtml(b.title)}">🎨</button><span class="gth-full">${b.icon} ${escapeHtml(b.title)}<span class="grilla-box-sub">${escapeHtml(_subCorto[b.id] || b.sub || '')}</span></span><span class="gth-short">${b.icon} ${escapeHtml(nombreCortoBox(b))}</span></th>`).join('');
+                    `<th class="grilla-th-box" data-box="${b.id}"><button type="button" class="gth-marca" onclick="grillaMarcaAbrir('${b.id}')" title="Marcar un horario de ${escapeHtml(b.title)} con color y aviso" aria-label="Marcar horario en ${escapeHtml(b.title)}">🎨</button><span class="gth-full">${b.icon} ${escapeHtml(b.title)}${(() => { const _s = String(_subCorto[b.id] || b.sub || ''); const _i = _s.indexOf(' · '); return _i > 0 ? `<span class="grilla-box-sub">${escapeHtml(_s.slice(0, _i))}</span><span class="grilla-box-det">${escapeHtml(_s.slice(_i + 3))}</span>` : `<span class="grilla-box-sub">${escapeHtml(_s)}</span>`; })()}</span><span class="gth-short">${b.icon} ${escapeHtml(nombreCortoBox(b))}</span></th>`).join('');
             }
 
             // Reservas del día

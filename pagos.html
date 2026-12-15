@@ -461,7 +461,7 @@ async function abrirCuenta(id) {
   $('pie-accion').style.visibility = '';
   renderLista();
   $('detalle').innerHTML = '<p class="vacio">Cargando cuenta…</p>';
-  try { S.cuenta = await leerCuenta(id); }
+  try { KITS.lista = null; await sincronizarKits(id).catch(() => 0); S.cuenta = await leerCuenta(id); }
   catch (e) { $('detalle').innerHTML = `<div class="aviso err">No se pudo leer la cuenta (${E(e.code || e.message)}). <button class="btn chico" onclick="location.reload()">Reintentar</button></div>`; return; }
   if (S.sel !== id) return;
   renderCuenta();
@@ -1399,6 +1399,70 @@ async function comprobante(movId) {
   await armar();
 }
 
+// ═══ Pedidos de kit (panel) → Pagos ═══════════════════════════════════
+// Los pagos que se registran en «Pedidos de kit» se pasan solos a Pagos:
+// un acuerdo por pedido (kit_<pedido>) y un cobro por cada pago
+// (kitpago_<pedido>_<n>). Ids fijos: repetir la sincronización no duplica.
+// Pagos anteriores a Pagos (antes del 1/12/2026) no se copian; se descuentan
+// del total del acuerdo para no inventar deuda.
+const KIT_DESDE = '2026-12-01';
+const KITS = { lista: null, enCurso: null };
+async function leerPedidosKit() {
+  if (KITS.lista) return KITS.lista;
+  try { KITS.lista = (await getDocs(collection(db, 'pedidosKit'))).docs.map((d) => ({ id: d.id, ...d.data() })); } catch (_) { KITS.lista = []; }
+  return KITS.lista;
+}
+const pacienteDeKit = (p) => { const d = String(p.dni || '').replace(/\D/g, ''); return d && S.porId.has(d) ? d : null; };
+async function sincronizarKits(soloPaciente) {
+  if (KITS.enCurso) await KITS.enCurso.catch(() => {});
+  const tarea = (async () => {
+    const pedidos = (await leerPedidosKit()).filter((p) => Array.isArray(p.pagos) && p.pagos.some((x) => (x.fecha || '') >= KIT_DESDE && Number(x.monto) > 0) && !/cancel|anulad/i.test(p.estado || ''));
+    let hechos = 0;
+    const porPac = new Map();
+    pedidos.forEach((p) => { const pid = pacienteDeKit(p); if (pid && (!soloPaciente || pid === soloPaciente)) { if (!porPac.has(pid)) porPac.set(pid, []); porPac.get(pid).push(p); } });
+    for (const [pid, lista] of porPac) {
+      let cuenta = await leerCuenta(pid);
+      for (const p of lista) {
+        const pagos = p.pagos.map((x, i) => ({ i, monto: Math.round(Number(x.monto) || 0), fecha: x.fecha || '' }));
+        const nuevos = pagos.filter((x) => x.fecha >= KIT_DESDE && x.monto > 0 && !cuenta.movs.some((m) => m.id === 'kitpago_' + p.id + '_' + x.i));
+        if (!nuevos.length) continue;
+        const viejos = pagos.filter((x) => x.fecha < KIT_DESDE).reduce((t, x) => t + x.monto, 0);
+        const total = Math.max(0, Math.round(Number(p.totalPedido) || 0) - viejos);
+        const prods = (p.productos || (p.productosDetalle || []).map((d) => d.nombre) || []).filter(Boolean);
+        // ¿Ya se cargó a mano como deuda el mismo kit por el mismo total? Se usa esa.
+        let ac = cuenta.acuerdos.find((a) => a.id === 'kit_' + p.id);
+        if (!ac) ac = cuenta.acuerdos.find((a) => a.estado !== 'anulado' && a.categoria === 'kit' && a.esDeuda && !a.kitPedidoId && a.total === total
+          && !cuenta.movs.some((m) => (m.aplicaciones || []).some((x) => x.acuerdoId === a.id)));
+        if (!ac && total > 0) {
+          ac = { id: 'kit_' + p.id, pacienteId: pid, concepto: 'Kit' + (prods.length ? ' · ' + prods.slice(0, 3).join(', ') + (prods.length > 3 ? '…' : '') : ''), modalidad: 'total', total, cuotas: 1, vencimientos: [null], estado: 'vigente', categoria: 'kit', detalle: prods.join(', ').slice(0, 140) || null, kitPedidoId: p.id };
+          ac.cargos = P.generarCargos(ac);
+          try {
+            await setDoc(doc(db, 'cuentasAcuerdos', ac.id), { ...ac, moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() });
+            const cr = doc(db, 'cuentasPagos', pid);
+            if (!(await getDoc(cr)).exists()) await setDoc(cr, { pacienteId: pid, aplicado: {}, credito: 0, revertidos: {}, version: 0, actualizadoEn: serverTimestamp(), actualizadoPor: operador() });
+          } catch (_) { continue; }
+          cuenta = await leerCuenta(pid);
+        }
+        for (const x of nuevos) {
+          const st = P.estadoCuenta({ acuerdos: cuenta.acuerdos, movimientos: cuenta.movs });
+          const cg = ac ? st.cargos.find((c) => c.acuerdoId === ac.id && c.pendiente > 0) : null;
+          const apl = cg ? Math.min(cg.pendiente, x.monto) : 0;
+          const op = { id: 'kitpago_' + p.id + '_' + x.i, tipo: 'cobro', pacienteId: pid, fechaCobro: x.fecha, medios: { efectivo: 0, transferencia: 0, otro: x.monto }, dinero: x.monto, medioElegido: null, medioDesconocido: true,
+            voucher: null, voucherId: null, creditoUsado: 0, creditoOrigen: [], aplicaciones: apl ? [{ acuerdoId: cg.acuerdoId, cargoId: cg.id, monto: apl }] : [], aCredito: x.monto - apl,
+            categoria: 'kit', detalle: prods.join(', ').slice(0, 140) || null, concepto: ac ? ac.concepto : 'Kit', referencia: '', observacion: 'Pago cargado en «Pedidos de kit»', revierte: null, periodosDeclarados: [], kitPedidoId: p.id };
+          if (P.validarOperacion(op, st)) continue;
+          try { await ejecutarOperacion(op); hechos++; cuenta = await leerCuenta(pid); } catch (_) { /* sin permiso o sin conexión: se reintenta la próxima vez */ }
+        }
+      }
+      if (hechos) S.conCuenta.add(pid);
+    }
+    if (hechos) CAJA = null;
+    return hechos;
+  })();
+  KITS.enCurso = tarea;
+  try { return await tarea; } finally { if (KITS.enCurso === tarea) KITS.enCurso = null; }
+}
+
 // ═══ Deudores: quién debe, cuánto y si ya se le avisó ═══════════════════
 const DD = { datos: null, filtro: 'deben' };
 const conceptoLimpio = (t) => String(t || '').split(' · planilla')[0].trim() || 'Tratamiento';
@@ -1451,7 +1515,7 @@ async function cargarDeudores() {
 async function renderDeudores(recargar) {
   if (!DD.datos || recargar) {
     $('dd-out').innerHTML = '<p class="vacio">Cargando cuentas…</p>';
-    try { DD.datos = await cargarDeudores(); }
+    try { KITS.lista = null; await sincronizarKits().catch(() => 0); DD.datos = await cargarDeudores(); }
     catch (e) { $('dd-out').innerHTML = `<div class="aviso err">No se pudieron leer las cuentas (${E(e.code || e.message)}). <button class="btn chico" id="dd-reint">Reintentar</button></div>`; $('dd-reint').onclick = () => renderDeudores(true); return; }
   }
   pintarDeudores();
@@ -1820,7 +1884,7 @@ async function cargarTodo() {
 }
 function initCaja() {
   if (!$('cj-desde').value) { const h = P.hoyISO(); $('cj-desde').value = P.mesDe(h) + '-01'; $('cj-hasta').value = h; }
-  if (!CAJA) { $('cj-out').innerHTML = '<p class="vacio">Cargando…</p>'; cargarTodo().then(renderCaja).catch((e) => { $('cj-out').innerHTML = `<div class="aviso err">No se pudo leer (${E(e.code || e.message)}).</div>`; }); }
+  if (!CAJA) { $('cj-out').innerHTML = '<p class="vacio">Cargando…</p>'; KITS.lista = null; sincronizarKits().catch(() => 0).then(() => cargarTodo()).then(renderCaja).catch((e) => { $('cj-out').innerHTML = `<div class="aviso err">No se pudo leer (${E(e.code || e.message)}).</div>`; }); }
   else renderCaja();
 }
 $('t-caja').addEventListener('click', (e) => {
