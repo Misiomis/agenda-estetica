@@ -826,6 +826,8 @@ import { auth, db, onAuthStateChanged, collection, getDocs, doc, addDoc, setDoc,
 import "/js/mimar-sesion.js";
 
 // Horario universal — todos los días tienen los mismos slots disponibles
+// Último mes que se puede reservar desde la web (AAAA-MM). Bloqueos, días cerrados y meses bloqueados se respetan igual.
+const MES_MAX_PUBLICO = "2027-01";
 const TODOS_HORARIOS = ['07:30','08:00','08:30','09:00','09:30','10:00','10:30','11:00',
                         '11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00',
                         '15:30','16:00','16:30','17:00','17:30','18:00','18:30','19:00',
@@ -1059,13 +1061,10 @@ function renderCalendario(){
     const y=fechaActual.getFullYear(),m=fechaActual.getMonth();
     const mesNombres=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
     document.getElementById("mes").innerText=`${mesNombres[m]} ${y}`;
-    // Mes máximo habilitado para reservas públicas (ajustar cuando se habilite el siguiente mes)
-    const MAX_MES_ACTIVO_ANIO = 2026;
-    const MAX_MES_ACTIVO_MES  = 11; // 0=ene … 11=dic
     const mesKey=`${y}-${String(m+1).padStart(2,"0")}`;
-    const bloqueado=mesesBloqueados.has(mesKey)||y>MAX_MES_ACTIVO_ANIO||(y===MAX_MES_ACTIVO_ANIO&&m>MAX_MES_ACTIVO_MES);
+    const bloqueado=mesesBloqueados.has(mesKey)||mesKey>MES_MAX_PUBLICO;
     const btnSig=document.getElementById("btnMesSiguiente");
-    btnSig.disabled=bloqueado||(y===MAX_MES_ACTIVO_ANIO&&m>=MAX_MES_ACTIVO_MES);
+    btnSig.disabled=bloqueado||mesKey>=MES_MAX_PUBLICO;
     const cont=document.getElementById("dias");cont.innerHTML="";
     if(bloqueado){cont.innerHTML=`<div style="grid-column:1/-1;padding:28px 20px;text-align:center;border-radius:14px;border:1px dashed rgba(60,179,113,0.16);background:rgba(8,22,16,0.40);">
         <div style="font-size:22px;margin-bottom:10px;">🌿</div>
@@ -1121,7 +1120,7 @@ function mostrarAviso(titulo,msg){
     document.getElementById("modalMimar").style.display="flex";
 }
 document.getElementById("btnFinalizarModal").onclick=()=>document.getElementById("modalMimar").style.display="none";
-document.getElementById("btnMesSiguiente").onclick=async()=>{const y=fechaActual.getFullYear(),m=fechaActual.getMonth();if(y>2026||(y===2026&&m>=11))return;fechaActual=new Date(y,m+1,1);await cargarReservasMes();renderCalendario();};
+document.getElementById("btnMesSiguiente").onclick=async()=>{const y=fechaActual.getFullYear(),m=fechaActual.getMonth();if(`${y}-${String(m+1).padStart(2,"0")}`>=MES_MAX_PUBLICO)return;fechaActual=new Date(y,m+1,1);await cargarReservasMes();renderCalendario();};
 document.getElementById("btnMesAnterior").onclick=async()=>{fechaActual=new Date(fechaActual.getFullYear(),fechaActual.getMonth()-1,1);await cargarReservasMes();renderCalendario();};
 (function(){const grid=document.getElementById("dias");if(!grid)return;let sx=0;grid.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;},{passive:true});grid.addEventListener("touchend",e=>{const diff=sx-e.changedTouches[0].clientX;if(Math.abs(diff)>60){if(diff>0)document.getElementById("btnMesSiguiente").click();else document.getElementById("btnMesAnterior").click();}},{passive:true});})();
 
