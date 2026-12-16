@@ -3074,6 +3074,7 @@
                             <a class="hdr-drop-item" href="/reloj/" target="_blank" rel="noopener" role="menuitem"><span class="hdi-ico" aria-hidden="true">🕒</span>Reloj recepción</a>
                             <a class="hdr-drop-item" href="/doctora/" target="_blank" rel="noopener" role="menuitem"><span class="hdi-ico" aria-hidden="true">🩺</span>Pacientes de la Doctora</a>
                             <button class="hdr-drop-item btn-nav" id="btn-control" onclick="navegar('control')" role="menuitem"><span class="hdi-ico" aria-hidden="true">⚙️</span>Configuración</button>
+                            <button class="hdr-drop-item btn-nav" id="btn-temporadas" onclick="navegar('temporadas')" role="menuitem"><span class="hdi-ico" aria-hidden="true">🎄</span>Apariencia y temporadas</button>
                             <div class="hdr-drop-divider"></div>
                             <button class="hdr-drop-item hdr-drop-danger" onclick="cerrarSesion()" role="menuitem"><span class="hdi-ico" aria-hidden="true">↪</span>Salir</button>
                         </div>
@@ -3091,6 +3092,7 @@
                         <a class="hdr-drop-item" href="/admin-depi-gime.html" target="_blank" rel="noopener" role="menuitem"><span class="hdi-ico" aria-hidden="true">💼</span>Panel Gimena</a>
                         <a class="hdr-drop-item" href="/reloj/" target="_blank" rel="noopener" role="menuitem"><span class="hdi-ico" aria-hidden="true">🕒</span>Reloj recepción</a>
                         <a class="hdr-drop-item" href="/doctora/" target="_blank" rel="noopener" role="menuitem"><span class="hdi-ico" aria-hidden="true">🩺</span>Pacientes de la Doctora</a>
+                        <button class="hdr-drop-item" onclick="navegar('temporadas')" role="menuitem"><span class="hdi-ico" aria-hidden="true">🎄</span>Apariencia y temporadas</button>
                         <div class="hdr-drop-divider"></div>
                         <button class="hdr-drop-item hdr-drop-danger" onclick="cerrarSesion()" role="menuitem"><span class="hdi-ico" aria-hidden="true">↪</span>Salir</button>
                     </div>
@@ -3350,6 +3352,7 @@
                 <a class="bsh-item" href="/reloj/" target="_blank" rel="noopener" style="text-decoration:none;">Reloj recepción</a>
                 <a class="bsh-item" href="/doctora/" target="_blank" rel="noopener" style="text-decoration:none;">Pacientes de la Doctora</a>
                 <button class="bsh-item" onclick="navegar('control');cerrarBottomSheet()">Configuración</button>
+                <button class="bsh-item" onclick="navegar('temporadas');cerrarBottomSheet()">Apariencia y temporadas</button>
             </div>
             <div class="bsh-divider"></div>
             <div class="bsh-section">
@@ -4005,7 +4008,13 @@
                 </div>
             </div>
 
+            <div id="sec-temporadas" class="section" aria-label="Apariencia y temporadas"></div>
+
             <div id="sec-control" class="section">
+                <div class="detalle-dia-card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <div><h3 style="margin:0;font-family:'Playfair Display',serif;font-size:1.25em;">🎄 Apariencia y temporadas</h3><p style="font-size:13px;margin:4px 0 0;">Navidad, Fin de Año, Verano y todas las fechas del año: cambian solas. Mantenelas, extendelas o apagalas desde acá.</p></div>
+                    <button class="btn-mini" onclick="navegar('temporadas')">Abrir</button>
+                </div>
 
                 <!-- HORARIOS SÁBADOS -->
                 <div class="detalle-dia-card" style="margin-bottom:16px;">
@@ -16082,7 +16091,7 @@ li.letra:first-child { padding-top: 0; }
             document.getElementById(`sec-${s}`)?.classList.add('active');
             document.getElementById(`btn-${s}`)?.classList.add('active');
             // "Más" se resalta si la sección está dentro de ese dropdown
-            const _masItems = ['buscar','cursos','pedidos-kit','servicios','export','ultimos-movimientos','control','control-consultas','preparar-jornada'];
+            const _masItems = ['buscar','cursos','pedidos-kit','servicios','export','ultimos-movimientos','control','temporadas','control-consultas','preparar-jornada'];
             if (_masItems.includes(s)) document.getElementById('btnMas')?.classList.add('active');
             // Bottom nav: marcar item activo por data-section
             document.querySelectorAll('.bni').forEach(x => x.classList.remove('active'));
@@ -16095,6 +16104,7 @@ li.letra:first-child { padding-top: 0; }
             if (s === 'pendientes-reagendar') window.dmPendientesCargar?.();
             if (s === 'pedidos-kit') window.cargarPedidosKit();
             if (s === 'control') window.cargarSeccionControl();
+            if (s === 'temporadas') import('/js/temporadas/admin-temporadas.js').then((m) => m.abrirTemporadas()).catch((e) => { console.error(e); window.mostrarAviso?.('No se pudo abrir Apariencia y temporadas. Recargá la página.'); });
             if (s === 'servicios') { gsCargar(); blRender(); }
             if (s === 'export') { window.cargarJornadaStatus?.(); expDepiInit(); }
             if (s === 'clientes') filtrarListadoClientes();
@@ -21605,5 +21615,6 @@ li.letra:first-child { padding-top: 0; }
         <span class="adm-foot-links"><a href="#" onclick="navegar('acciones-urgentes');return false">Acciones urgentes</a><a href="#" onclick="mostrarUltimosMovimientos();return false">Movimientos</a><a href="/admin-depi-gime.html" target="_blank" rel="noopener">Panel Gimena</a><a href="#" onclick="navegar('control');return false">Configuración</a></span>
     </footer>
     <script src="/js/shared-footer.js"></script>
+<script type="module" async src="/js/temporadas/decoracion.js"></script>
 </body>
 </html>
