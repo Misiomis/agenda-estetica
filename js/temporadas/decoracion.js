@@ -17,7 +17,7 @@ const PREVIEW = P.get('tm_preview') === '1';
 const FECHA_FIJA = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(P.get('tm_fecha') || '') ? (P.get('tm_fecha').length === 10 ? P.get('tm_fecha') + 'T12:00' : P.get('tm_fecha')) : null;
 const CACHE = 'mimar_temporadas_cfg';
 const OCULTO = 'mimar_tm_oculto';
-const CSS_URL = new URL('./temporadas.css?v=20261216', import.meta.url).href;
+const CSS_URL = new URL('./temporadas.css?v=20261217', import.meta.url).href;
 
 function paginaActual() {
   const forz = P.get('tm_pagina') || document.documentElement.dataset.tmPagina;
