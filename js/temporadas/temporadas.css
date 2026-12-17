@@ -189,6 +189,39 @@ html[data-tm-en="inicio"] .tm-monstera { left: calc(100% - clamp(36px, 7vw, 110p
 }
 @keyframes tm-asomar-lado { 0%, 100% { transform: translateX(14px) rotate(-14deg); } 18%, 70% { transform: translateX(0) rotate(-20deg); } }
 
+
+/* ── Ambiente de toda la pantalla ───────────────────────────────────── */
+.tm-guirnalda.tm-fija { position: fixed; top: 0; bottom: auto; z-index: 60; }
+.tm-acento.tm-fija { position: fixed; top: 0; bottom: auto; z-index: 60; }
+.tm-ambiente { position: fixed; inset: 0; z-index: 55; pointer-events: none !important; overflow: hidden; }
+.tm-ambiente i { position: absolute; top: -12px; border-radius: 50%; background: radial-gradient(circle, #fff 0 35%, rgba(255,255,255,.55) 60%, rgba(255,255,255,0) 72%);
+  opacity: 0; animation: tm-nevar var(--dur) linear var(--del) infinite; will-change: transform; }
+.tm-ambiente.tm-claro i { background: radial-gradient(circle, #BFD0E0 0 40%, rgba(150,175,200,.5) 62%, rgba(150,175,200,0) 74%); }
+.tm-ambiente.tm-dorado i { background: radial-gradient(circle, #FFF4DD 0 25%, #E9C877 50%, rgba(216,183,106,0) 72%); }
+@keyframes tm-nevar {
+  0% { transform: translate(0, 0); opacity: 0; }
+  6% { opacity: var(--op, .7); }
+  50% { transform: translate(calc(var(--der) * -0.6), 52vh); }
+  92% { opacity: var(--op, .7); }
+  100% { transform: translate(var(--der), 104vh); opacity: 0; }
+}
+.tm-vuelo { position: fixed; left: 0; z-index: 70; width: clamp(180px, 20vw, 280px); pointer-events: none !important;
+  animation: tm-cruzar 17s linear forwards; filter: drop-shadow(0 8px 14px rgba(0,0,0,.28)); }
+.tm-vuelo > svg { display: block; width: 100%; height: auto; overflow: visible; animation: tm-ondular 3.4s ease-in-out infinite; }
+.tm-vuelo-b { animation-name: tm-cruzar-b; }
+.tm-vuelo-b > svg { transform: scaleX(-1); animation-name: tm-ondular-b; }
+@keyframes tm-cruzar { from { transform: translateX(-320px); } to { transform: translateX(calc(100vw + 40px)); } }
+@keyframes tm-cruzar-b { from { transform: translateX(calc(100vw + 40px)); } to { transform: translateX(-320px); } }
+@keyframes tm-ondular { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-18px) rotate(2deg); } }
+@keyframes tm-ondular-b { 0%, 100% { transform: scaleX(-1) translateY(0) rotate(-3deg); } 50% { transform: scaleX(-1) translateY(-18px) rotate(2deg); } }
+.tm-patas { animation: tm-galope .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes tm-galope { from { transform: skewX(-12deg); } to { transform: skewX(12deg); } }
+.tm-nariz { animation: tm-titilar 1.2s ease-in-out infinite; }
+.tm-saludo-trineo { transform-box: fill-box; transform-origin: 0 100%; animation: tm-saludo 1s ease-in-out infinite; }
+@media (max-width: 700px) { .tm-vuelo { animation-duration: 11s; } }
+html.tm-pausa .tm-ambiente i, html.tm-pausa .tm-vuelo, html.tm-pausa .tm-vuelo * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .tm-ambiente, .tm-vuelo { display: none !important; } }
+
 /* ── Accesibilidad y rendimiento ────────────────────────────────────── */
 html.tm-pausa .tm-escena *, html.tm-pausa .tm-guirnalda *, html.tm-pausa .tm-acento, html.tm-pausa .tm-escena { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {

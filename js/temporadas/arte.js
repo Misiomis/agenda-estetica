@@ -241,3 +241,37 @@ export function ramoFlores(c1 = '#E7B3A3', c2 = '#D8B76A', hoja = '#6E9B6E') {
   <path d="M40 92 60 118 80 92Z" fill="${c2}" opacity=".85"/>
   ${[[52, 50, 18, c1], [74, 48, 16, c1], [36, 64, 13, c2], [90, 66, 13, c1], [62, 32, 14, c2]].map(([x, y, s, c]) => `<use href="#tm-s-flor" x="${x - s}" y="${y - s}" width="${s * 2}" height="${s * 2}" style="color:${c}"/>`).join('')}</svg>`;
 }
+
+// ── Papá Noel en trineo con renos (cruza la pantalla cada tanto) ─────────
+export function trineo() {
+  const reno = (x, nariz) => `<g transform="translate(${x} 0)">
+    <path d="M6 44 2 62M14 46 12 64M34 46 38 64M42 44 48 62" stroke="#6B4A2E" stroke-width="3" stroke-linecap="round" class="tm-patas"/>
+    <ellipse cx="25" cy="40" rx="23" ry="11" fill="#9A6A42"/>
+    <ellipse cx="22" cy="44" rx="14" ry="5" fill="#C8A07A" opacity=".7"/>
+    <path d="M42 36C48 26 52 22 56 20" stroke="#9A6A42" stroke-width="8" stroke-linecap="round"/>
+    <ellipse cx="60" cy="18" rx="9" ry="6.5" fill="#9A6A42"/>
+    <path d="M55 12C52 4 48 2 44 0M53 8 48 6M60 12C62 4 66 1 70 0M64 6 69 5" stroke="#5A3B22" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <circle cx="61" cy="15" r="1.4" fill="#1d130c"/>
+    <circle cx="68.5" cy="19" r="${nariz ? 3.6 : 2.4}" fill="${nariz ? '#E0414A' : '#3A2618'}"${nariz ? ' class="tm-nariz"' : ''}/>
+    <path d="M38 34 46 31" stroke="#D8B76A" stroke-width="2.5"/>
+    <circle cx="40" cy="36" r="2" fill="#F4D995"/></g>`;
+  return `<svg viewBox="-40 -8 330 96" aria-hidden="true" focusable="false">
+  <g class="tm-estela">${[[-30, 40, 2.2], [-16, 30, 1.6], [-8, 50, 1.8], [-36, 56, 1.4], [-22, 62, 2]].map(([x, y, r], i) => `<circle class="tm-titila" style="--d:${i * 0.3}s" cx="${x}" cy="${y}" r="${r}" fill="#F6D27A"/>`).join('')}</g>
+  <path d="M100 56C140 44 180 34 220 34M100 58C150 50 190 44 220 46" stroke="#D8B76A" stroke-width="1.4" fill="none" opacity=".9"/>
+  ${reno(186, false)}${reno(232, true)}
+  <path d="M8 60C0 60 -2 70 8 72H96C104 72 110 66 110 60" fill="none" stroke="#D8B76A" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M14 30H88C96 30 100 36 98 44L94 60H18C10 60 6 50 8 40Z" fill="#B6353B"/>
+  <path d="M14 30H88C96 30 100 36 98 44" fill="none" stroke="#F4D995" stroke-width="2.5"/>
+  <path d="M22 44C34 50 60 50 78 44" fill="none" stroke="#F4D995" stroke-width="1.5" opacity=".8"/>
+  <rect x="58" y="20" width="16" height="12" rx="2" fill="#2E8A5E"/><path d="M66 20V32M58 26H74" stroke="#F4D995" stroke-width="2"/>
+  <rect x="74" y="24" width="11" height="8" rx="2" fill="#F4D995"/>
+  <path d="M26 30C26 16 34 10 44 10 54 10 60 18 58 30Z" fill="#C8414A"/>
+  <circle cx="44" cy="6" r="8" fill="#F3C7A6"/>
+  <path d="M36 6C36 16 52 16 52 6 50 12 38 12 36 6Z" fill="#FBF5EA"/>
+  <path d="M35 2C38 -8 50 -10 56 -4L60 0" fill="#C8414A"/><circle cx="60" cy="1" r="3" fill="#FBF5EA"/>
+  <rect x="34" y="-1" width="21" height="5" rx="2.5" fill="#FBF5EA"/>
+  <circle cx="47" cy="4" r="1.1" fill="#3A2A22"/>
+  <g class="tm-saludo-trineo"><path d="M54 18 66 6" stroke="#C8414A" stroke-width="6" stroke-linecap="round"/><circle cx="67" cy="5" r="4" fill="#FBF5EA"/></g>
+  <path d="M26 30H58" stroke="#FBF5EA" stroke-width="4" stroke-linecap="round"/>
+  </svg>`;
+}

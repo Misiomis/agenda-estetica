@@ -58,7 +58,7 @@ async function sincronizarHora() {
 
 // ── Utilidades DOM ──────────────────────────────────────────────────────
 const esCelu = () => matchMedia('(max-width: 700px)').matches;
-const quitarTodo = () => document.querySelectorAll('[data-tm]').forEach((n) => n.remove());
+const quitarTodo = () => { clearTimeout(E.timerVuelo); document.querySelectorAll('[data-tm]').forEach((n) => n.remove()); };
 function nodo(html, clase, extra = {}) {
   const d = document.createElement('div');
   d.className = clase; d.setAttribute('data-tm', ''); d.setAttribute('aria-hidden', 'true');
@@ -77,7 +77,7 @@ function asegurarEstilos() {
 }
 const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 function encabezado() {
-  for (const sel of ['.nav-wrapper', '.kf-top', 'body > header:not(.hero)', '.header', '.topbar', 'nav.navbar']) {
+  for (const sel of ['.nav-wrapper', '.kf-top', 'body > header:not(.hero)', '.header', 'nav.navbar']) {
     const el = [...document.querySelectorAll(sel)].find(visible); if (el) return el;
   }
   return null;
@@ -211,6 +211,42 @@ function complementos(esc, r, nivel) {
   });
 }
 
+// ── Ambiente de toda la pantalla: nieve / destellos y Papá Noel en trineo ─
+const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fondoClaro() {
+  const c = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);
+  if (!c || (c[3] !== undefined && Number(c[3]) === 0)) return false;
+  return (Number(c[0]) * 299 + Number(c[1]) * 587 + Number(c[2]) * 114) / 1000 > 170;
+}
+function ambiente(T, tema, int) {
+  const el = T.elementos || {};
+  const claro = fondoClaro();
+  if ((el.nieve || el.destellos) && !sinMovimiento()) {
+    const capa = nodo('', 'tm-ambiente' + (claro ? ' tm-claro' : '') + (el.destellos && !el.nieve ? ' tm-dorado' : ''));
+    const r = A.azar(77), n = Math.round((esCelu() ? 18 : 34) * (0.5 + int * 0.7));
+    let h = '';
+    for (let i = 0; i < n; i++) {
+      const tam = 2 + r() * 4.5, dur = 12 + r() * 14;
+      h += `<i style="left:${(r() * 100).toFixed(1)}%;width:${tam.toFixed(1)}px;height:${tam.toFixed(1)}px;--dur:${dur.toFixed(1)}s;--del:${(-r() * dur).toFixed(1)}s;--der:${Math.round((r() - 0.5) * 80)}px;--op:${(0.35 + r() * 0.5).toFixed(2)}${tam < 3.2 ? ';filter:blur(.4px)' : ''}"></i>`;
+    }
+    capa.innerHTML = h; document.body.appendChild(capa);
+  }
+  if (el.santaVuela && !sinMovimiento()) programarVuelo(PREVIEW ? 1500 : 5000 + Math.random() * 7000);
+}
+function programarVuelo(ms) {
+  clearTimeout(E.timerVuelo);
+  E.timerVuelo = setTimeout(() => {
+    if (!document.hidden) {
+      const v = nodo(A.trineo(), 'tm-vuelo' + (Math.random() < 0.5 ? ' tm-vuelo-b' : ''));
+      v.style.top = (6 + Math.random() * (esCelu() ? 22 : 30)).toFixed(1) + 'vh';
+      v.addEventListener('animationend', (e) => { if (e.target === v) v.remove(); });
+      document.body.appendChild(v);
+      setTimeout(() => v.remove(), 30000);
+    }
+    programarVuelo(PREVIEW ? 22000 : 70000 + Math.random() * 80000);
+  }, ms);
+}
+
 // ── Dibujo ──────────────────────────────────────────────────────────────
 let ultimoAncho = 0;
 function dibujar() {
@@ -233,20 +269,23 @@ function dibujar() {
 
   // 1) Encabezado: guirnalda de luces o línea de acento.
   const hero = heroDe();
-  const cab = encabezado() || hero;
+  let cab = encabezado() || hero;
+  // Paneles sin encabezado (Admin Depilación): tira fija arriba de la pantalla.
+  if (!cab && E.pagina === 'admin' && document.querySelector('.sidebar, .main-content')) cab = document.body;
   // El panel admin muestra el encabezado recién después de iniciar sesión: reintenta.
   clearTimeout(E.reintento);
   if (!cab && (E.intentos = (E.intentos || 0) + 1) < 40) E.reintento = setTimeout(dibujar, 1500);
   if (cab) {
-    posicionar(cab);
+    if (cab !== document.body) posicionar(cab);
     const chica = nivel === 'minima' || E.pagina === 'admin';
     if (el.luces) {
-      const g = nodo('', 'tm-guirnalda' + (chica ? ' tm-chica' : '') + (cab === hero ? ' tm-arriba' : ''));
+      const g = nodo('', 'tm-guirnalda' + (chica ? ' tm-chica' : '') + (cab === hero ? ' tm-arriba' : '') + (cab === document.body ? ' tm-fija' : ''));
       ultimoAncho = cab.clientWidth || innerWidth;
       g.innerHTML = A.guirnalda(ultimoAncho, { colores: tema === 'finanio' ? FIN_LUCES : NAV_LUCES, paso: chica ? 64 : 86, alto: chica ? 14 : 22 });
       cab.appendChild(g);
-    } else cab.appendChild(nodo('', 'tm-acento' + (cab === hero ? ' tm-arriba' : '')));
+    } else cab.appendChild(nodo('', 'tm-acento' + (cab === hero ? ' tm-arriba' : '') + (cab === document.body ? ' tm-fija' : '')));
   }
+  ambiente(T, tema, int);
   if (nivel === 'minima') return;
 
   // 2) Escena dentro del hero (siempre por debajo del contenido).
