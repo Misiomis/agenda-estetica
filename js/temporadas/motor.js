@@ -60,7 +60,7 @@ export const TEMAS = {
   original:   { nombre: 'Original', descripcion: 'El diseño de siempre, sin decoración.', paleta: { a: '#3CB371', b: '#4ADE80', c: '#D9B866', d: '#0E1A14' }, elementos: {} },
   sobrio:     { nombre: 'Sobrio (fecha conmemorativa)', descripcion: 'Presentación respetuosa, sin decoración festiva ni campañas.', paleta: { a: '#9DB3A8', b: '#C9D6CD', c: '#E8EEE9', d: '#0E1A14' }, elementos: {} },
   navidad:    { nombre: 'Navidad', descripcion: 'Navidad de verano: luces cálidas, arbolitos, Papá Noel y detalles dorados.', paleta: { a: '#D8B76A', b: '#B6353B', c: '#F4D995', d: '#102D22' },
-                elementos: { luces: true, nieve: true, santaVuela: true, papaNoel: true, arboles: true, regalos: true, esferas: true, ramas: true, estrellas: true, particulas: true, separadores: true, pie: true, mensaje: true },
+                elementos: { luces: true, nieve: true, santaVuela: false, papaNoel: true, arboles: true, regalos: true, esferas: true, ramas: true, estrellas: true, particulas: true, separadores: true, pie: true, mensaje: true },
                 mensajes: ['En estas Fiestas, regalate un momento para vos.', 'Que estas Fiestas te encuentren disfrutando de lo que te hace bien.', 'Desde Espacio Mimar T te deseamos una hermosa Navidad.'] },
   finanio:    { nombre: 'Fin de Año', descripcion: 'Dorado champagne, destellos, confeti fino y fuegos artificiales discretos.', paleta: { a: '#D8B76A', b: '#F4D995', c: '#FFF4DD', d: '#0F1F19' },
                 elementos: { luces: true, destellos: true, fuegos: true, confeti: true, brindis: true, estrellas: true, particulas: true, separadores: true, pie: true, mensaje: true, cuentaRegresiva: false },

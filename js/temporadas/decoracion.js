@@ -17,7 +17,7 @@ const PREVIEW = P.get('tm_preview') === '1';
 const FECHA_FIJA = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(P.get('tm_fecha') || '') ? (P.get('tm_fecha').length === 10 ? P.get('tm_fecha') + 'T12:00' : P.get('tm_fecha')) : null;
 const CACHE = 'mimar_temporadas_cfg';
 const OCULTO = 'mimar_tm_oculto';
-const CSS_URL = new URL('./temporadas.css?v=20261217', import.meta.url).href;
+const CSS_URL = new URL('./temporadas.css?v=20261217c', import.meta.url).href;
 
 function paginaActual() {
   const forz = P.get('tm_pagina') || document.documentElement.dataset.tmPagina;
@@ -270,20 +270,25 @@ function dibujar() {
   // 1) Encabezado: guirnalda de luces o línea de acento.
   const hero = heroDe();
   let cab = encabezado() || hero;
-  // Paneles sin encabezado (Admin Depilación): tira fija arriba de la pantalla.
-  if (!cab && E.pagina === 'admin' && document.querySelector('.sidebar, .main-content')) cab = document.body;
+  // Paneles sin encabezado (Admin Depilación): arriba del contenido principal.
+  if (!cab && E.pagina === 'admin') cab = [...document.querySelectorAll('.main-content, main')].find(visible) || null;
   // El panel admin muestra el encabezado recién después de iniciar sesión: reintenta.
   clearTimeout(E.reintento);
   if (!cab && (E.intentos = (E.intentos || 0) + 1) < 40) E.reintento = setTimeout(dibujar, 1500);
   if (cab) {
-    if (cab !== document.body) posicionar(cab);
-    const chica = nivel === 'minima' || E.pagina === 'admin';
+    posicionar(cab);
+    // Las luces van DETRÁS de los textos y botones: en el encabezado, capa
+    // aislada con z-index -1; en el hero, justo encima del fondo (z 1 < contenido).
+    const enHero = cab === hero;
+    if (!enHero) cab.style.isolation = 'isolate';
+    const ubicar = (n) => { if (!enHero) return cab.appendChild(n); const fondo = [...cab.querySelectorAll(':scope > .hero-bg, :scope > .hero-glass-overlay, :scope > .hero-img-bg')].pop(); if (fondo) fondo.after(n); else cab.prepend(n); };
+    const chica = nivel === 'minima' || E.pagina === 'admin' || innerWidth < 1100; // en celu/tablet: fina, pegada al borde inferior
     if (el.luces) {
-      const g = nodo('', 'tm-guirnalda' + (chica ? ' tm-chica' : '') + (cab === hero ? ' tm-arriba' : '') + (cab === document.body ? ' tm-fija' : ''));
+      const g = nodo('', 'tm-guirnalda' + (chica ? ' tm-chica' : '') + (enHero || cab.matches('.main-content, main') ? ' tm-arriba' : '') + (enHero ? ' tm-en-hero' : ' tm-detras'));
       ultimoAncho = cab.clientWidth || innerWidth;
       g.innerHTML = A.guirnalda(ultimoAncho, { colores: tema === 'finanio' ? FIN_LUCES : NAV_LUCES, paso: chica ? 64 : 86, alto: chica ? 14 : 22 });
-      cab.appendChild(g);
-    } else cab.appendChild(nodo('', 'tm-acento' + (cab === hero ? ' tm-arriba' : '') + (cab === document.body ? ' tm-fija' : '')));
+      ubicar(g);
+    } else ubicar(nodo('', 'tm-acento' + (enHero || cab.matches('.main-content, main') ? ' tm-arriba' : '') + (enHero ? ' tm-en-hero' : ' tm-detras')));
   }
   ambiente(T, tema, int);
   if (nivel === 'minima') return;
