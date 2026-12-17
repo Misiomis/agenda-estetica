@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <script src="/js/dialogo-mimar.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin — Depilación · Espacio Mimar T</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -2867,7 +2868,7 @@
     window.limpiarReservasDia = async () => {
         const fecha = _diaSeleccionado;
         if (!fecha) return;
-        if (!confirm(`¿Borrar TODAS las reservas y bloqueos del día ${fecha}? Esta acción no se puede deshacer.`)) return;
+        if (!(await window.mimarConfirmar({ titulo: '¿Borrar todo el día?', texto: `Se borran TODAS las reservas y bloqueos del ${fecha}. Esta acción no se puede deshacer.`, si: 'Sí, borrar todo', tono: 'peligro' }))) return;
         try {
             const [snapR, snapEx] = await Promise.all([
                 getDocs(query(collection(db, COLECCION), where('fecha', '==', fecha))),
@@ -2884,7 +2885,7 @@
             await verDia(fecha);
             await cargarCalendario();
         } catch(e) {
-            alert('Error al limpiar: ' + e.message);
+            window.mimarAviso({ titulo: 'No se pudo limpiar el día', texto: e.message, tono: 'peligro' });
         }
     };
 
@@ -3051,8 +3052,8 @@
         renderServiciosAdmin();
     };
 
-    window.eliminarComboDepi = (gi, ci) => {
-        if (!confirm('¿Eliminar este combo?')) return;
+    window.eliminarComboDepi = async (gi, ci) => {
+        if (!(await window.mimarConfirmar({ titulo: '¿Eliminar este combo?', texto: 'Deja de mostrarse en la página de reservas de depilación.', si: 'Sí, eliminar', tono: 'peligro' }))) return;
         if (_combosDepi[gi]) _combosDepi[gi].combos.splice(ci, 1);
         _populateServicioSelect();
         renderServiciosAdmin();
@@ -3078,7 +3079,7 @@
             msg.style.display = 'block';
             setTimeout(() => { msg.style.display = 'none'; }, 3000);
             _populateServicioSelect();
-        } catch(e) { alert('Error al guardar: ' + e.message); }
+        } catch(e) { window.mimarAviso({ titulo: 'No se pudo guardar', texto: e.message, tono: 'peligro' }); }
     };
 
     const cargarDuraciones = async () => {
@@ -3136,7 +3137,7 @@
             msg.style.display = 'block';
             setTimeout(() => { msg.style.display = 'none'; }, 3000);
         } catch(e) {
-            alert('Error al guardar: ' + e.message);
+            window.mimarAviso({ titulo: 'No se pudo guardar', texto: e.message, tono: 'peligro' });
         }
     };
 
@@ -3198,7 +3199,7 @@
             const msg = document.getElementById('preciosGuardadoMsg');
             msg.style.display = 'block';
             setTimeout(() => { msg.style.display = 'none'; }, 3000);
-        } catch(e) { alert('Error al guardar: ' + e.message); }
+        } catch(e) { window.mimarAviso({ titulo: 'No se pudo guardar', texto: e.message, tono: 'peligro' }); }
     };
 
     // Cargar datos al entrar a cada sección

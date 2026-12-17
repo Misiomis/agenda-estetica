@@ -184,7 +184,7 @@ export const idRadianteDeReserva = (r) => r.radianteId || 'res_' + r.id;
 //   estado(reservaId)     → { existe, activa, fecha, hora, ... } | null
 //   crear(turno)          → id de la reserva creada en Box 1
 //   actualizar(reservaId, cambios) / borrar(reservaId)
-export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), pacientes = () => [], numeroWhatsApp = (t) => String(t || '').replace(/\D/g, ''), ultimoDrenaje = () => null, grilla = null }) {
+export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => (window.mimarAviso ? window.mimarAviso(m) : console.warn(m)), pacientes = () => [], numeroWhatsApp = (t) => String(t || '').replace(/\D/g, ''), ultimoDrenaje = () => null, grilla = null }) {
   const { db, collection, getDocs, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, setDoc } = fb;
   if (!document.getElementById('mrCss')) { const st = document.createElement('style'); st.id = 'mrCss'; st.textContent = CSS; document.head.appendChild(st); }
   else document.getElementById('mrCss').textContent = CSS;
@@ -436,7 +436,7 @@ export function iniciarMimarRadiante({ fb, contenedor, aviso = (m) => alert(m), 
   }
 
   async function borrar(t) {
-    if (!confirm(`¿Eliminar el turno de ${t.nombre} (${t.hora})?`)) return;
+    if (!(await (window.mimarConfirmar ? window.mimarConfirmar({ titulo: '¿Eliminar este turno?', texto: `${t.nombre} · ${t.hora} hs`, si: 'Sí, eliminar', tono: 'peligro' }) : Promise.resolve(false)))) return;
     try {
       if (grilla && t.reservaId) await grilla.borrar(t.reservaId);
       await deleteDoc(doc(db, COLECCION, t.id)); aviso(grilla && t.reservaId ? 'Turno eliminado (también de la Grilla)' : 'Turno eliminado'); await cargar();

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <script src="/js/dialogo-mimar.js"></script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -4448,7 +4449,7 @@
             const { coleccion, docId, tipoMensaje, nombre } = _pendienteConfirmarEnvioAdmin;
             _pendienteConfirmarEnvioAdmin = null;
             setTimeout(async () => {
-                const enviado = confirm(`¿Enviaste el mensaje a ${nombre}?\n\nAceptar = sí lo envié · Cancelar = todavía no`);
+                const enviado = await window.mimarConfirmar({ titulo: '¿Pudiste enviar el mensaje?', texto: `Volviste de WhatsApp. Contanos si el mensaje a ${nombre} ya salió, así queda registrado.`, si: 'Sí, lo envié', no: 'Todavía no', tono: 'whatsapp' });
                 try {
                     const operador = auth.currentUser ? { uid: auth.currentUser.uid, email: auth.currentUser.email } : null;
                     await registrarContactoEstado({ setDoc, doc, serverTimestamp, db, coleccion, docId, tipoMensaje, estado: enviado ? "enviado" : "no_enviado", operador });
@@ -4929,7 +4930,7 @@
                 contenedor: cont,
                 // Cada turno de Radiante también está en la Grilla (Box 1) y al revés.
                 grilla: { reservasDelDia: _radReservasDelDia, estado: _radEstadoReserva, crear: _radCrearReserva, actualizar: _radActualizarReserva, borrar: _radBorrarReserva },
-                aviso: (m) => window.mostrarAviso ? window.mostrarAviso(m) : alert(m),
+                aviso: (m) => window.mostrarAviso ? window.mostrarAviso(m) : window.mimarAviso(m),
                 pacientes: () => todasLosPacientes,
                 numeroWhatsApp: (t) => (typeof numeroWhatsApp === 'function' ? numeroWhatsApp(t) : String(t || '').replace(/\D/g, '')),
                 // Última sesión de drenaje / masajes / detox / presoterapia en la
@@ -8250,7 +8251,7 @@
         }
         window.eliminarConsultaDefinitiva = async (consultaId) => {
             const c = todasLasConsultas.find(x => x.id === consultaId);
-            if (!confirm(`¿Eliminar definitivamente la consulta de ${(c && c.nombre) || 'esta paciente'}${c && c.hora ? ' (' + c.hora + ' hs)' : ''}? No se puede deshacer.`)) return;
+            if (!(await window.mimarConfirmar({ titulo: '¿Eliminar esta consulta?', texto: `Se borra definitivamente la consulta de ${(c && c.nombre) || 'esta paciente'}${c && c.hora ? ' (' + c.hora + ' hs)' : ''}. No se puede deshacer.`, si: 'Sí, eliminar' }))) return;
             try {
                 mostrarLoader(true);
                 await deleteDoc(doc(db, 'consultas', consultaId));
@@ -8744,7 +8745,7 @@
             } catch (e) { console.error(e); mostrarAviso('No se pudo guardar la lista'); }
         };
         window.suspNuevaLista = async () => {
-            const nombre = (prompt('Nombre de la nueva lista (ej: Pacientes de cursos):') || '').trim().slice(0, 40);
+            const nombre = ((await window.mimarPedir({ titulo: 'Nueva lista de pacientes', etiqueta: 'Nombre de la lista', placeholder: 'Ej.: Pacientes de cursos', si: 'Crear lista', obligatorio: true })) || '').trim().slice(0, 40);
             if (!nombre) return;
             await _suspCargar(true);
             if (_listas.some(l => l.nombre.toLowerCase() === nombre.toLowerCase())) { mostrarAviso('Ya hay una lista con ese nombre'); return; }
@@ -10792,7 +10793,7 @@ li.letra:first-child { padding-top: 0; }
                 // La bienvenida por WhatsApp se prepara como link wa.me — solo
                 // abre WhatsApp con el texto precargado, la admin decide si la manda.
                 if (esPacienteNuevo && phone) {
-                    if (confirm(`¿Abrir WhatsApp para enviar un mensaje de bienvenida a ${fullName}?`)) {
+                    if (await window.mimarConfirmar({ titulo: '¿Le mandamos la bienvenida?', texto: `Se abre WhatsApp con un mensaje de bienvenida listo para ${fullName}. Vos decidís si lo enviás.`, si: 'Abrir WhatsApp', no: 'Ahora no', tono: 'whatsapp' })) {
                         const numBienvenida = formatearTelefonoWhatsApp(phone);
                         const textoBienvenida = `¡Hola ${fullName}! Bienvenida/o a Espacio MimarT 🤍. Cualquier consulta, escribinos por acá.`;
                         window.open(`https://wa.me/${numBienvenida}?text=${encodeURIComponent(textoBienvenida)}`, "_blank");
@@ -13316,12 +13317,12 @@ li.letra:first-child { padding-top: 0; }
             };
 
             window._ppAbrirDevolucion = async function() {
-                var montoTxt = prompt('Monto a devolver/ajustar (miles de ARS, sin signo):');
+                var montoTxt = await window.mimarPedir({ titulo: 'Devolución o ajuste', etiqueta: 'Monto a devolver/ajustar (miles de ARS, sin signo)', placeholder: 'Ej.: 25', tipo: 'numero', obligatorio: true, si: 'Siguiente' });
                 if (montoTxt === null) return;
                 var mr = validarMontoPago(montoTxt);
                 if (mr.ok) mr.monto = normalizarMontoARS(mr.monto);
                 if (!mr.ok) { mostrarAviso(mr.error); return; }
-                var motivo = prompt('Motivo de la devolución/ajuste (obligatorio):');
+                var motivo = await window.mimarPedir({ titulo: 'Motivo de la devolución', etiqueta: 'Motivo (obligatorio)', multilinea: true, obligatorio: true, si: 'Registrar' });
                 if (!motivo || !motivo.trim()) { mostrarAviso('La devolución/ajuste necesita un motivo.'); return; }
                 var opId = nuevoIdOperacion('dev', _ppReservaId);
                 try {
@@ -13722,7 +13723,7 @@ li.letra:first-child { padding-top: 0; }
             window._crRevertir = async function(pagoId) {
                 var p = _ppPagos.find(function(x){ return x.id === pagoId; });
                 if (!p) return;
-                var motivo = prompt('Revertir el pago de ' + formatoPesos(p.monto) + ' (' + etiquetaMedio(p.metodoPago) + ').\nSe registra una devolución por el mismo monto; el pago original queda en el historial.\n\nMotivo (obligatorio):');
+                var motivo = await window.mimarPedir({ titulo: 'Revertir el pago de ' + formatoPesos(p.monto), texto: 'Pagado con ' + etiquetaMedio(p.metodoPago) + '. Se registra una devolución por el mismo monto; el pago original queda en el historial.', etiqueta: 'Motivo (obligatorio)', multilinea: true, obligatorio: true, si: 'Revertir pago', tono: 'peligro' });
                 if (!motivo || !motivo.trim()) return;
                 try {
                     var opId = nuevoIdOperacion('dev', _ppReservaId + '_' + pagoId);
@@ -14590,12 +14591,12 @@ li.letra:first-child { padding-top: 0; }
             };
 
             window._rmVincularGastoReal = async function(estimadoId) {
-                var montoTxt = prompt('Monto real pagado que reemplaza a este estimado (en pesos, ej. 85000):');
+                var montoTxt = await window.mimarPedir({ titulo: 'Gasto real', etiqueta: 'Monto real pagado (en pesos)', placeholder: 'Ej.: 85000', tipo: 'numero', obligatorio: true, si: 'Siguiente' });
                 if (montoTxt === null) return;
                 var prv = parsearPesos(montoTxt);
                 if (!prv.ok || prv.vacio || !(prv.pesos > 0)) { mostrarAviso(prv.error || 'Monto inválido.'); return; }
                 var monto = prv.miles;
-                var concepto = prompt('Concepto del gasto real (podés dejar el mismo):') || 'Gasto real (reemplaza estimado)';
+                var concepto = (await window.mimarPedir({ titulo: 'Concepto del gasto', etiqueta: 'Concepto (podés dejarlo vacío)', placeholder: 'Gasto real (reemplaza estimado)', si: 'Guardar' })) || 'Gasto real (reemplaza estimado)';
                 try {
                     var nuevoId = 'gasto_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
                     var estimado = _rmData.gastos.find(function(g){ return g.id === estimadoId; });
@@ -15257,7 +15258,7 @@ li.letra:first-child { padding-top: 0; }
                 var pSnap = await getDoc(doc(db, 'pedidosKit', pedidoId));
                 if (pSnap.exists()) pedido = pSnap.data();
             } catch(_) {}
-            if (pedido && lineasSinPrecioKit(pedido).length && !confirm('Este pedido no tiene precio en: ' + lineasSinPrecioKit(pedido).join(', ') + '.\nEl mensaje va a decir "Precio a confirmar". ¿Enviar igual?')) return;
+            if (pedido && lineasSinPrecioKit(pedido).length && !(await window.mimarConfirmar({ titulo: 'Faltan precios en el pedido', texto: 'No tienen precio: ' + lineasSinPrecioKit(pedido).join(', ') + '.\nEl mensaje va a decir «Precio a confirmar».', si: 'Enviar igual', no: 'Volver', tono: 'whatsapp' }))) return;
             var url = 'https://wa.me/' + num + '?text=' + encodeURIComponent(_mensajeKitListo(pedido, nombre));
             window.open(url, '_blank');
         };
@@ -15364,7 +15365,7 @@ li.letra:first-child { padding-top: 0; }
                 if (!dni) { mostrarAviso('DNI inválido'); return; }
                 const ref = doc(db, 'clients', dni);
                 if ((await getDoc(ref)).exists()) { mostrarAviso('Ese DNI ya tiene ficha'); await cargarPedidosKit(); return; }
-                if (!confirm('Crear la ficha de paciente de ' + rk.fullName + ' (DNI ' + dni + ')?')) return;
+                if (!(await window.mimarConfirmar({ titulo: '¿Crear la ficha de paciente?', texto: rk.fullName + ' · DNI ' + dni, si: 'Crear ficha' }))) return;
                 mostrarLoader(true);
                 await setDoc(ref, {
                     dni, fullName: rk.fullName, nombre: rk.fullName,
@@ -15393,7 +15394,7 @@ li.letra:first-child { padding-top: 0; }
                 if (!sn.exists()) { mostrarAviso('Pedido no encontrado'); return; }
                 const pedido = sn.data();
                 const r = recotizarPedidoKit(pedido, promo);
-                if (!confirm('Aplicar ' + promo.nombre + ' (' + promo.pct + '%) a este pedido.\nTotal: ' + pesosKit(pedido.totalPedido) + ' → ' + pesosKit(r.total) + '\n¿Confirmás?')) return;
+                if (!(await window.mimarConfirmar({ titulo: '¿Aplicar ' + promo.nombre + '?', texto: promo.pct + '% de descuento en este pedido.\nTotal: ' + pesosKit(pedido.totalPedido) + ' → ' + pesosKit(r.total), si: 'Aplicar promo' }))) return;
                 mostrarLoader(true);
                 await updateDoc(doc(db, 'pedidosKit', pedidoId), { productos: r.productos, productosDetalle: r.productosDetalle, cantidadTotal: r.cantidadTotal, subtotalHabitual: r.subtotalHabitual, descuento: r.descuento, total: r.total, totalPedido: r.total, promo: r.promo, promoPerdida: null });
                 mostrarAviso(promo.nombre + ' aplicado ✓');
@@ -15404,7 +15405,7 @@ li.letra:first-child { padding-top: 0; }
 
         window.marcarEntregadoKit = async function(pedidoId) {
             if (!pedidoId) return;
-            if (!confirm('¿Marcar este pedido como entregado?')) return;
+            if (!(await window.mimarConfirmar({ titulo: '¿Marcar como entregado?', texto: 'El pedido pasa a entregado.', si: 'Sí, entregado' }))) return;
             try {
                 mostrarLoader(true);
                 await updateDoc(doc(db, 'pedidosKit', pedidoId), { estado: 'entregado', entregadoAt: serverTimestamp() });
@@ -15420,7 +15421,7 @@ li.letra:first-child { padding-top: 0; }
 
         window.borrarPedidoKit = async function(pedidoId) {
             if (!pedidoId) return;
-            if (!confirm('¿Borrar este pedido? Esta acción no se puede deshacer.')) return;
+            if (!(await window.mimarConfirmar({ titulo: '¿Borrar este pedido?', texto: 'Esta acción no se puede deshacer.', si: 'Sí, borrar' }))) return;
             try {
                 mostrarLoader(true);
                 await deleteDoc(doc(db, 'pedidosKit', pedidoId));
@@ -15839,7 +15840,7 @@ li.letra:first-child { padding-top: 0; }
         };
 
         window.borrarConsulta = async function(id, nombre, fecha, hora) {
-            if (!confirm(`¿Borrar la consulta de ${nombre}? Esta acción no se puede deshacer.`)) return;
+            if (!(await window.mimarConfirmar({ titulo: '¿Borrar esta consulta?', texto: `Consulta de ${nombre}. Esta acción no se puede deshacer.`, si: 'Sí, borrar' }))) return;
             try {
                 await deleteDoc(doc(db,'consultas',id));
                 if (fecha && hora) {
@@ -16008,7 +16009,7 @@ li.letra:first-child { padding-top: 0; }
                     btn.className = 'cc-tc-btn' + (nuevo === btn.dataset.ccTipo ? ' cc-tc-' + btn.dataset.ccTipo : '');
                 });
                 _ccRenderKpis();
-            } catch(e) { console.error('cc tipoCliente:', e); alert('Error: ' + e.message); }
+            } catch(e) { console.error('cc tipoCliente:', e); mostrarAviso('No se pudo guardar: ' + e.message); }
         };
 
         window._ccSetPago = async function(consultaId, pago) {
@@ -16025,7 +16026,7 @@ li.letra:first-child { padding-top: 0; }
                     btn.className = 'cc-pago-btn' + (nuevo === true && esPago ? ' cc-pago-activo' : nuevo === false && !esPago ? ' cc-pago-pend' : '');
                 });
                 _ccRenderKpis();
-            } catch(e) { console.error('cc setPago:', e); alert('Error: ' + e.message); }
+            } catch(e) { console.error('cc setPago:', e); mostrarAviso('No se pudo guardar: ' + e.message); }
         };
 
         window._ccCorregir = async function(consultaId, nuevoTipo) {
@@ -16037,7 +16038,7 @@ li.letra:first-child { padding-top: 0; }
                 const item = _ccData.find(x => x.c.id === consultaId);
                 if (item) item.clasificacion = { ...item.clasificacion, tipoPaciente: nuevoTipo, esManual: true };
                 window.renderControlConsultas();
-            } catch(e) { console.error('cc corregir:', e); alert('Error: ' + e.message); }
+            } catch(e) { console.error('cc corregir:', e); mostrarAviso('No se pudo guardar: ' + e.message); }
         };
 
         // ═══ Navegación en 5 bloques con pestañas internas ═══
@@ -16705,7 +16706,7 @@ li.letra:first-child { padding-top: 0; }
             const msg = inscCount > 0
                 ? `Esta sesión tiene ${inscCount} inscripta(s). ¿Eliminarla igual?`
                 : `¿Eliminar la sesión del ${_fechaLindaCurso(s.fecha)} ${s.horaInicio} hs?`;
-            if (!confirm(msg)) return;
+            if (!(await window.mimarConfirmar({ titulo: '¿Eliminar esta sesión del curso?', texto: msg, si: 'Sí, eliminar', tono: 'peligro' }))) return;
             try {
                 await deleteDoc(doc(db, 'cursoSesiones', id));
                 _cursoSesiones = _cursoSesiones.filter(x => x.id !== id);
@@ -16928,7 +16929,7 @@ li.letra:first-child { padding-top: 0; }
         };
 
         window.eliminarInscripta = async function(id, nombreMostrar) {
-            if (!confirm(`¿Eliminar la inscripción de ${nombreMostrar}?\nEsta acción no se puede deshacer.`)) return;
+            if (!(await window.mimarConfirmar({ titulo: '¿Eliminar la inscripción?', texto: `${nombreMostrar}. Esta acción no se puede deshacer.`, si: 'Sí, eliminar' }))) return;
             try {
                 await deleteDoc(doc(db, 'cursoMaquillaje', id));
                 _cursosCache = _cursosCache.filter(c => c.id !== id);
@@ -18066,7 +18067,7 @@ li.letra:first-child { padding-top: 0; }
         };
 
         window.eliminarTratamiento = async (i, id) => {
-            if (!confirm(`¿Eliminar "${_tratamientos[i].nombre || 'este tratamiento'}"?`)) return;
+            if (!(await window.mimarConfirmar({ titulo: '¿Eliminar este tratamiento?', texto: `«${_tratamientos[i].nombre || 'Tratamiento sin nombre'}»`, si: 'Sí, eliminar', tono: 'peligro' }))) return;
             try {
                 if (id) await deleteDoc(doc(db, 'services', id));
                 _tratamientos.splice(i, 1);
