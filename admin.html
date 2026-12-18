@@ -2994,6 +2994,46 @@
         .gmk-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
         .gmk-chip { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
         .gmk-txt { flex: 1; font-size: 13px; min-width: 0; }
+    /* Bloquear mañana / tarde / día */
+        .gbr-bg{position:fixed;inset:0;z-index:200000;background:rgba(18,30,24,.46);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+        .gbr{width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 30px 80px rgba(10,24,16,.32);padding:24px 22px 18px;color:var(--ink)}
+        .gbr-ico{width:52px;height:52px;margin:0 auto 10px;border-radius:50%;background:var(--forest-soft);display:flex;align-items:center;justify-content:center;font-size:24px}
+        .gbr h3{margin:0;text-align:center;font-family:'Playfair Display',serif;font-size:1.3em}
+        .gbr-sub{margin:4px 0 14px;text-align:center;color:var(--ink-soft);font-size:13.5px}
+        .gbr-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--forest-soft);border-radius:12px;padding:4px;margin-bottom:14px}
+        .gbr-tabs label{position:relative;cursor:pointer}
+        .gbr-tabs input,.gbr-op input,.gbr-box input{position:absolute;opacity:0;width:1px;height:1px}
+        .gbr-tabs span{display:block;text-align:center;padding:8px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--ink-soft)}
+        .gbr-tabs input:checked+span{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+        .gbr-tabs input:focus-visible+span,.gbr-op input:focus-visible+span,.gbr-box input:focus-visible+span{outline:2px solid var(--forest);outline-offset:2px}
+        .gbr-lbl{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);margin:4px 0 8px}
+        .gbr-todos{background:none;border:0;color:var(--forest);font:inherit;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;cursor:pointer;text-decoration:underline}
+        .gbr-ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+        .gbr-op{position:relative;cursor:pointer}
+        .gbr-op span{display:flex;flex-direction:column;gap:2px;border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;transition:border-color .15s,background .15s}
+        .gbr-op b{font-size:14px}.gbr-op small{font-size:12px;color:var(--ink-soft)}
+        .gbr-op input:checked+span{border-color:var(--forest);background:var(--forest-soft)}
+        .gbr-op.off{opacity:.45;cursor:not-allowed}
+        .gbr-otro{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:-2px 0 12px}
+        .gbr-otro[hidden]{display:none}
+        .gbr-otro label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-soft)}
+        .gbr-otro input{border:1.5px solid var(--border-strong);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px}
+        .gbr-boxes{display:flex;flex-direction:column;gap:6px}
+        .gbr-box{position:relative;cursor:pointer}
+        .gbr-box span{display:flex;align-items:center;gap:8px;border:1.5px solid var(--border);border-radius:11px;padding:9px 12px 9px 38px;font-weight:600;font-size:13.5px;position:relative}
+        .gbr-box span::before{content:"";position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:5px;border:1.5px solid var(--border-strong);background:#fff}
+        .gbr-box input:checked+span{border-color:var(--forest);background:var(--forest-soft)}
+        .gbr-box input:checked+span::before{background:var(--forest) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;border-color:var(--forest)}
+        .gbr-box small{margin-left:auto;font-weight:500;font-size:11.5px;color:var(--ink-soft);text-align:right}
+        .gbr-aviso{min-height:18px;margin:12px 0 0;font-size:13px;color:var(--warning);line-height:1.4}
+        .gbr-aviso .err{color:var(--danger)}
+        .gbr-pie{display:flex;gap:10px;margin-top:14px}
+        .gbr-pie button{flex:1;min-height:46px;border-radius:13px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+        .gbr-no{background:#fff;border:1.5px solid var(--border-strong);color:var(--ink)}
+        .gbr-si{background:var(--danger);border:1.5px solid var(--danger);color:#fff}
+        .gbr-si.verde{background:var(--forest);border-color:var(--forest)}
+        .gbr-si:disabled{opacity:.5;cursor:not-allowed}
+        @media (max-width:480px){.gbr-ops{grid-template-columns:1fr 1fr}.gbr-pie{flex-direction:column-reverse}}
     </style>
 </head>
 <body>
@@ -3381,6 +3421,7 @@
                     <button class="btn-mini" onclick="grillaVistaClasica()" style="border-color:rgba(100,180,140,0.22);color:rgba(22,61,50,0.80);">📅 Vista clásica</button>
                     <button class="btn-mini" id="btn-grilla-cristina" onclick="grillaToggleMenuCristina(event)">⋮ Cristina</button>
                     <button class="btn-mini" id="btn-grilla-avisos" onclick="grillaAvisosAbrir()" title="Aviso general para uno o varios días (no bloquea horarios)">📢 Avisos</button>
+                    <button class="btn-mini" id="btn-grilla-bloquear" onclick="grillaBloquearRango()" title="Bloquear o desbloquear la mañana, la tarde o el día completo">🔒 Bloquear</button>
                     <button class="btn-mini" id="btn-grilla-pdf" onclick="grillaCompartirPdf()" title="PDF de este día: elegís boxes y colores, para imprimir o enviar">📄 PDF / Compartir</button>
                     <span class="grilla-tools-sep" aria-hidden="true"></span>
                     <button class="btn-mini" id="btn-grilla-ahora" onclick="grillaIrHoraActual()" title="Ir al horario actual de hoy">🕒 Hora actual</button>
@@ -18597,8 +18638,101 @@ li.letra:first-child { padding-top: 0; }
             try {
                 await Promise.all(tocan.map(([, v]) => deleteDoc(doc(db,'calendarExceptions', v.docId))));
                 tocan.forEach(([k]) => _grilla_adminBlocks.delete(k));
+                // Si era un bloqueo largo (mañana/tarde/día), solo se libera esta fila.
+                const fila0 = aMin(hora), fila1 = fila0 + PASO_GRILLA;
+                const restos = [];
+                tocan.forEach(([, v]) => { const { ini, fin } = intervaloBloqueo(v); if (ini < fila0) restos.push([ini, fila0]); if (fin > fila1) restos.push([fila1, fin]); });
+                await Promise.all(restos.map(([a, b]) => _grillaCrearBloqueo(boxId, a, b)));
                 window.renderGrilla();
             } catch(e) { console.error('grillaDesbloquearSlot', e); mostrarAviso('No se pudo desbloquear el horario'); }
+        };
+
+        // ── Bloqueo de rangos: mañana, tarde, día completo o a medida ──────
+        const _grillaCrearBloqueo = async (boxId, ini, fin) => {
+            const hora = aHora(ini);
+            const docId = `adm_${_grilla_fecha}_${hora.replace(':','-')}_${boxId}`;
+            const info = { docId, hora, boxId, duracionMinutos: fin - ini };
+            await setDoc(doc(db,'calendarExceptions',docId), { fecha: _grilla_fecha, hora, boxId, duracionMinutos: fin - ini, adminBlocked: true, source: 'admin', updatedAt: serverTimestamp() });
+            _grilla_adminBlocks.set(`${hora}_${boxId}`, info);
+        };
+        const _grillaFranjasHoy = () => {
+            const [y, m, d] = _grilla_fecha.split('-').map(Number);
+            return franjasDelDia(_grillaHorarioConfig, new Date(y, m - 1, d).getDay());
+        };
+        // Mañana = franjas que empiezan antes de las 13:00; tarde = el resto.
+        const _grillaRangos = () => {
+            const fr = _grillaFranjasHoy();
+            const man = fr.filter(f => f.desde < 13 * 60), tar = fr.filter(f => f.desde >= 13 * 60);
+            const r = (l) => l.length ? { ini: Math.min(...l.map(f => f.desde)), fin: Math.max(...l.map(f => f.hasta)), franjas: l } : null;
+            return { manana: r(man), tarde: r(tar), dia: r(fr) };
+        };
+        // Aplica (o quita) el bloqueo en [ini, fin) de cada box: recorta lo que había y deja un solo bloqueo por franja.
+        const _grillaAplicarRango = async (boxIds, segmentos, bloquear) => {
+            for (const boxId of boxIds) {
+                for (const { desde: ini, hasta: fin } of segmentos) {
+                    const tocan = [..._grilla_adminBlocks.entries()].filter(([, v]) => { if (v.boxId !== boxId) return false; const it = intervaloBloqueo(v); return it.ini < fin && ini < it.fin; });
+                    await Promise.all(tocan.map(([, v]) => deleteDoc(doc(db,'calendarExceptions', v.docId))));
+                    tocan.forEach(([k]) => _grilla_adminBlocks.delete(k));
+                    const restos = [];
+                    tocan.forEach(([, v]) => { const it = intervaloBloqueo(v); if (it.ini < ini) restos.push([it.ini, ini]); if (it.fin > fin) restos.push([fin, it.fin]); });
+                    for (const [a, b] of restos) await _grillaCrearBloqueo(boxId, a, b);
+                    if (bloquear) await _grillaCrearBloqueo(boxId, ini, fin);
+                }
+            }
+        };
+        window.grillaBloquearRango = () => {
+            document.getElementById('gbr-bg')?.remove();
+            const R = _grillaRangos();
+            const fechaTxt = new Date(_grilla_fecha + 'T12:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+            const txt = (x) => x ? `${aHora(x.ini)} a ${aHora(x.fin)}` : 'no hay horario';
+            const opcion = (v, titulo, x, sel) => `<label class="gbr-op${x ? '' : ' off'}"><input type="radio" name="gbr-que" value="${v}" ${sel ? 'checked' : ''} ${x ? '' : 'disabled'}><span><b>${titulo}</b><small>${txt(x)}</small></span></label>`;
+            document.body.insertAdjacentHTML('beforeend', `<div class="gbr-bg" id="gbr-bg" role="dialog" aria-modal="true" aria-labelledby="gbr-t"><div class="gbr">
+                <div class="gbr-ico" aria-hidden="true">🔒</div>
+                <h3 id="gbr-t">Bloquear horarios</h3>
+                <p class="gbr-sub">${fechaTxt}</p>
+                <div class="gbr-tabs" role="radiogroup" aria-label="Acción"><label><input type="radio" name="gbr-acc" value="bloquear" checked><span>Bloquear</span></label><label><input type="radio" name="gbr-acc" value="desbloquear"><span>Desbloquear</span></label></div>
+                <div class="gbr-lbl">¿Qué parte del día?</div>
+                <div class="gbr-ops">${opcion('manana', '☀️ Mañana', R.manana, !!R.manana)}${opcion('tarde', '🌙 Tarde', R.tarde, !R.manana && !!R.tarde)}${opcion('dia', '📅 Día completo', R.dia, false)}${opcion('otro', '✏️ Otro horario', { ini: 0, fin: 0 }, false).replace('00:00 a 00:00', 'Elegís desde y hasta')}</div>
+                <div class="gbr-otro" hidden><label>Desde<input type="time" id="gbr-desde" step="300" value="${R.dia ? aHora(R.dia.ini) : '08:00'}"></label><label>Hasta<input type="time" id="gbr-hasta" step="300" value="${R.manana ? aHora(R.manana.fin) : '13:00'}"></label></div>
+                <div class="gbr-lbl">Boxes <button type="button" class="gbr-todos" onclick="document.querySelectorAll('#gbr-bg .gbr-box input').forEach(c=>c.checked=!([...document.querySelectorAll('#gbr-bg .gbr-box input')].every(x=>x.checked)))">Todos / ninguno</button></div>
+                <div class="gbr-boxes">${GRILLA_BOXES.map(b => `<label class="gbr-box"><input type="checkbox" value="${b.id}" checked><span>${b.icon || ''} ${escapeHtml(b.title)}<small>${escapeHtml((b.sub || '').split(' · ')[0])}</small></span></label>`).join('')}</div>
+                <div class="gbr-aviso" aria-live="polite"></div>
+                <div class="gbr-pie"><button type="button" class="gbr-no" onclick="document.getElementById('gbr-bg').remove()">Cancelar</button><button type="button" class="gbr-si" id="gbr-si">🔒 Bloquear</button></div>
+            </div></div>`);
+            const bg = document.getElementById('gbr-bg');
+            const val = (n) => (bg.querySelector(`input[name="${n}"]:checked`) || {}).value;
+            const segmentos = () => {
+                const q = val('gbr-que');
+                if (q === 'otro') { const a = aMin(bg.querySelector('#gbr-desde').value), b = aMin(bg.querySelector('#gbr-hasta').value); return Number.isFinite(a) && Number.isFinite(b) && b > a ? [{ desde: a, hasta: b }] : []; }
+                const x = R[q]; return x ? x.franjas.map(f => ({ desde: f.desde, hasta: f.hasta })) : [];
+            };
+            const actualizar = () => {
+                const acc = val('gbr-acc'), boxes = [...bg.querySelectorAll('.gbr-box input:checked')].map(c => c.value), seg = segmentos();
+                bg.querySelector('.gbr-otro').hidden = val('gbr-que') !== 'otro';
+                const si = bg.querySelector('#gbr-si'); si.textContent = acc === 'bloquear' ? '🔒 Bloquear' : '🔓 Desbloquear'; si.classList.toggle('verde', acc !== 'bloquear');
+                const turnos = todasLasReservas.filter(r => esReservaActiva(r) && r.fecha === _grilla_fecha && boxes.includes(_grilla_boxDeReserva(r)) && seg.some(s => { const m = aMin(normalizarHora(r.hora)); return m >= s.desde && m < s.hasta; })).length;
+                const av = bg.querySelector('.gbr-aviso');
+                if (!seg.length) av.innerHTML = '<span class="err">Revisá el horario: «hasta» tiene que ser después de «desde».</span>';
+                else if (!boxes.length) av.innerHTML = '<span class="err">Elegí al menos un box.</span>';
+                else av.innerHTML = acc === 'bloquear' && turnos ? `⚠️ Hay <b>${turnos} turno${turnos === 1 ? '' : 's'}</b> en ese horario: no se borran, siguen en la grilla.` : '';
+                si.disabled = !seg.length || !boxes.length;
+            };
+            bg.addEventListener('change', actualizar); bg.addEventListener('input', actualizar);
+            bg.addEventListener('mousedown', (e) => { if (e.target === bg) bg.remove(); });
+            const _esc = (e) => { if (!document.body.contains(bg)) return document.removeEventListener('keydown', _esc); if (e.key === 'Escape') { bg.remove(); document.removeEventListener('keydown', _esc); } }; document.addEventListener('keydown', _esc);
+            bg.querySelector('#gbr-si').addEventListener('click', async (e) => {
+                const btn = e.currentTarget, acc = val('gbr-acc'), boxes = [...bg.querySelectorAll('.gbr-box input:checked')].map(c => c.value), seg = segmentos();
+                if (!seg.length || !boxes.length) return;
+                btn.disabled = true; btn.textContent = 'Guardando…';
+                try {
+                    await _grillaAplicarRango(boxes, seg, acc === 'bloquear');
+                    bg.remove(); window.renderGrilla();
+                    const q = { manana: 'la mañana', tarde: 'la tarde', dia: 'el día completo', otro: seg.map(s => aHora(s.desde) + ' a ' + aHora(s.hasta)).join(', ') }[val('gbr-que')];
+                    mostrarAviso(`${acc === 'bloquear' ? '🔒 Bloqueado' : '🔓 Desbloqueado'}: ${q} · ${boxes.length === GRILLA_BOXES.length ? 'todos los boxes' : boxes.length + ' box' + (boxes.length === 1 ? '' : 'es')}`);
+                } catch (er) { console.error('grillaBloquearRango', er); btn.disabled = false; actualizar(); mostrarAviso('No se pudo guardar el bloqueo. Revisá la conexión.'); }
+            });
+            actualizar();
+            bg.querySelector('#gbr-si').focus();
         };
 
         window.grillaSlotBloqueadoClick = (hora, boxId) => {
