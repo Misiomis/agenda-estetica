@@ -801,7 +801,7 @@ window.toggleAbrDetalles = function() {
                 Alias: <strong>farmaciacentral36</strong><br>
                 Titular: Gimena Knack<br>
                 <button class="mc-alias-copy" onclick="copiarAlias()">Copiar alias</button>
-                <p style="margin:10px 0 0;font-size:11.5px;color:rgba(165,205,188,0.50);">Enviá el comprobante por WhatsApp al confirmar el turno.</p>
+                <p style="margin:10px 0 0;font-size:11.5px;color:rgba(165,205,188,0.50);">Después de confirmar, mandá la captura del comprobante por WhatsApp.</p>
             </div>
             <button class="mc-btn" id="mcBtnConfirmar" disabled onclick="confirmarDepi()">Confirmar turno</button>
         </div>
@@ -813,8 +813,9 @@ window.toggleAbrDetalles = function() {
             <p class="mc-sub" style="text-align:center;">Tu sesión quedó agendada. Te esperamos.</p>
             <div class="mc-success-data" id="mcSuccessData"></div>
             <div id="mcSuccessTransfer" style="display:none;background:rgba(60,179,113,0.06);border:1px solid rgba(60,179,113,0.18);border-radius:12px;padding:14px;margin-bottom:14px;font-size:12.5px;color:rgba(165,205,188,0.65);line-height:1.6;">
-                Recordá enviar el comprobante de transferencia por WhatsApp para confirmar tu lugar.
-                <a id="mcWaComprobante" href="#" target="_blank" rel="noopener" style="display:block;margin-top:10px;padding:10px;background:#25d366;color:#fff;border-radius:10px;text-align:center;font-weight:700;font-size:13px;text-decoration:none;">Enviar comprobante</a>
+                <strong style="display:block;color:rgba(214,236,224,0.92);font-size:13px;margin-bottom:4px;">📎 Falta enviar el comprobante</strong>
+                Hacé la transferencia y mandanos por WhatsApp la <strong style="color:rgba(214,236,224,0.92);">captura o PDF del comprobante</strong>. Solo con un mensaje no alcanza: la sesión queda paga cuando recibimos el comprobante.
+                <a id="mcWaComprobante" href="#" target="_blank" rel="noopener" style="display:block;margin-top:10px;padding:10px;background:#25d366;color:#fff;border-radius:10px;text-align:center;font-weight:700;font-size:13px;text-decoration:none;">Abrir WhatsApp para adjuntar el comprobante</a>
             </div>
             <a href="/" style="display:block;text-align:center;color:rgba(165,205,188,0.45);font-size:12px;margin-top:10px;text-decoration:none;">Volver al inicio</a>
         </div>
@@ -1367,8 +1368,8 @@ window.confirmarDepi=async function(){
             <div class="mc-success-row"><span class="mc-success-key">Pago</span><span class="mc-success-val">${_metodoPago==="transferencia"?"Transferencia":"Efectivo al llegar"}</span></div>
         `;
         if(_metodoPago==="transferencia"){
-            const msg=encodeURIComponent(`Hola! te comparto el comprobante de transferencia. Soy ${nombre}, reservé para el ${fechaLinda} a las ${horaSeleccionada} hs — Combo ${comboSeleccionado.nombre}.`);
-            document.getElementById("mcWaComprobante").href=`https://wa.me/5493757512496?text=${msg}`;
+            // Sin texto prearmado: la gente creía que con mandar el mensaje ya quedaba pago.
+            document.getElementById("mcWaComprobante").href="https://wa.me/5493757512496";
             document.getElementById("mcSuccessTransfer").style.display="block";
         }
         // La notificación automática a Gimena por WhatsApp se eliminó: las
