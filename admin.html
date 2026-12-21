@@ -5131,9 +5131,10 @@
         // Tipo de la jornada activa del día ('crio' | 'radio' | 'detox' | '' si
         // el sitio está en modo normal). Lo actualiza setFlowModeButtons.
         window._jornadaTipoActivo = window._jornadaTipoActivo || '';
-        // "Jornada Doc" y la Consulta inicial no cuentan como sesión de tratamiento
+        // "Jornada Doc", la Consulta inicial, el bronceado (Mimar Radiante) y la depilación
+        // no cuentan como sesión de tratamiento
         // (ni en las realizadas de Sesiones ni en las cuentas de los controles).
-        const _noCuentaComoSesion = (r = {}) => /jornada\s*doc/i.test(String(r.servicio || '')) || /consulta\s*inicial/i.test(String(r.servicio || '')) || _esConsultaInicialReserva(r);
+        const _noCuentaComoSesion = (r = {}) => /jornada\s*doc|consulta\s*inicial|bronce|radiante|depila/i.test(String(r.servicio || '')) || _esConsultaInicialReserva(r);
         const _esConsultaInicialReserva = (r = {}) => r.esConsultaInicial === true
             || (typeof _svTipoMap !== 'undefined' && _svTipoMap.get(r.servicio) === SERVICIO_TIPO_CONSULTA_INICIAL);
         // Única fuente de verdad para JORNADA vs NORMAL (ver js/turno-jornada.js):
@@ -14949,7 +14950,7 @@ li.letra:first-child { padding-top: 0; }
                 var _apIdx = window._sesAparteDB.length;
                 window._sesAparteDB.push({ nombre: grupo.nombre, phone: phoneWA, lista: aparteDoc });
                 var secAparte = aparteDoc.length
-                    ? "<details class='ses-aparte'><summary>Jornada Doc / Consulta inicial · aparte, no cuentan como sesión (" + aparteDoc.length + ")</summary><div class='ses-aparte-lista'>" +
+                    ? "<details class='ses-aparte'><summary>Jornada Doc, consulta inicial, bronceado o depilación · aparte, no cuentan como sesión (" + aparteDoc.length + ")</summary><div class='ses-aparte-lista'>" +
                         aparteDoc.map(function(r, i){ return "<label class='ses-aparte-item'><input type='checkbox' class='ses-ap-chk' data-ap='" + _apIdx + "' value='" + i + "' onchange='window._sesAparteCuenta(" + _apIdx + ")'> <span>" + escapeHtml(_fechaDisplay(r,false)) + " · " + escapeHtml(r.hora || '—') + " hs · " + escapeHtml(r.servicio || '') + _boxBadgeHtml(r) + "</span></label>"; }).join('') +
                         "<button type='button' class='ses-envio-btn pend ses-ap-btn' id='ses-ap-btn-" + _apIdx + "' disabled onclick='window._sesAparteEnviar(" + _apIdx + ")'>Tildá los horarios que quieras recordar</button>" +
                         "</div></details>"
