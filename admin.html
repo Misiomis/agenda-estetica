@@ -1713,6 +1713,9 @@
         .cs2-tabla { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; font-size: 15px; }
         .cs2-tabla th { text-align: left; padding: 10px 12px; background: var(--surface-2); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
         .cs2-tabla td { padding: 11px 12px; border-top: 1px solid var(--border); }
+        .cs2-num { cursor: help; }
+        .cs2-aparte { display: block; width: fit-content; margin: 4px auto 0; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--ink-soft); font-size: 11.5px; font-weight: 600; cursor: help; }
+        .cs2-regla { flex-basis: 100%; margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
         .cs2-tabla td:nth-child(2), .cs2-tabla td:nth-child(3), .cs2-tabla th:nth-child(2), .cs2-tabla th:nth-child(3) { text-align: center; }
         .cs2-tabla tr.rojo td { color: #B3261E; } .cs2-tabla tr.naranja td { color: #9A5B00; }
         .cs2-tabla tr.rojo td:first-child, .cs2-tabla tr.naranja td:first-child { color: var(--ink); font-weight: 600; }
@@ -5134,7 +5137,8 @@
         // "Jornada Doc", la Consulta inicial, el bronceado (Mimar Radiante) y la depilación
         // no cuentan como sesión de tratamiento
         // (ni en las realizadas de Sesiones ni en las cuentas de los controles).
-        const _noCuentaComoSesion = (r = {}) => /jornada\s*doc|consulta\s*inicial|bronce|radiante|depila/i.test(String(r.servicio || '')) || _esConsultaInicialReserva(r);
+        const _NO_CUENTA_RE = /jornada\s*doc|\bdoc\b|doctora|\bdra\b|consulta\s*inicial|bronce|radiante|depila|maquillaje|perfilado/i;
+        const _noCuentaComoSesion = (r = {}) => _NO_CUENTA_RE.test(String(r.servicio || '')) || _esConsultaInicialReserva(r);
         const _esConsultaInicialReserva = (r = {}) => r.esConsultaInicial === true
             || (typeof _svTipoMap !== 'undefined' && _svTipoMap.get(r.servicio) === SERVICIO_TIPO_CONSULTA_INICIAL);
         // Única fuente de verdad para JORNADA vs NORMAL (ver js/turno-jornada.js):
@@ -8830,7 +8834,7 @@
                     if (!r.fecha || esReservaBloqueoAdmin(r)) return;
                     const k = _pacienteMatchKey(r); if (!k || k === 'nom:') return;
                     if (!mapa.has(k)) mapa.set(k, { clave: k, nombre: _pacienteNombreDisplay(r), dni: k.startsWith('dni:') ? k.slice(4) : '', sesiones: [] });
-                    mapa.get(k).sesiones.push({ fecha: r.fecha, activa: esReservaActiva(r) && !_noCuentaComoSesion(r), realizada: r.fecha < _cs2Hoy || (r.fecha === _cs2Hoy && (normalizarHora(r.hora) || '23:59') <= _cs2Ahora) });
+                    mapa.get(k).sesiones.push({ fecha: r.fecha, servicio: String(r.servicio || '').trim() || 'Sesión', aparte: esReservaActiva(r) && _noCuentaComoSesion(r), activa: esReservaActiva(r) && !_noCuentaComoSesion(r), realizada: r.fecha < _cs2Hoy || (r.fecha === _cs2Hoy && (normalizarHora(r.hora) || '23:59') <= _cs2Ahora) });
                 });
                 // TODAS las pacientes registradas (fichas), aunque no tengan turnos.
                 const snapC = await getDocs(collection(db, 'clients'));
@@ -8877,7 +8881,8 @@
                         if (cubre === faltan) est = 'fuera';
                     }
                 }
-                return { p, c1, c2, d, est, fuera, det: { hechas, agendadas: c2 - hechas } };
+                const _de = (ym, campo) => p.sesiones.filter(s => s[campo] && s.fecha.slice(0, 7) === ym).sort((a, b) => a.fecha.localeCompare(b.fecha));
+                return { p, c1, c2, d, est, fuera, det: { hechas, agendadas: c2 - hechas }, l1: _de(m1, 'activa'), l2: _de(m2, 'activa'), a1: _de(m1, 'aparte'), a2: _de(m2, 'aparte') };
             });
             todas.sort((a, b) => (_CS2_ORDEN[a.est] - _CS2_ORDEN[b.est]) || ((a.est === 'falta' || a.est === 'fuera') ? a.d - b.d : 0) || a.p.nombre.localeCompare(b.p.nombre, 'es'));
             const filas = _cs2.soloRevisar ? todas.filter(f => ['falta', 'fuera', 'mas', 'nueva'].includes(f.est)) : todas;
@@ -8901,6 +8906,10 @@
             return (n === 1 ? '1 agendada' : n + ' agendadas') + ' fuera de ' + _cs2MesCorto(m2) + ' (próxima ' + _cs2FechaC(f.fuera.proxima) + '). Conviene agendar en ' + _cs2MesCorto(m2) + '; si no hay lugar, empieza ' + mesSig + ' con ' + n + ' de haber.';
         };
         const _cs2Det = (x) => [x.hechas ? x.hechas + (x.hechas === 1 ? ' hecha' : ' hechas') : '', x.agendadas ? x.agendadas + (x.agendadas === 1 ? ' agendada' : ' agendadas') : ''].filter(Boolean).join(' + ') || 'ninguna';
+        // Detalle de lo contado y de lo que quedó aparte (para poder verificar cada número).
+        const _cs2Lista = (l) => l.map(x => _cs2FechaC(x.fecha) + ' · ' + x.servicio).join('\n');
+        const _cs2Celda = (n, l, a, extra) => '<b class="cs2-num" title="' + escapeHtml(l.length ? 'Cuentan:\n' + _cs2Lista(l) : 'Ninguna sesión') + '">' + n + '</b>' + (extra || '')
+            + (a.length ? '<span class="cs2-aparte" title="' + escapeHtml('No cuentan como sesión:\n' + _cs2Lista(a)) + '">+' + a.length + ' aparte</span>' : '');
         window.cs2Render = () => {
             const cont = document.getElementById('cs2-cuerpo');
             if (!_cs2.pacientes) return;
@@ -8908,9 +8917,10 @@
             if (c.m1 === c.m2) { cont.innerHTML = '<p class="p360-alerta">Elegí dos meses distintos.</p>'; return; }
             cont.innerHTML =
                 '<div class="cs2-resumen"><span class="cs2-r"><b>' + c.total + '</b> pacientes registradas</span><span class="cs2-r rojo"><b>' + c.menos + '</b> con sesiones sin agendar (' + c.sesFaltan + ' en total)</span><span class="cs2-r violeta"><b>' + c.fuera + '</b> con turnos agendados fuera del mes</span><span class="cs2-r naranja"><b>' + c.mas + '</b> con sesiones de más</span><span class="cs2-r"><b>' + c.iguales + '</b> completas</span><span class="cs2-r"><b>' + c.nuevas + '</b> nuevas</span><span class="cs2-r"><b>' + c.sin + '</b> sin sesiones en los dos meses</span>' +
+                '<p class="cs2-regla">Solo cuentan sesiones de tratamiento. <b>No cuentan</b>: Jornada Doc, consulta inicial, bronceado (Radiante), depilación, maquillaje y perfilado. Pasá el mouse sobre un número para ver qué turnos se contaron.</p>' +
                 '<label class="cs2-check"><input type="checkbox" ' + (_cs2.soloRevisar ? 'checked' : '') + ' onchange="cs2SoloRevisar(this.checked)"> Mostrar solo las que hay que revisar</label></div>' +
                 (c.filas.length ? '<table class="cs2-tabla"><thead><tr><th>Paciente</th><th>' + _cs2Nom(c.m1) + '</th><th>' + _cs2Nom(c.m2) + '</th><th>Qué falta</th></tr></thead><tbody>' +
-                c.filas.map(f => { const cl = { falta: 'rojo', fuera: 'violeta', mas: 'naranja', nueva: 'nueva', completa: 'ok', sin: 'sin' }[f.est]; return '<tr class="' + cl + '"><td>' + escapeHtml(f.p.nombre) + '<button type="button" class="cs2-susp" title="No mostrar más en los controles" onclick="cs2Suspender(\'' + encodeURIComponent(f.p.clave) + '\')">⏸ Suspender</button></td><td><b>' + f.c1 + '</b></td><td><b>' + f.c2 + '</b><span class="cs2-sub">' + _cs2Det(f.det) + '</span></td><td class="cs2-dif">' + _cs2Txt(f) + (f.fuera ? '<span class="cs2-nota">' + escapeHtml(_cs2Nota(f, c.m2)) + '</span>' : '') + '</td></tr>'; }).join('') +
+                c.filas.map(f => { const cl = { falta: 'rojo', fuera: 'violeta', mas: 'naranja', nueva: 'nueva', completa: 'ok', sin: 'sin' }[f.est]; return '<tr class="' + cl + '"><td>' + escapeHtml(f.p.nombre) + '<button type="button" class="cs2-susp" title="No mostrar más en los controles" onclick="cs2Suspender(\'' + encodeURIComponent(f.p.clave) + '\')">⏸ Suspender</button></td><td>' + _cs2Celda(f.c1, f.l1, f.a1) + '</td><td>' + _cs2Celda(f.c2, f.l2, f.a2, '<span class="cs2-sub">' + _cs2Det(f.det) + '</span>') + '</td><td class="cs2-dif">' + _cs2Txt(f) + (f.fuera ? '<span class="cs2-nota">' + escapeHtml(_cs2Nota(f, c.m2)) + '</span>' : '') + '</td></tr>'; }).join('') +
                 '</tbody></table>' : '<div class="cs2-ok">✓ No hay nada para revisar: no falta agendar a nadie.</div>');
         };
         window.cs2SoloRevisar = (v) => { _cs2.soloRevisar = !!v; window.cs2Render(); };
