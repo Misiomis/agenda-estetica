@@ -1714,6 +1714,8 @@
         .cs2-tabla th { text-align: left; padding: 10px 12px; background: var(--surface-2); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
         .cs2-tabla td { padding: 11px 12px; border-top: 1px solid var(--border); }
         .cs2-num { cursor: help; }
+        .ct-insignia { display: inline-block; min-width: 18px; margin-left: 6px; padding: 1px 6px; border-radius: 9px; background: #e67e22; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 1.5; text-align: center; vertical-align: 1px; }
+        .ct-insignia[hidden] { display: none; }
         .cs2-aparte { display: block; width: fit-content; margin: 4px auto 0; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--ink-soft); font-size: 11.5px; font-weight: 600; cursor: help; }
         .cs2-regla { flex-basis: 100%; margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
         .cs2-tabla td:nth-child(2), .cs2-tabla td:nth-child(3), .cs2-tabla th:nth-child(2), .cs2-tabla th:nth-child(3) { text-align: center; }
@@ -3236,6 +3238,10 @@
                         <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6.6"/><path d="m11.8 6.2-1.6 4-4 1.6 1.6-4Z" stroke-linejoin="round"/></svg>
                         Centro de gestión
                     </button>
+                    <button class="btn-nav nav-sub" id="btn-continuidad" onclick="navegar('continuidad')">
+                        <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 15.2s-5.8-3.4-5.8-7.6A3.2 3.2 0 0 1 9 5.6a3.2 3.2 0 0 1 5.8 2c0 4.2-5.8 7.6-5.8 7.6Z" stroke-linejoin="round"/><path d="M6.6 9.2h1.5l.9-1.6 1.2 3 .8-1.4h1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Continuidad mensual <span class="ct-insignia" hidden></span>
+                    </button>
                     <button class="btn-nav nav-sub" id="btn-clientes" onclick="navegar('clientes')">
                         <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="6" r="2.6"/><path d="M2.3 15.5c.5-3 2.2-4.6 4.7-4.6s4.2 1.6 4.7 4.6"/><circle cx="13.2" cy="5.6" r="2"/><path d="M12.2 10.8c1.9.2 3.1 1.7 3.5 4.1"/></svg>
                         Pacientes
@@ -3371,6 +3377,7 @@
             <div class="bsh-section">
                 <span class="bsh-label">Atención</span>
                 <button class="bsh-item" onclick="navegar('centro-gestion');cerrarBottomSheet()">🧭 Centro de gestión</button>
+                <button class="bsh-item" onclick="navegar('continuidad');cerrarBottomSheet()">💚 Continuidad mensual <span class="ct-insignia" hidden></span></button>
                 <button class="bsh-item" onclick="navegar('control-sesiones');cerrarBottomSheet()">⏱️ Control de sesiones</button>
                 <button class="bsh-item" onclick="navegar('recordatorios');cerrarBottomSheet()">🔔 Recordatorios y retorno</button>
                 <button class="bsh-item" onclick="navegar('recomendaciones');cerrarBottomSheet()">✨ Recomendaciones post-sesión</button>
@@ -3574,6 +3581,8 @@
                 </div>
                 <div id="au-lista"><div class="p360-cargando">Cargando…</div></div>
             </div>
+            <!-- ════════════ CONTINUIDAD MENSUAL (js/continuidad-ui.js) ════════════ -->
+            <div id="sec-continuidad" class="section"><div id="ct-root"></div></div>
             <!-- ════════════ CENTRO DE GESTIÓN Y CONSULTAS (js/centro-gestion-ui.js) ════════════ -->
             <div id="sec-centro-gestion" class="section">
                 <div class="p360-sec-head">
@@ -4426,6 +4435,7 @@
         } from "/js/planificacion-paciente.js";
         import { initDuplicarMes, confirmarUI } from "/js/duplicar-mes-ui.js";
         import { initCentroGestion } from "/js/centro-gestion-ui.js";
+        import { initContinuidad } from "/js/continuidad-ui.js";
         import { notasDeTurno, guiasDeTurno, filasNotasDelDia, TIPOS_NOTA } from "/js/notas-jornada.js";
         import { compararCantidades, textoDif } from "/js/centro-gestion.js";
         import { calcularBusqueda, tituloBusqueda, agruparDuplicados, nombreMes, MODOS } from "/js/buscador-avanzado.js";
@@ -7839,6 +7849,10 @@
             _mregActualizarBadge();
             window._mregActualizarAviso();
             document.getElementById('modal-registrar-overlay').classList.add('open');
+            if (window._ctPresel && Date.now() - window._ctPresel.t < 30 * 60000) {
+                const _p = window._ctPresel; window._ctPresel = null;
+                setTimeout(() => window.seleccionarPacienteRegistro({ dataset: { dni: _p.dni, nombre: _p.nombre, phone: _p.phone, notas: '' } }), 120);
+            }
             setTimeout(() => document.getElementById('mreg-nombre-input').focus(), 80);
 
             _cargarChipsServicios('mreg-chips-grid', 'mreg-servicio-hidden');
@@ -16099,7 +16113,7 @@ li.letra:first-child { padding-top: 0; }
         // sus pantallas como pestañas. Cada bloque recuerda la última abierta.
         const NAV_GRUPOS = [
             { id: 'jornada', label: 'Grilla y Jornada', items: [['grilla', '📅 Grilla de boxes'], ['agenda', '🗓 Agenda mensual'], ['preparar-jornada', '📋 Preparar jornada'], ['radiante', '☀️ Mimar Radiante']] },
-            { id: 'pacientes', label: 'Pacientes y Fichas', items: [['centro-gestion', '🧭 Centro de gestión'], ['clientes', '👥 Directorio'], ['control-sesiones', '⏱️ Control de sesiones'], ['buscador-sesiones', '🔎 Sesiones'], ['buscador-servicios', '✨ Buscador de servicios'], ['buscar', '🔍 Buscar turnos']] },
+            { id: 'pacientes', label: 'Pacientes y Fichas', items: [['centro-gestion', '🧭 Centro de gestión'], ['continuidad', '💚 Continuidad mensual'], ['clientes', '👥 Directorio'], ['control-sesiones', '⏱️ Control de sesiones'], ['buscador-sesiones', '🔎 Sesiones'], ['buscador-servicios', '✨ Buscador de servicios'], ['buscar', '🔍 Buscar turnos']] },
             { id: 'seguimiento', label: 'Seguimiento y Consultas', items: [['recordatorios', '🔔 Recordatorios y retorno'], ['recomendaciones', '✨ Recomendaciones'], ['consultas', '💬 Consultas web'], ['control-consultas', '✅ Control de consultas']] },
             { id: 'recursos', label: 'Recursos del Espacio', items: [['servicios', '🧩 Servicios y boxes'], ['pedidos-kit', '🧴 Pedidos de kit'], ['cursos', '🎓 Mis cursos']] },
             { id: 'gestion', label: 'Gestión y Cierre', items: [['export', '⬇ Exportar / Jornadas'], ['@movimientos', '🕘 Movimientos'], ['@pagos', '💳 Pagos']] },
@@ -16157,6 +16171,7 @@ li.letra:first-child { padding-top: 0; }
             if (s === 'pendientes-reagendar') window.dmPendientesCargar?.();
             if (s === 'pedidos-kit') window.cargarPedidosKit();
             if (s === 'control') window.cargarSeccionControl();
+            if (s === 'continuidad') window.ctAbrir?.();
             if (s === 'temporadas') import('/js/temporadas/admin-temporadas.js').then((m) => m.abrirTemporadas()).catch((e) => { console.error(e); window.mostrarAviso?.('No se pudo abrir Apariencia y temporadas. Recargá la página.'); });
             if (s === 'servicios') { gsCargar(); blRender(); }
             if (s === 'export') { window.cargarJornadaStatus?.(); expDepiInit(); }
@@ -20295,7 +20310,9 @@ li.letra:first-child { padding-top: 0; }
             cuerpo.innerHTML = _f360.tab === 'historial' ? _f360Historial(d)
                 : _f360.tab === 'clinica' ? _f360Clinica(d)
                 : _f360.tab === 'kit' ? _f360Kit(d)
+                : _f360.tab === 'comunicaciones' ? '<div id="f360-com"></div>'
                 : _f360Resumen(d);
+            if (_f360.tab === 'comunicaciones') window.ctFichaComunicaciones?.(_f360.clave, document.getElementById('f360-com'));
             if (_f360.resaltar) {
                 const el = document.getElementById('f360-ses-' + _f360.resaltar);
                 // Turno marcado: se resalta. Si es una sesión anterior escondida, se
@@ -21079,6 +21096,44 @@ li.letra:first-child { padding-top: 0; }
             usuario: () => auth?.currentUser?.email || '',
         });
 
+        // Continuidad mensual (js/continuidad-ui.js): mismos criterios que el resto del panel.
+        initContinuidad({
+            db, F: { collection, getDocs, getDoc, doc, setDoc, addDoc, query, where, runTransaction, serverTimestamp },
+            escapeHtml, aviso: (m) => window.mostrarAviso(m),
+            fetchReservas: _fetchReservasCompletasParaExport,
+            excluidos: async () => { await _suspCargar(true); return _suspSet(); },
+            noCuenta: (r) => _noCuentaComoSesion(r),
+            claveDe: _pacienteMatchKey, nombreDe: _pacienteNombreDisplay,
+            claveDni: (dni) => 'dni:' + _resolverDniFinal(normalizarDNI(dni)),
+            esDniValido: (d) => { d = String(d || ''); return d.length >= 3 && d !== 'undefined' && d !== 'null' && !d.includes('__PLACEHOLDER__') && !d.includes('<__') && !d.startsWith('549'); },
+            nombreFicha: (c) => toTitleCase(c.fullName || c.fullLname || c.nombre || c.name || ''),
+            esActiva: esReservaActiva, esBloqueo: esReservaBloqueoAdmin,
+            yaPaso: (r) => { const h = _hoyISOZona(ZONA_HORARIA_NEGOCIO); return r.fecha < h || (r.fecha === h && !_esSesionPendiente(r)); },
+            numeroWA: (t) => formatearTelefonoWhatsApp(t),
+            tratamientoDe: (s) => tratamientoDe(s),
+            etiquetaGrupo: (g) => (TRATAMIENTOS_RETORNO.find(x => x.clave === g) || { etiqueta: g === 'otro' ? 'Otros' : g }).etiqueta,
+            abrirFicha: (clave) => window.abrirFicha360(clave, 'comunicaciones'),
+            // "Agendar turno": abre la Grilla en la fecha sugerida con la paciente ya elegida
+            // para el próximo horario que se toque. El turno lo confirma la administradora.
+            agendar: (p) => {
+                window._ctPresel = p.dni ? { dni: p.dni, nombre: p.nombre, phone: p.phone || '', t: Date.now() } : null;
+                _grilla_fecha = p.fecha; window.navegar('grilla'); cargarAdminBlocks(p.fecha);
+                window.mostrarAviso(p.dni ? 'Tocá un horario libre: ' + p.nombre + ' ya queda elegida' : 'Elegí un horario y buscá a ' + p.nombre);
+            },
+            usuario: () => auth?.currentUser?.email || '',
+            hoy: () => _hoyISOZona(ZONA_HORARIA_NEGOCIO),
+        });
+        // Insignia del menú: se calcula una vez con la sesión iniciada y cada 30 minutos.
+        (function _ctInsignia() {
+            let intentos = 0;
+            const t = setInterval(() => {
+                if (!auth?.currentUser || ++intentos > 40) { if (intentos > 40) clearInterval(t); return; }
+                clearInterval(t);
+                setTimeout(() => window.ctActualizarInsignia?.(), 5000);
+                setInterval(() => { if (document.visibilityState === 'visible') window.ctActualizarInsignia?.(); }, 30 * 60000);
+            }, 3000);
+        })();
+
         window.csAbrir = async () => {
             const cont = document.getElementById('cs-resultados');
             if (!_cs.reservas && cont) cont.innerHTML = '<div class="p360-cargando">Leyendo el historial de sesiones…</div>';
@@ -21752,6 +21807,7 @@ li.letra:first-child { padding-top: 0; }
             <button type="button" role="tab" data-tab="historial" onclick="f360Tab('historial')">Historial de sesiones</button>
             <button type="button" role="tab" data-tab="clinica" onclick="f360Tab('clinica')">Historia clínica</button>
             <button type="button" role="tab" data-tab="kit" onclick="f360Tab('kit')">Kit y seguimiento</button>
+            <button type="button" role="tab" data-tab="comunicaciones" onclick="f360Tab('comunicaciones')">Seguimiento y comunicaciones</button>
         </div>
         <div class="f360-cuerpo" id="f360-cuerpo" role="tabpanel"></div>
     </aside>

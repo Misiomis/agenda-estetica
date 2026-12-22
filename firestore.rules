@@ -380,6 +380,55 @@ service cloud.firestore {
       allow read, write: if esAdmin();
     }
 
+    // ── Continuidad mensual / Reencuentro / Pacientes frecuentes ─────────
+    // (js/continuidad-ui.js). Solo la administradora. Nada se borra: los
+    // registros de cada mes quedan como historial y las comunicaciones solo
+    // se agregan (una corrección es un registro nuevo, nunca una edición).
+    function _continuidadValida(docId) {
+      let d = request.resource.data;
+      return d.clave is string && d.clave.size() > 3 && d.clave.size() < 200
+        && d.periodo is string && d.periodo.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+        && docId.matches('^' + d.periodo + '__[A-Za-z0-9_]+$')
+        && (!('estado' in d) || d.estado == null || d.estado in ['pendiente', 'esperando', 'continua', 'turnos', 'indeciso', 'pausa', 'recontactar', 'no_continua', 'no_contactar'])
+        && (!('obs' in d) || (d.obs is string && d.obs.size() <= 1000));
+    }
+    match /continuidadMensual/{id} {
+      allow read: if esAdmin();
+      allow create, update: if esAdmin() && _continuidadValida(id);
+      allow delete: if false;
+    }
+    match /continuidadPeriodos/{periodo} {
+      allow read: if esAdmin();
+      allow create, update: if esAdmin() && periodo.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+      allow delete: if false;
+    }
+    match /reencuentroPacientes/{id} {
+      allow read: if esAdmin();
+      allow create, update: if esAdmin() && request.resource.data.clave is string
+        && (!('estado' in request.resource.data) || request.resource.data.estado == null || request.resource.data.estado in ['pendiente', 'enviado', 'esperando', 'interesado', 'info', 'quiere_agendar', 'turno_agendado', 'mas_adelante', 'sin_interes', 'recuperado', 'no_contactar']);
+      allow delete: if false;
+    }
+    match /comunicacionesPacientes/{id} {
+      allow read: if esAdmin();
+      allow create: if esAdmin() && request.resource.data.clave is string
+        && request.resource.data.usuario == request.auth.token.email
+        && request.resource.data.accion in ['envio', 'respuesta', 'estado', 'programado', 'deshacer', 'preferencia', 'nota', 'confirmacion'];
+      allow update, delete: if false;
+    }
+    match /preferenciasContacto/{id} {
+      allow read: if esAdmin();
+      allow create, update: if esAdmin() && request.resource.data.clave is string;
+      allow delete: if false;
+    }
+    match /continuidadConfig/{docId} {
+      allow read, create, update: if esAdmin();
+      allow delete: if false;
+    }
+    match /continuidadPlantillasHist/{id} {
+      allow read, create: if esAdmin();
+      allow update, delete: if false;
+    }
+
     // ── GlowUp Mimar T Inteligente: pendientes y avisos horarios ──────────
 
     // Recomendaciones: tarea manual creada por la administradora (texto
