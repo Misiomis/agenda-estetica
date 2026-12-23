@@ -39,6 +39,10 @@ const enc = encodeURIComponent, dec = decodeURIComponent;
 const fmtMs = (ms) => (ms ? new Date(ms).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
 const iniciales = (n) => String(n || '?').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('') || '?';
 const chip = (estados, e) => { const x = estados[e] || { txt: e, color: 'gris' }; return `<span class="ct-chip ct-${x.color}">${esc(x.txt)}</span>`; };
+const WA = '<svg class="ct-wa-ico" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16.04 3C9.06 3 3.4 8.66 3.4 15.64c0 2.23.58 4.4 1.69 6.32L3.3 28.7l6.9-1.81a12.6 12.6 0 0 0 5.84 1.44h.01c6.98 0 12.64-5.66 12.64-12.64A12.56 12.56 0 0 0 16.04 3zm0 23.13h-.01a10.5 10.5 0 0 1-5.35-1.46l-.38-.23-4.1 1.07 1.1-3.99-.25-.41a10.46 10.46 0 0 1-1.6-5.57c0-5.8 4.72-10.51 10.53-10.51 2.81 0 5.45 1.1 7.43 3.09a10.44 10.44 0 0 1 3.08 7.43c0 5.8-4.72 10.52-10.55 10.52zm5.77-7.88c-.32-.16-1.87-.92-2.16-1.03-.29-.1-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.33-.49-2.54-1.57-.94-.84-1.57-1.87-1.75-2.19-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.55.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.55-.08-.16-.71-1.71-.97-2.34-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.55.08-.84.4-.29.32-1.1 1.08-1.1 2.63s1.13 3.05 1.29 3.26c.16.21 2.22 3.39 5.38 4.75.75.32 1.34.52 1.8.66.76.24 1.44.21 1.99.13.61-.09 1.87-.76 2.13-1.5.26-.74.26-1.37.18-1.5-.08-.13-.29-.21-.61-.37z"/></svg>';
+const SIGUE = new Set(['continua', 'turnos', 'interesado', 'info', 'quiere_agendar', 'turno_agendado', 'recuperado']);
+const NO_SIGUE = new Set(['no_continua', 'pausa', 'no_contactar', 'sin_interes']);
+const tono = (e) => (SIGUE.has(e) ? 'ct-sigue' : NO_SIGUE.has(e) ? 'ct-nosigue' : e === 'pendiente' ? 'ct-pend' : '');
 const quien = (email) => String(email || '').split('@')[0] || '—';
 
 // ── Preferencias de visualización (por usuario, en este navegador) ──
@@ -194,7 +198,7 @@ const CSS = `
 .ct-tabs button{flex:0 0 auto;padding:10px 13px;border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:6px}
 .ct-tabs button.on{color:var(--forest);border-bottom-color:var(--forest)}
 .ct-tabs button:focus-visible{outline:2px solid var(--forest);outline-offset:-2px;border-radius:8px}
-.ct-n{display:inline-block;min-width:18px;padding:1px 6px;border-radius:9px;background:#fdebd8;color:#9a5200;font-size:11px;font-weight:800;text-align:center}
+.ct-n{display:inline-block;min-width:18px;padding:1px 6px;border-radius:9px;background:#d32f2f;color:#fff;font-size:11px;font-weight:800;text-align:center}
 .ct-per{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px}
 .ct-per button{width:34px;height:34px;border-radius:9px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--ink)}
 .ct-per button:hover{background:var(--surface-2)}
@@ -203,6 +207,13 @@ const CSS = `
 .ct-kpi{text-align:left;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer;font:inherit;color:var(--ink);transition:border-color .15s,box-shadow .15s;position:relative}
 .ct-kpi:hover{border-color:var(--forest)}
 .ct-kpi.on{border-color:var(--forest);box-shadow:0 0 0 2px rgba(47,90,71,.16)}
+.ct-kpi.urg{background:#c62828;border-color:#c62828;color:#fff}
+.ct-kpi.urg span{color:#fff;opacity:.95}
+.ct-kpi.urg i{background:#fff!important;box-shadow:0 0 0 3px rgba(255,255,255,.35);animation:ctlatido 1.8s ease-in-out infinite}
+.ct-kpi.urg:hover{background:#b71c1c;border-color:#b71c1c}
+.ct-kpi.urg.on{box-shadow:0 0 0 3px rgba(198,40,40,.28)}
+@keyframes ctlatido{50%{box-shadow:0 0 0 6px rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.ct-kpi.urg i{animation:none}}
 .ct-kpi b{display:block;font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums}
 .ct-kpi span{font-size:11.5px;color:var(--ink-soft);font-weight:600;line-height:1.25;display:block}
 .ct-kpi i{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%}
@@ -223,12 +234,18 @@ const CSS = `
 .ct-f{flex:0 0 auto;padding:7px 12px;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);font:inherit;font-size:12.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;min-height:34px}
 .ct-f.on{background:var(--forest);border-color:var(--forest);color:#fff}
 .ct-f small{opacity:.75;margin-left:4px}
+.ct-f.urg{border-color:#e57373;color:#c62828}.ct-f.urg small{opacity:1;font-weight:800}
+.ct-f.urg.on{background:#c62828;border-color:#c62828;color:#fff}
 .ct-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;border:1.5px solid var(--border-strong);background:var(--surface);font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;min-height:38px;text-decoration:none;white-space:nowrap}
 .ct-btn:hover{border-color:var(--forest)}
 .ct-btn:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
 .ct-btn.pri{background:var(--forest);border-color:var(--forest);color:#fff}
-.ct-btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}
-.ct-btn.wa:hover{background:#178a45}
+.ct-btn.wa{background:#25d366;border-color:#25d366;color:#fff;box-shadow:0 1px 2px rgba(18,140,74,.25)}
+.ct-btn.wa:hover{background:#1ebe5b;border-color:#1ebe5b}
+.ct-btn.wa:active{background:#128c4a;border-color:#128c4a}
+.ct-wa-ico{width:17px;height:17px;flex:0 0 17px;display:block}
+.ct-btn.mini .ct-wa-ico{width:15px;height:15px;flex-basis:15px}
+.ct-wa-ico.xl{width:32px;height:32px;flex-basis:32px}
 .ct-btn.mini{padding:6px 10px;min-height:32px;font-size:12.5px}
 .ct-btn.ico{width:36px;padding:0;justify-content:center}
 .ct-btn:disabled{opacity:.45;cursor:not-allowed}
@@ -238,9 +255,16 @@ const CSS = `
 .ct-tabla th:first-child{border-top-left-radius:var(--ct-r)}.ct-tabla th:last-child{border-top-right-radius:var(--ct-r)}
 .ct-tabla td{padding:10px;border-top:1px solid var(--border);vertical-align:middle}
 .ct-tabla tr.ct-marca td{background:#fffaf0}
+.ct-tabla td[data-t="Sesiones"]{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ct-tabla tr.ct-sigue td:first-child{box-shadow:inset 4px 0 0 #2e9e5b}
+.ct-tabla tr.ct-nosigue td:first-child{box-shadow:inset 4px 0 0 #d32f2f}
+.ct-tabla tr.ct-pend td:first-child{box-shadow:inset 4px 0 0 #ef9a9a}
+.ct-sigue .ct-nom,.ct-sigue .ct-nom button{color:#1e7a46}
+.ct-sigue .ct-av{background:#d8f0e2;color:#1e7a46}
+.ct-nosigue .ct-nom,.ct-nosigue .ct-nom button{color:#c62828}
+.ct-nosigue .ct-av{background:#fde0dc;color:#c62828}
 .ct-tabla td:last-child{width:1%;white-space:nowrap}
-.ct-tabla td:last-child .ct-acc{flex-wrap:nowrap}
-@media (max-width:1280px){.ct-tabla td:last-child .ct-acc{flex-direction:column;align-items:stretch}.ct-tabla td:last-child .ct-acc>*{justify-content:center}.ct-tabla td:last-child .ct-mas{align-self:flex-end}}
+.ct-tabla td:last-child .ct-acc{flex-wrap:wrap;width:max-content;max-width:292px;margin-left:auto}
 .ct-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ct-pac{display:flex;gap:10px;align-items:center;min-width:180px}
 .ct-av{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:var(--forest-soft);color:var(--forest);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
@@ -251,7 +275,7 @@ const CSS = `
 .ct-sub{display:block;font-size:11.5px;color:var(--ink-soft);font-weight:500;margin-top:1px}
 .ct-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap}
 .ct-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.85}
-.ct-naranja{background:#fdebd8;color:#9a5200}.ct-azul{background:#e3eefb;color:#245a9b}.ct-verde{background:#e3f3ea;color:#256b48}
+.ct-naranja{background:#fdebd8;color:#9a5200}.ct-urgente{background:#d32f2f;color:#fff;box-shadow:0 1px 3px rgba(211,47,47,.35)}.ct-urgente::before{opacity:1;background:#fff}.ct-azul{background:#e3eefb;color:#245a9b}.ct-verde{background:#e3f3ea;color:#256b48}
 .ct-amarillo{background:#fdf4cf;color:#7a5d00}.ct-rojo{background:#fde5e1;color:#a33b3b}.ct-violeta{background:#efe7fb;color:#6a3fa0}.ct-gris{background:#eceeed;color:#4a5550}
 .ct-tag{display:inline-block;margin:4px 4px 0 0;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:700;background:#efe7fb;color:#6a3fa0}
 .ct-tag.warn{background:#fde5e1;color:#a33b3b}.ct-tag.info{background:var(--surface-2);color:var(--ink-soft)}
@@ -428,9 +452,9 @@ function actualizarInsigniaLocal() {
 
 // ── Vista: Continuidad de pacientes ────────────────────────────────────
 const KPIS = [
-  ['total', 'Pacientes incluidos', 'todos', '#2f5a47'], ['pendientes', 'Pendientes de contactar', 'pendiente', '#e67e22'], ['enviados', 'Mensajes enviados', 'enviados', '#2e86de'],
+  ['total', 'Pacientes incluidos', 'todos', '#2f5a47'], ['pendientes', 'Pendientes de contactar', 'pendiente', '#d32f2f'], ['enviados', 'Mensajes enviados', 'enviados', '#2e86de'],
   ['esperando', 'Esperando respuesta', 'esperando', '#2e86de'], ['continuan', 'Continúan', 'continua', '#27ae60'], ['indecisos', 'Todavía no decidieron', 'indeciso', '#d4ac0d'],
-  ['pausa', 'En pausa', 'pausa', '#d4ac0d'], ['noContinuan', 'No continúan', 'no_continua', '#c0392b'], ['turnos', 'Turnos confirmados', 'turnos', '#8e44ad'], ['sinTelefono', 'Sin teléfono válido', 'sin_tel', '#7f8c8d'],
+  ['pausa', 'En pausa', 'pausa', '#c0392b'], ['noContinuan', 'No continúan', 'no_continua', '#c0392b'], ['turnos', 'Turnos confirmados', 'turnos', '#8e44ad'], ['sinTelefono', 'Sin teléfono válido', 'sin_tel', '#7f8c8d'],
 ];
 const FILTROS_EXTRA = { enviados: { txt: 'Mensajes enviados', fn: (f) => !!(f.doc && f.doc.enviadoEn) }, turnos: { txt: 'Turnos confirmados', fn: (f) => f.estado === 'turnos' }, sin_tel: { txt: 'Sin teléfono válido', fn: (f) => !f.numero }, revisar: { txt: 'Revisar más tarde', fn: (f) => f.revisar } };
 const filtroCont = (k) => L.FILTROS_CONT[k] || FILTROS_EXTRA[k] || L.FILTROS_CONT.pendiente;
@@ -482,14 +506,14 @@ function vistaContinuidad() {
     </div>
   </div>
   ${pasado ? '<div class="ct-adv warn">Estás viendo un período pasado: sus registros se conservan tal como quedaron.</div>' : ''}
-  <div class="ct-kpis" role="group" aria-label="Indicadores del período (tocá uno para filtrar)">${KPIS.map(([k, t, f, col]) => `<button type="button" class="ct-kpi ${S.filtro === f ? 'on' : ''}" data-acc="filtro" data-f="${f}" aria-pressed="${S.filtro === f}"><i style="background:${col}" aria-hidden="true"></i><b>${m[k]}</b><span>${esc(t)}</span></button>`).join('')}</div>
+  <div class="ct-kpis" role="group" aria-label="Indicadores del período (tocá uno para filtrar)">${KPIS.map(([k, t, f, col]) => `<button type="button" class="ct-kpi ${S.filtro === f ? 'on' : ''} ${f === 'pendiente' && m[k] ? 'urg' : ''}" data-acc="filtro" data-f="${f}" aria-pressed="${S.filtro === f}"><i style="background:${col}" aria-hidden="true"></i><b>${m[k]}</b><span>${esc(t)}</span></button>`).join('')}</div>
   <div class="ct-prog">
     <div class="ct-prog-t"><span>Se contactaron ${m.contactados} de ${m.total} pacientes</span><small>${m.pctContactados}% contactado</small></div>
     <div class="ct-barra" role="img" aria-label="${m.confirmados} confirmaron, ${m.respondidos - m.confirmados} respondieron otra cosa, ${m.contactados - m.respondidos} todavía sin responder"><span style="width:${anchos[0]}%;background:#27ae60"></span><span style="width:${anchos[1]}%;background:#d4ac0d"></span><span style="width:${anchos[2]}%;background:#2e86de"></span></div>
     <div class="ct-prog-l"><span><b>${m.pctRespuestas}%</b> de respuestas (sobre contactados)</span><span><b>${m.pctContinuidad}%</b> continuidad confirmada (sobre ${m.total} incluidos)</span><span><b>${m.pctContinuidadRespondidos}%</b> continúa entre quienes respondieron</span><span><b>${m.restantes}</b> por contactar</span></div>
   </div>
   ${m.total && !m.pendientes ? `<div class="ct-fin" role="status"><span style="font-size:26px" aria-hidden="true">🤩</span><div><b>¡Excelente trabajo! 🤩 Ya completaste los contactos pendientes de este período.</b><span>${m.esperando ? `Quedan <b>${m.esperando}</b> respuesta${m.esperando === 1 ? '' : 's'} por registrar.` : 'No quedan respuestas por registrar.'}</span></div></div>` : ''}
-  <div class="ct-filtros" aria-label="Estado">${Object.entries(L.FILTROS_CONT).concat([['revisar', FILTROS_EXTRA.revisar]]).map(([k, f]) => `<button type="button" class="ct-f ${S.filtro === k ? 'on' : ''}" data-acc="filtro" data-f="${k}" aria-pressed="${S.filtro === k}">${esc(f.txt)}<small>${filas.filter(f.fn).length}</small></button>`).join('')}</div>
+  <div class="ct-filtros" aria-label="Estado">${Object.entries(L.FILTROS_CONT).concat([['revisar', FILTROS_EXTRA.revisar]]).map(([k, f]) => `<button type="button" class="ct-f ${S.filtro === k ? 'on' : ''} ${k === 'pendiente' ? 'urg' : ''}" data-acc="filtro" data-f="${k}" aria-pressed="${S.filtro === k}">${esc(f.txt)}<small>${filas.filter(f.fn).length}</small></button>`).join('')}</div>
   <div class="ct-bar">
     <input class="ct-q" type="search" placeholder="Buscar por nombre, teléfono o tratamiento…" value="${esc(S.q)}" data-campo="q" aria-label="Buscar paciente">
     <select class="ct-sel" data-campo="grupo" aria-label="Tratamiento"><option value="">Todos los tratamientos</option>${grupos.map((g) => `<option value="${esc(g)}" ${S.grupo === g ? 'selected' : ''}>${esc(etqGrupo(g))}</option>`).join('')}</select>
@@ -511,7 +535,7 @@ function vacioCont(filas) {
 function tablaCont(l) {
   const c = S.columnas, ms = ahora();
   return `<table class="ct-tabla"><thead><tr><th>Paciente</th>${c.tratamiento ? '<th>Tratamiento</th>' : ''}${c.sesiones ? '<th>Sesiones</th>' : ''}<th>Estado</th>${c.disp ? '<th>Disponibilidad</th>' : ''}${c.obs ? '<th>Observaciones</th>' : ''}${c.resp ? '<th>Responsable</th>' : ''}<th><span class="ct-oculto">Acciones</span></th></tr></thead><tbody>
-  ${l.map((f) => { const k = enc(f.clave); return `<tr class="${f.revisar ? 'ct-marca' : ''}">
+  ${l.map((f) => { const k = enc(f.clave); return `<tr class="${f.revisar ? 'ct-marca' : ''} ${tono(f.estado)}">
     <td><div class="ct-pac"><span class="ct-av" aria-hidden="true">${esc(iniciales(f.nombre))}</span><div><div class="ct-nom"><button type="button" data-acc="ficha" data-k="${k}" title="Abrir ficha">${esc(f.nombre)}</button>${f.revisar ? ' <span title="Marcada para revisar más tarde">🔖</span>' : ''}</div><span class="ct-sub">${f.numero ? esc(f.telefono) : '<span class="ct-tag warn">Sin teléfono válido</span>'}</span></div></div></td>
     ${c.tratamiento ? `<td data-t="Tratamiento">${esc(f.tratamiento || '—')}</td>` : ''}
     ${c.sesiones ? `<td data-t="Sesiones"><span class="ct-sub" style="margin:0">Última</span>${L.fechaCorta(f.ultima)}<span class="ct-sub">Próximo: ${f.proximo ? L.fechaCorta(f.proximo.slice(0, 10)) + ' ' + esc(f.proximo.slice(11)) : '—'}</span></td>` : ''}
@@ -520,7 +544,7 @@ function tablaCont(l) {
     ${c.obs ? `<td data-t="Observaciones">${esc(f.obs) || '—'}</td>` : ''}
     ${c.resp ? `<td data-t="Responsable">${esc(quien(f.responsable))}</td>` : ''}
     <td><div class="ct-acc">
-      ${f.numero && f.estado !== 'no_contactar' && !f.restringido ? `<button class="ct-btn wa mini" data-acc="wa" data-modo="continuidad" data-k="${k}" aria-label="WhatsApp a ${esc(f.nombre)}">💬 WhatsApp</button>` : ''}
+      ${f.numero && f.estado !== 'no_contactar' && !f.restringido ? `<button class="ct-btn wa mini" data-acc="wa" data-modo="continuidad" data-k="${k}" aria-label="WhatsApp a ${esc(f.nombre)}">${WA}WhatsApp</button>` : ''}
       <button class="ct-btn mini" data-acc="resp" data-modo="continuidad" data-k="${k}" title="Registrar respuesta">📝 Respuesta</button>
       ${f.turnosMes && f.estado === 'pendiente' ? `<button class="ct-btn mini" data-acc="confirmar-turnos" data-k="${k}" title="Ya tiene turnos en el mes: marcar la continuidad como confirmada sin enviar mensaje">✓ Confirmar</button>` : ''}
       ${['continua', 'turnos'].includes(f.estado) ? `<button class="ct-btn mini" data-acc="agendar" data-modo="continuidad" data-k="${k}">📅 Agendar turno</button>` : ''}
@@ -579,7 +603,7 @@ function vistaReencuentro(frec) {
        <button class="ct-btn" data-acc="csv-rec">⬇ CSV</button></div>`;
   const ms = ahora();
   const tabla = pag.length ? `<table class="ct-tabla"><thead><tr><th>Paciente</th>${frec ? '<th>Sesiones</th><th>Primera / última visita</th><th>Frecuencia</th>' : '<th>Último tratamiento</th><th>Última sesión</th><th>Sesiones</th>'}<th>Último contacto</th><th>Estado</th><th><span class="ct-oculto">Acciones</span></th></tr></thead><tbody>
-    ${pag.map((f) => { const k = enc(f.clave); const modo = frec ? 'frecuente' : 'reencuentro'; return `<tr>
+    ${pag.map((f) => { const k = enc(f.clave); const modo = frec ? 'frecuente' : 'reencuentro'; return `<tr class="${tono(f.estado)}">
       <td><div class="ct-pac"><span class="ct-av ${f.frecuente ? 'star' : ''}" aria-hidden="true">${f.frecuente ? '★' : esc(iniciales(f.nombre))}</span><div><div class="ct-nom"><button type="button" data-acc="ficha" data-k="${k}">${esc(f.nombre)}</button>${f.frecuente && !frec ? ' <span class="ct-star" title="Paciente frecuente">★</span>' : ''}</div><span class="ct-sub">${f.numero ? esc(f.telefono) : '<span class="ct-tag warn">Sin teléfono válido</span>'}</span></div></div></td>
       ${frec ? `<td data-t="Sesiones"><b>${f.sesiones}</b>${S.frecVerTrat ? `<span class="ct-sub">${esc(f.tratamientos.join(', '))}</span>` : ''}</td>
         <td data-t="Primera / última visita">${L.fechaCorta(f.primera)} → ${L.fechaCorta(f.ultima)}<span class="ct-sub">Paciente hace ${Math.max(1, Math.round(f.antiguedadDias / 30.44))} meses · ${esc(f.inactividad.toLowerCase())} sin venir</span></td>
@@ -588,7 +612,7 @@ function vistaReencuentro(frec) {
       <td data-t="Último contacto">${f.ultimoContacto ? `${esc(L.haceTexto(f.ultimoContacto, ms))}<span class="ct-sub">${f.intentos} intento${f.intentos === 1 ? '' : 's'} · ${f.ultimoTipo === 'frecuente' ? 'invitación frecuentes' : 'invitación reencuentro'}</span>` : '<span class="ct-sub">Nunca contactada</span>'}${!f.habilitado && f.estado !== 'no_contactar' && f.estado !== 'recuperado' ? `<span class="ct-tag info">Habilitada desde ${L.fechaCorta(f.proximaHabilitada)}</span>` : ''}</td>
       <td data-t="Estado">${chip(L.ESTADOS_REC, f.estado)}${f.recuperadoEn ? `<span class="ct-sub">Volvió el ${L.fechaCorta(f.recuperadoEn)}</span>` : ''}${f.obs ? `<span class="ct-sub">📝 ${esc(f.obs)}</span>` : ''}</td>
       <td><div class="ct-acc">
-        ${f.numero && f.estado !== 'no_contactar' && f.estado !== 'recuperado' ? `<button class="ct-btn wa mini" data-acc="wa" data-modo="${modo}" data-k="${k}">💬 WhatsApp</button>` : ''}
+        ${f.numero && f.estado !== 'no_contactar' && f.estado !== 'recuperado' ? `<button class="ct-btn wa mini" data-acc="wa" data-modo="${modo}" data-k="${k}">${WA}WhatsApp</button>` : ''}
         <button class="ct-btn mini" data-acc="resp" data-modo="reencuentro" data-k="${k}">Registrar respuesta</button>
         ${menuMas('reencuentro', { ...f, doc: f.doc })}
       </div></td></tr>`; }).join('')}</tbody></table>`
@@ -605,7 +629,7 @@ function vistaSeguimientos() {
     const puedeWA = it.fila && it.fila.numero && (!it.sinRespuesta || it.puedeRecordar);
     return `<div class="ct-seg-it ${cl}"><div><div class="ct-nom"><button type="button" data-acc="ficha" data-k="${k}">${esc(it.nombre)}</button></div>
       <span class="ct-sub">${esc(it.motivo)}${it.fecha ? ' · ' + L.fechaCorta(it.fecha) : ''}${it.sinRespuesta ? ` · hace ${it.horas} h sin responder${it.puedeRecordar ? '' : ' · ya se usaron los recordatorios'}` : ''} · ${it.origen === 'continuidad' ? 'Continuidad ' + esc(L.nombreMes(periodoPorDefecto())) : 'Reencuentro'}</span></div>
-      <div class="ct-acc">${puedeWA ? `<button class="ct-btn wa mini" data-acc="wa" data-modo="${modoWA}" data-origen="${it.origen}" data-k="${k}">💬 ${it.sinRespuesta ? 'Recordatorio' : 'WhatsApp'}</button>` : ''}
+      <div class="ct-acc">${puedeWA ? `<button class="ct-btn wa mini" data-acc="wa" data-modo="${modoWA}" data-origen="${it.origen}" data-k="${k}">${WA}${it.sinRespuesta ? 'Recordatorio' : 'WhatsApp'}</button>` : ''}
       <button class="ct-btn mini" data-acc="resp" data-modo="${it.origen === 'continuidad' ? 'continuidad' : 'reencuentro'}" data-k="${k}">Registrar respuesta</button>
       <button class="ct-btn mini" data-acc="programar" data-modo="${it.origen === 'continuidad' ? 'continuidad' : 'reencuentro'}" data-k="${k}">⏰ Reprogramar</button></div></div>`;
   };
@@ -882,7 +906,7 @@ async function abrirWhatsApp(modo, clave, origen) {
       <button class="ct-btn" data-wa="cancelar">Cancelar</button>
       <button class="ct-btn" data-wa="copiar">📋 Copiar mensaje</button>
       <button class="ct-btn" data-wa="ya">Ya lo envié</button>
-      <button class="ct-btn wa" data-wa="abrir" data-foco>💬 Abrir WhatsApp</button>
+      <button class="ct-btn wa" data-wa="abrir" data-foco>${WA}Abrir WhatsApp</button>
     </div>
     <p class="ct-nota" id="ct-wa-nota">Abrir WhatsApp no registra nada: al volver te preguntamos si el mensaje salió.</p>`, { alCerrar: (v) => { if (v !== 'confirmado' && v !== 'pregunta') liberarContacto(col, id); } });
   const tx = $('#ct-wa-txt', m.el);
@@ -929,7 +953,7 @@ function esperarVuelta() {
   setTimeout(() => { if (_envio && document.visibilityState === 'visible' && document.hasFocus()) volver(); }, 4000);
 }
 function preguntarEnvio(d) {
-  const m = modal(`<div style="text-align:center"><div style="width:56px;height:56px;margin:0 auto 10px;border-radius:50%;background:#e3f6ea;display:flex;align-items:center;justify-content:center;font-size:26px" aria-hidden="true">💬</div>
+  const m = modal(`<div style="text-align:center"><div style="width:56px;height:56px;margin:0 auto 10px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center" aria-hidden="true">${WA.replace('class="ct-wa-ico"', 'class="ct-wa-ico xl"')}</div>
     <h3>¿Pudiste enviar el mensaje a ${esc(L.partesNombre(d.nombre).nombre || d.nombre)}?</h3><p class="ct-msub">Solo si salió se registra el contacto y la paciente pasa a «Esperando respuesta».</p></div>
     <div class="ct-confirm-ops"><button class="ct-btn pri" data-c="si" data-foco>Sí, mensaje enviado</button><button class="ct-btn wa" data-c="siguiente">Confirmar y continuar con el siguiente</button><button class="ct-btn" data-c="no">Todavía no</button><button class="ct-btn" data-c="cancelar">Cancelar</button></div>`, { chico: true, alCerrar: (v) => { if (v !== 'si' && v !== 'siguiente') liberarContacto(d.col, d.id); } });
   m.el.addEventListener('click', async (e) => {

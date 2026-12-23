@@ -225,12 +225,12 @@ export const mencionaTratamiento = (texto, tratamiento) => /hifu|tratamiento de|
 
 // ── Estados ────────────────────────────────────────────────────────────
 export const ESTADOS_CONT = {
-  pendiente: { txt: 'Pendiente de contactar', color: 'naranja' },
+  pendiente: { txt: 'Pendiente de contactar', color: 'urgente' },
   esperando: { txt: 'Esperando respuesta', color: 'azul' },
   continua: { txt: 'Continúa', color: 'verde' },
   turnos: { txt: 'Turnos confirmados', color: 'violeta' },
   indeciso: { txt: 'Todavía no decidió', color: 'amarillo' },
-  pausa: { txt: 'En pausa', color: 'amarillo' },
+  pausa: { txt: 'En pausa', color: 'rojo' },
   recontactar: { txt: 'Volver a contactar', color: 'azul' },
   no_continua: { txt: 'No continúa', color: 'rojo' },
   no_contactar: { txt: 'No desea comunicaciones', color: 'gris' },
@@ -246,7 +246,7 @@ export const RESPUESTAS = {
   no_comunicaciones: { txt: 'No desea recibir más comunicaciones', estado: 'no_contactar' },
 };
 export const ESTADOS_REC = {
-  pendiente: { txt: 'Pendiente de contactar', color: 'naranja' },
+  pendiente: { txt: 'Pendiente de contactar', color: 'urgente' },
   enviado: { txt: 'Mensaje enviado', color: 'azul' },
   esperando: { txt: 'Esperando respuesta', color: 'azul' },
   interesado: { txt: 'Interesado en regresar', color: 'verde' },
