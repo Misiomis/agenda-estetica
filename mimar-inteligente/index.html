@@ -1,252 +1,109 @@
 <!doctype html>
-<html lang="es-AR">
+<html lang="es-AR" data-tema="claro">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#173e33">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Mimar T Inteligente — bandeja administrativa de Espacio Mimar T.">
+  <meta name="description" content="Mimar T Inteligente — asistente de recepción de Espacio Mimar T.">
   <title>Mimar T Inteligente</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./mimar-inteligente.css">
+  <link rel="stylesheet" href="./mimar-inteligente.css?v=2.0">
+  <script>
+    // Tema antes de pintar (sin parpadeo): claro, oscuro o automático.
+    try { var t = localStorage.getItem('mi.tema') || 'auto'; var o = t === 'oscuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.tema = o ? 'oscuro' : 'claro'; } catch (e) {}
+  </script>
 </head>
 <body>
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
-      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-      <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 12h4l2 3h6l2-3h4"/><path d="M5 12 3 5h18l-2 7"/><path d="M3 12v6a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9a1 1 0 0 0 1 1h4v-6h2v6h4a1 1 0 0 0 1-1v-9"/></symbol>
       <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 11.5 11.5 14 16 9"/><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></symbol>
+      <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V12M12 8v12.5M12 8S10.5 3.5 8 4.5 9 8 12 8Zm0 0s1.5-4.5 4-3.5S15 8 12 8Z"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m5-5-5 5 5 5"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></symbol>
+      <symbol id="i-notes" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
       <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></symbol>
-      <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8.4 20L3 21z"/><path d="M8.5 9.5c.3 2 3.7 5.2 5.7 5.5 1 .1 1.7-.9 1.3-1.7-.2-.5-.9-1-1.3-1.1-.3-.1-.6.1-.8.3-.3.3-.6.3-1 0-.9-.6-1.6-1.3-2.2-2.2-.3-.4-.3-.7 0-1 .2-.2.4-.5.3-.8-.1-.4-.6-1.1-1.1-1.3-.8-.4-1.8.3-1.7 1.3z"/></symbol>
-      <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9a1 1 0 0 0 1 1h4v-6h2v6h4a1 1 0 0 0 1-1v-9"/></symbol>
-      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2 8 6-16 2 8h4"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/></symbol>
+      <symbol id="i-moon2" viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/></symbol>
       <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 3v18"/><path d="M5 4h11l-2.5 4L16 12H5"/></symbol>
-      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
-      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16M7 12h10M10 19h4"/></symbol>
-      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+      <symbol id="i-wa" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M16.04 3C9.06 3 3.4 8.66 3.4 15.64c0 2.23.58 4.4 1.69 6.32L3.3 28.7l6.9-1.81a12.6 12.6 0 0 0 5.84 1.44h.01c6.98 0 12.64-5.66 12.64-12.64A12.56 12.56 0 0 0 16.04 3zm0 23.13h-.01a10.5 10.5 0 0 1-5.35-1.46l-.38-.23-4.1 1.07 1.1-3.99-.25-.41a10.46 10.46 0 0 1-1.6-5.57c0-5.8 4.72-10.51 10.53-10.51 2.81 0 5.45 1.1 7.43 3.09a10.44 10.44 0 0 1 3.08 7.43c0 5.8-4.72 10.52-10.55 10.52zm5.77-7.88c-.32-.16-1.87-.92-2.16-1.03-.29-.1-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.33-.49-2.54-1.57-.94-.84-1.57-1.87-1.75-2.19-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.55.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.55-.08-.16-.71-1.71-.97-2.34-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.55.08-.84.4-.29.32-1.1 1.08-1.1 2.63s1.13 3.05 1.29 3.26c.16.21 2.22 3.39 5.38 4.75.75.32 1.34.52 1.8.66.76.24 1.44.21 1.99.13.61-.09 1.87-.76 2.13-1.5.26-.74.26-1.37.18-1.5-.08-.13-.29-.21-.61-.37z"/></symbol>
     </defs>
   </svg>
 
-  <div class="page-shell">
-    <header class="topbar">
-      <span class="brand" aria-hidden="false">
-        <span class="brand-mark">M</span>
-        <span class="brand-copy"><strong>Mimar T Inteligente</strong><span>ESPACIO DE BIENESTAR</span></span>
+  <header class="topbar" id="topbar">
+    <div class="topbar-in">
+      <span class="brand">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span class="brand-copy"><strong>Mimar T</strong><span>INTELIGENTE</span></span>
       </span>
-      <div class="header-actions">
-        <span class="connection" id="connection" role="status"><span class="status-dot"></span><span id="connection-text">Iniciando</span></span>
-        <button class="icon-button" type="button" id="btn-ir-ajustes" data-tab-btn="mas" aria-label="Ajustes" hidden><svg class="icon"><use href="#i-more"/></svg></button>
+      <div class="top-actions" id="top-actions" hidden>
+        <button class="conexion" type="button" id="btn-conexion" data-estado="cargando" aria-label="Estado de los datos"><span class="dot" aria-hidden="true"></span><span id="conexion-txt">Sincronizando</span></button>
+        <button class="icon-btn" type="button" id="btn-buscar" aria-label="Buscar pacientes y kits"><svg class="icon"><use href="#i-search"/></svg></button>
+        <button class="operadora" type="button" id="btn-operadora" aria-label="Quién está usando la app"><span id="operadora-ini">?</span></button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- ══ LOGIN ══ -->
-    <section id="access-panel" class="access-panel" aria-labelledby="access-title">
-      <div class="access-heading">
-        <span class="eyebrow">BANDEJA ADMINISTRATIVA</span>
-        <h1 id="access-title">Tu agenda,<br><em>lista de revisar.</em></h1>
-        <p id="access-message" role="status">Buscando tu sesión de la agenda…</p>
-      </div>
-      <form id="login-form" class="login-card" hidden>
-        <h2>Ingresá con tu cuenta de la agenda</h2>
+  <!-- ══ Ingreso ══ -->
+  <section id="acceso" class="acceso" aria-labelledby="acceso-titulo">
+    <div class="acceso-in">
+      <span class="eyebrow">ASISTENTE DE RECEPCIÓN</span>
+      <h1 id="acceso-titulo">Tu jornada,<br><em>en orden.</em></h1>
+      <p id="acceso-msg" role="status">Buscando tu sesión…</p>
+      <form id="login-form" class="login-card" hidden novalidate>
+        <h2>Ingresá con la cuenta de la agenda</h2>
         <label for="login-email">Correo electrónico</label>
-        <input id="login-email" name="email" type="email" autocomplete="username" required>
+        <input id="login-email" type="email" autocomplete="username" inputmode="email" required>
         <label for="login-password">Contraseña</label>
-        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
-        <button class="button button-primary button-full" type="submit" id="login-submit">Ingresar <svg class="icon"><use href="#i-arrow"/></svg></button>
-        <p id="login-error" class="error-text" role="alert"></p>
-        <p id="login-hint" class="hint-text">Misma cuenta con la que administrás la agenda.</p>
+        <input id="login-password" type="password" autocomplete="current-password" required>
+        <button class="btn btn-pri btn-full" type="submit" id="login-submit">Ingresar <svg class="icon"><use href="#i-arrow"/></svg></button>
+        <p id="login-error" class="error-txt" role="alert"></p>
       </form>
-    </section>
-
-    <!-- ══ APP ══ -->
-    <main id="workspace" hidden>
-
-      <!-- ══ PANTALLA ÚNICA: próximo paciente + kits + depilación ══ -->
-      <section class="tab-view" id="tab-inicio" data-tab="inicio">
-        <div class="workspace-heading">
-          <div><span class="eyebrow">RESUMEN</span><h1 id="date-heading">Hoy</h1></div>
-        </div>
-
-        <div class="status-panel">
-          <div class="status-top">
-            <span class="eyebrow">HORA ACTUAL</span>
-            <svg class="icon" style="color:var(--accent)"><use href="#i-clock"/></svg>
-          </div>
-          <div class="live-clock" aria-label="Hora actual en Argentina"><span id="clock-main">--:--</span><span id="clock-seconds">--</span></div>
-          <div class="status-date" id="status-date">Misiones, Argentina · UTC−3</div>
-          <div class="status-rule"></div>
-          <div class="proximo-turno">
-            <span class="eyebrow">PRÓXIMO TURNO</span>
-            <div id="proximo-turno-body"><p class="proximo-turno-vacio">Cargando…</p></div>
-          </div>
-          <div class="countdown-row">
-            <span class="eyebrow">EN</span>
-            <strong id="countdown">--:--</strong>
-          </div>
-        </div>
-
-        <div class="notice warning-notice" id="fuentes-aviso" hidden></div>
-
-        <section class="section-block" id="kits-section" data-colapsado="false">
-          <button class="section-toggle section-toggle-blush" type="button" data-toggle-seccion="kits-section">
-            <svg class="icon section-chevron"><use href="#i-chevron"/></svg>
-            <h2>Pedidos de kit</h2>
-            <span class="count-pill" id="count-kits">0</span>
-          </button>
-          <div class="list-panel" id="lista-kits"><div class="loading-state">Cargando…</div></div>
-        </section>
-
-        <section class="section-block" id="turnos-hoy-section" data-colapsado="false">
-          <button class="section-toggle" type="button" data-toggle-seccion="turnos-hoy-section">
-            <svg class="icon section-chevron"><use href="#i-chevron"/></svg>
-            <h2>Turnos de hoy</h2>
-            <span class="count-pill" id="count-turnos-hoy">0</span>
-          </button>
-          <div class="list-panel" id="lista-turnos-hoy"><div class="loading-state">Cargando…</div></div>
-        </section>
-
-        <section class="section-block" id="turnos-proximos-section" data-colapsado="true">
-          <button class="section-toggle" type="button" data-toggle-seccion="turnos-proximos-section">
-            <svg class="icon section-chevron"><use href="#i-chevron"/></svg>
-            <h2>Próximos turnos</h2>
-            <span class="count-pill" id="count-turnos-proximos">0</span>
-          </button>
-          <div class="list-panel" id="lista-turnos-proximos"><div class="loading-state">Cargando…</div></div>
-        </section>
-
-        <section class="section-block" id="turnos-valoracion-section" data-colapsado="true">
-          <button class="section-toggle" type="button" data-toggle-seccion="turnos-valoracion-section">
-            <svg class="icon section-chevron"><use href="#i-chevron"/></svg>
-            <h2>Turnos de valoración</h2>
-            <span class="count-pill" id="count-turnos-valoracion">0</span>
-          </button>
-          <div class="list-panel" id="lista-turnos-valoracion"><div class="loading-state">Cargando…</div></div>
-        </section>
-
-        <section class="section-block" id="turnos-anteriores-section" data-colapsado="true">
-          <button class="section-toggle" type="button" data-toggle-seccion="turnos-anteriores-section">
-            <svg class="icon section-chevron"><use href="#i-chevron"/></svg>
-            <h2>Turnos anteriores</h2>
-            <span class="count-pill" id="count-turnos-anteriores">0</span>
-          </button>
-          <div class="list-panel" id="lista-turnos-anteriores"><div class="loading-state">Cargando…</div></div>
-        </section>
-
-        <footer class="page-footer">
-          <span id="version-footer">Mimar T Inteligente</span>
-          <span id="last-sync">—</span>
-        </footer>
-      </section>
-
-      <!-- ══ TAB: MÁS ══ -->
-      <section class="tab-view" id="tab-mas" data-tab="mas" hidden>
-        <div class="workspace-heading">
-          <div><span class="eyebrow">CUENTA Y APP</span><h1>Más</h1></div>
-          <button class="button button-light" type="button" id="btn-volver-inicio" data-tab-btn="inicio">← Volver</button>
-        </div>
-
-        <section class="section-block" id="estado-notif-section">
-          <div class="section-heading"><h2>Notificaciones</h2></div>
-          <div class="list-panel" style="padding:16px;display:flex;flex-direction:column;gap:10px;">
-            <p class="hint-text" id="estado-notif-texto">Verificando…</p>
-            <button class="button button-light" type="button" id="btn-activar-notif" hidden>Activar notificaciones</button>
-          </div>
-        </section>
-
-        <section class="section-block" id="duena-telefono-section">
-          <div class="section-heading"><h2>Responsable del negocio (avisos internos)</h2></div>
-          <div class="list-panel" style="padding:16px;display:flex;flex-direction:column;gap:10px;">
-            <label for="duena-nombre-input" class="hint-text">Nombre</label>
-            <input id="duena-nombre-input" type="text" placeholder="Gimena">
-            <label for="duena-telefono-input" class="hint-text">Celular argentino (con o sin 0/15, cualquier formato)</label>
-            <input id="duena-telefono-input" type="tel" placeholder="376 4291807" inputmode="tel">
-            <button class="button button-light" type="button" id="btn-duena-telefono-guardar">Guardar</button>
-            <p class="hint-text" id="duena-telefono-estado">—</p>
-          </div>
-        </section>
-
-        <div class="mas-lista">
-          <button class="mas-item" type="button" id="btn-ajustes-notif" hidden>
-            <span>🔔 Sonido y vibración por categoría</span><svg class="icon"><use href="#i-arrow"/></svg>
-          </button>
-          <button class="mas-item" type="button" id="btn-buscar-update" hidden>
-            <span>⬇️ Buscar actualizaciones</span><svg class="icon"><use href="#i-arrow"/></svg>
-          </button>
-          <button class="mas-item" type="button" id="btn-salir" hidden>
-            <span><svg class="icon" style="margin-right:4px;vertical-align:-3px;"><use href="#i-logout"/></svg> Cerrar sesión</span><svg class="icon"><use href="#i-arrow"/></svg>
-          </button>
-        </div>
-        <p class="hint-text" style="margin-top:18px;" id="mas-info">—</p>
-      </section>
-
-    </main>
-  </div>
-
-  <!-- ══ MODAL DETALLE ══ -->
-  <dialog id="detalle-dialog" aria-labelledby="detalle-titulo">
-    <div class="dialog-heading">
-      <div><span class="eyebrow" id="detalle-eyebrow">DETALLE</span><h2 id="detalle-titulo">—</h2></div>
-      <button class="icon-button" type="button" id="btn-cerrar-detalle" aria-label="Cerrar"><svg class="icon"><use href="#i-close"/></svg></button>
     </div>
-    <div class="dialog-status" id="detalle-status"></div>
-    <div class="dialog-body" id="detalle-body"></div>
-    <div class="dialog-actions">
-      <div id="wa-preview-wrap" hidden>
-        <label for="wa-preview-texto" class="hint-text" style="display:block;margin-bottom:6px;">Mensaje (podés editarlo antes de abrir WhatsApp)</label>
-        <textarea id="wa-preview-texto" class="wa-preview-textarea" rows="5"></textarea>
-      </div>
-      <button class="button button-primary button-full" id="btn-preparar-wa" type="button" hidden><svg class="icon"><use href="#i-whatsapp"/></svg> Preparar WhatsApp</button>
-      <button class="button button-light button-full" id="btn-cerrar-detalle-2" type="button">Cerrar</button>
-    </div>
-  </dialog>
+  </section>
 
-  <!-- ══ MODAL: Avisar a la dueña (punto 3/5 del pedido nuevo) ══ -->
-  <dialog id="aviso-duena-dialog" aria-labelledby="aviso-duena-titulo">
-    <div class="dialog-heading">
-      <div><span class="eyebrow" id="aviso-duena-eyebrow">AVISO A GIMENA</span><h2 id="aviso-duena-titulo">—</h2></div>
-      <button class="icon-button" type="button" id="btn-cerrar-aviso-duena" aria-label="Cerrar"><svg class="icon"><use href="#i-close"/></svg></button>
-    </div>
-    <div class="dialog-status" id="aviso-duena-status"></div>
-    <div class="dialog-body">
-      <p class="hint-text" id="aviso-duena-ya-avisado" hidden>Ya le avisaste a Gimena por este movimiento — podés volver a avisarle si hace falta.</p>
-      <label for="aviso-duena-texto" class="hint-text" style="display:block;margin-bottom:6px;">Mensaje (podés editarlo)</label>
-      <textarea id="aviso-duena-texto" class="wa-preview-textarea" rows="6"></textarea>
-    </div>
-    <div class="dialog-actions">
-      <button class="button button-primary button-full" type="button" id="btn-aviso-duena-whatsapp" hidden><svg class="icon"><use href="#i-whatsapp"/></svg> Abrir WhatsApp</button>
-      <button class="button button-primary button-full" type="button" id="btn-aviso-duena-compartir"><svg class="icon"><use href="#i-whatsapp"/></svg> Compartir</button>
-      <button class="button button-light button-full" type="button" id="btn-aviso-duena-copiar">Copiar mensaje</button>
-      <button class="button button-light button-full" type="button" id="btn-aviso-duena-confirmar">Ya avisé a Gimena</button>
-      <button class="button button-light button-full" type="button" id="btn-aviso-duena-cerrar-2">Cerrar</button>
-    </div>
-  </dialog>
+  <!-- ══ App ══ -->
+  <main id="app" hidden>
+    <div id="avisos-fuentes" class="aviso-fuentes" hidden role="status"></div>
+    <section class="vista" id="v-inicio" data-vista="inicio"></section>
+    <section class="vista" id="v-agenda" data-vista="agenda" hidden></section>
+    <section class="vista" id="v-pendientes" data-vista="pendientes" hidden></section>
+    <section class="vista" id="v-kits" data-vista="kits" hidden></section>
+    <section class="vista" id="v-mas" data-vista="mas" hidden></section>
+    <section class="vista" id="v-relevo" data-vista="relevo" hidden></section>
+    <section class="vista" id="v-cierre" data-vista="cierre" hidden></section>
+    <section class="vista" id="v-stats" data-vista="stats" hidden></section>
+    <section class="vista" id="v-notif" data-vista="notif" hidden></section>
+  </main>
 
-  <!-- ══ "¿Enviaste el mensaje?" — no bloqueante ══ -->
-  <div id="confirm-envio-banner" class="confirm-envio-banner" hidden>
-    <p id="confirm-envio-texto">¿Enviaste el mensaje?</p>
-    <div class="confirm-envio-actions">
-      <button class="button button-primary" id="btn-confirmo-enviado" type="button">Sí, registrar envío</button>
-      <button class="button button-light" id="btn-confirmo-no-enviado" type="button">No lo envié</button>
-      <button class="button button-light" id="btn-confirmo-mas-tarde" type="button">Más tarde</button>
-    </div>
-  </div>
+  <nav class="nav" id="nav" hidden aria-label="Secciones">
+    <button type="button" data-ir="inicio" aria-current="page"><svg class="icon"><use href="#i-home"/></svg><span>Inicio</span></button>
+    <button type="button" data-ir="agenda"><svg class="icon"><use href="#i-calendar"/></svg><span>Agenda</span></button>
+    <button type="button" data-ir="pendientes"><svg class="icon"><use href="#i-check"/></svg><span>Pendientes</span><b class="nav-badge" id="badge-pend" hidden></b></button>
+    <button type="button" data-ir="kits"><svg class="icon"><use href="#i-gift"/></svg><span>Kits</span><b class="nav-badge suave" id="badge-kits" hidden></b></button>
+    <button type="button" data-ir="mas"><svg class="icon"><use href="#i-more"/></svg><span>Más</span></button>
+  </nav>
 
-  <!-- ══ Actualización disponible (punto 8) ══ -->
-  <div id="update-banner" class="confirm-envio-banner" hidden>
-    <p id="update-texto">Nueva versión disponible</p>
-    <p id="update-notas" class="hint-text" style="color:#cad8cc;margin:0;"></p>
-    <div class="confirm-envio-actions">
-      <button class="button button-primary" id="btn-update-instalar" type="button">Actualizar</button>
-      <button class="button button-light" id="btn-update-mas-tarde" type="button">Más tarde</button>
-    </div>
-  </div>
+  <!-- Avisos apilados (nunca se tapan entre sí): actualización, confirmaciones de WhatsApp y mensajes breves -->
+  <div class="pila" id="pila" aria-live="polite"></div>
+  <div id="modales"></div>
 
-  <div id="toast" class="toast" role="status" hidden></div>
-
-  <script type="module" src="./mimar-inteligente.js"></script>
+  <script type="module" src="./mimar-inteligente.js?v=2.0"></script>
 </body>
 </html>

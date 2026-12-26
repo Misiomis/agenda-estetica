@@ -429,6 +429,27 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ── Mimar T Inteligente 2.0 ─────────────────────────────────────────
+    // Estado manual de las tareas de «¿Qué tengo que resolver?» (posponer,
+    // revisar más tarde, responsable, resuelto). Nunca se borran.
+    match /inteligentePendientes/{id} {
+      allow read, create, update: if esAdmin();
+      allow delete: if false;
+    }
+    // Notas de relevo de jornada entre Gimena y Cristina.
+    match /inteligenteRelevo/{id} {
+      allow read: if esAdmin();
+      allow create, update: if esAdmin()
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() <= 600;
+      allow delete: if false;
+    }
+    // Informes de cierre de jornada guardados (uno por guardado, no se editan).
+    match /inteligenteCierres/{id} {
+      allow read, create: if esAdmin();
+      allow update, delete: if false;
+    }
+
     // ── GlowUp Mimar T Inteligente: pendientes y avisos horarios ──────────
 
     // Recomendaciones: tarea manual creada por la administradora (texto

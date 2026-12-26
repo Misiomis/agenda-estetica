@@ -16,6 +16,10 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import com.google.firebase.messaging.FirebaseMessaging
+import android.util.Base64
+import androidx.core.content.FileProvider
+import org.json.JSONArray
+import java.io.File
 
 /**
  * FcmPlugin — expone el token FCM y el permiso de notificaciones al
@@ -113,5 +117,53 @@ class FcmPlugin : Plugin() {
             } catch (e2: Exception) { /* Ningún camino disponible en este dispositivo */ }
         }
         call.resolve()
+    }
+
+    // Al cerrar sesión: el teléfono deja de recibir avisos de esta cuenta.
+    @PluginMethod
+    fun deleteToken(call: PluginCall) {
+        FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { task ->
+            if (task.isSuccessful) call.resolve() else call.reject(task.exception?.message ?: "No se pudo desvincular")
+        }
+    }
+
+    // avisos: [{ id, cuandoMs, titulo, texto }] — reemplaza los programados.
+    @PluginMethod
+    fun programarAvisos(call: PluginCall) {
+        val lista = call.getArray("avisos") ?: com.getcapacitor.JSArray()
+        val n = AvisoLocalReceiver.programar(context, JSONArray(lista.toString()))
+        call.resolve(JSObject().put("programados", n))
+    }
+
+    @PluginMethod
+    fun cancelarAvisos(call: PluginCall) {
+        AvisoLocalReceiver.cancelarTodos(context)
+        call.resolve()
+    }
+
+    // Comparte un archivo generado en la app (PDF del cierre) con el selector
+    // de Android: guardar en Archivos, mandar por WhatsApp, Drive, etc.
+    @PluginMethod
+    fun compartirArchivo(call: PluginCall) {
+        val nombre = (call.getString("nombre") ?: "archivo.pdf").replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val b64 = call.getString("base64") ?: return call.reject("Sin contenido")
+        val mime = call.getString("mime") ?: "application/pdf"
+        try {
+            val dir = File(context.cacheDir, "compartir").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val f = File(dir, nombre)
+            f.writeBytes(Base64.decode(b64, Base64.DEFAULT))
+            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", f)
+            val enviar = Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val selector = Intent.createChooser(enviar, "Guardar o compartir").apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            context.startActivity(selector)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject(e.message ?: "No se pudo compartir el archivo")
+        }
     }
 }

@@ -107,6 +107,15 @@ class FCMService : FirebaseMessagingService() {
             .setGroup(grupo)
             .setContentIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            // Pantalla bloqueada: solo una versión genérica, sin datos de pacientes.
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(this, canal)
+                    .setSmallIcon(R.drawable.ic_stat_notify)
+                    .setContentTitle("Mimar T Inteligente")
+                    .setContentText("Tenés una novedad nueva")
+                    .build()
+            )
             .build()
 
         // Resumen de grupo — Android exige uno para que varias novedades del

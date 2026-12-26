@@ -26,6 +26,9 @@ import {
   runTransaction,
   increment,
   documentId,
+  arrayUnion,
+  deleteField,
+  Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth,
@@ -54,4 +57,5 @@ export {
   increment, initializeApp, limit, onAuthStateChanged, orderBy,
   onSnapshot, query, serverTimestamp, setDoc, signInWithEmailAndPassword,
   signOut, startAfter, updateDoc, where, writeBatch, runTransaction,
+  arrayUnion, deleteField, Timestamp,
 };
