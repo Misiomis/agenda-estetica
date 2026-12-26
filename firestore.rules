@@ -606,5 +606,80 @@ service cloud.firestore {
       }
     }
 
+
+    // ── Gastos y balance (admin.html → Gestión y Cierre → Gastos y balance) ──
+    // Solo la administradora. Nada se borra (se anula con motivo). Lo que
+    // pertenece a un mes cerrado (finCierres/{YYYY-MM}.estado == 'cerrado')
+    // no se puede crear ni modificar hasta reabrirlo.
+    function finAbierto(p) {
+      return p is string
+        && (!exists(/databases/$(database)/documents/finCierres/$(p))
+          || get(/databases/$(database)/documents/finCierres/$(p)).data.estado != 'cerrado');
+    }
+    match /finGastos/{id} {
+      allow read: if esAdmin();
+      allow create: if esAdmin() && finAbierto(request.resource.data.periodo) && request.resource.data.importe is int && request.resource.data.importe > 0;
+      allow update: if esAdmin() && finAbierto(request.resource.data.periodo) && finAbierto(resource.data.periodo) && request.resource.data.importe is int && request.resource.data.importe > 0;
+      allow delete: if false;
+    }
+    match /finPagosGasto/{id} {
+      allow read: if esAdmin();
+      allow create: if esAdmin() && finAbierto(request.resource.data.periodo) && request.resource.data.monto is int && request.resource.data.monto > 0;
+      allow update: if esAdmin() && finAbierto(request.resource.data.periodo) && finAbierto(resource.data.periodo);
+      allow delete: if false;
+    }
+    match /finStock/{id} {
+      allow read: if esAdmin();
+      allow create: if esAdmin() && finAbierto(request.resource.data.periodo);
+      allow update: if esAdmin() && finAbierto(request.resource.data.periodo) && finAbierto(resource.data.periodo);
+      allow delete: if false;
+    }
+    match /finTransferencias/{id} {
+      allow read: if esAdmin();
+      allow create: if esAdmin() && finAbierto(request.resource.data.periodo) && request.resource.data.desde != request.resource.data.hacia;
+      allow update: if esAdmin() && finAbierto(request.resource.data.periodo) && finAbierto(resource.data.periodo);
+      allow delete: if false;
+    }
+    match /finArqueos/{id} {
+      allow read: if esAdmin();
+      allow create: if esAdmin() && finAbierto(request.resource.data.periodo);
+      allow update, delete: if false;
+    }
+    match /finAcreditaciones/{movimientoId} {
+      allow read: if esAdmin();
+      allow create: if esAdmin() && finAbierto(request.resource.data.periodo);
+      allow update: if esAdmin() && finAbierto(request.resource.data.periodo) && finAbierto(resource.data.periodo);
+      allow delete: if false;
+    }
+    match /finRealizaciones/{acuerdoId} {
+      allow read: if esAdmin();
+      allow create: if esAdmin() && finAbierto(request.resource.data.periodo);
+      allow update: if esAdmin() && finAbierto(request.resource.data.periodo) && finAbierto(resource.data.periodo);
+      allow delete: if false;
+    }
+    match /finProveedores/{id} {
+      allow read, create, update: if esAdmin();
+      allow delete: if false;
+    }
+    match /finInsumos/{id} {
+      allow read, create, update: if esAdmin();
+      allow delete: if false;
+    }
+    match /finPresupuestos/{ym} {
+      allow read, create, update: if esAdmin();
+      allow delete: if false;
+    }
+    match /finConfig/{id} {
+      allow read, create, update: if esAdmin();
+      allow delete: if false;
+    }
+    match /finCierres/{ym} {
+      allow read, create, update: if esAdmin();
+      allow delete: if false;
+    }
+    match /finHistorial/{id} {
+      allow read, create: if esAdmin();
+      allow update, delete: if false;
+    }
   }
 }

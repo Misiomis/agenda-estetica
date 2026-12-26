@@ -29,6 +29,14 @@ service firebase.storage {
         && request.resource.contentType.matches('application/pdf');
     }
 
+    // Comprobantes de gastos (Gastos y balance): privados, solo admin.
+    match /comprobantesGastos/{gastoId}/{archivo} {
+      allow read: if esAdmin();
+      allow write: if esAdmin()
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+    }
+
     // Todo lo demás del bucket: sin acceso desde el cliente.
     match /{allPaths=**} {
       allow read, write: if false;

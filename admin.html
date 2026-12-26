@@ -3333,6 +3333,10 @@
                         <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="4" width="14" height="10" rx="1.8"/><path d="M2 7.4h14M5 11.2h3" stroke-linecap="round"/></svg>
                         Pagos
                     </button>
+                    <button class="btn-nav nav-sub" id="btn-gastos" onclick="navegar('gastos')">
+                        <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2.2h10v13.6l-1.7-1.1-1.6 1.1L9 14.7l-1.7 1.1-1.6-1.1L4 15.8Z" stroke-linejoin="round"/><path d="M6.6 6h4.8M6.6 8.8h4.8M6.6 11.6h2.6" stroke-linecap="round"/></svg>
+                        Gastos y balance
+                    </button>
                 </div>
             </div>
         </aside>
@@ -3404,6 +3408,7 @@
                 <span class="bsh-label">Gestión</span>
                 <button class="bsh-item" onclick="mostrarUltimosMovimientos();cerrarBottomSheet()"><svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6.5"/><path d="M9 5.2V9l2.8 1.7" stroke-linecap="round" stroke-linejoin="round"/></svg> Movimientos</button>
                 <button class="bsh-item" onclick="navegar('export');cerrarBottomSheet()"><svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2.3v8.6M5.6 7.5 9 10.9l3.4-3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 12.5v2a1.4 1.4 0 0 0 1.4 1.4h9.6a1.4 1.4 0 0 0 1.4-1.4v-2" stroke-linecap="round"/></svg> Exportar</button>
+                <button class="bsh-item" onclick="navegar('gastos');cerrarBottomSheet()"><svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2.2h10v13.6l-1.7-1.1-1.6 1.1L9 14.7l-1.7 1.1-1.6-1.1L4 15.8Z" stroke-linejoin="round"/><path d="M6.6 6h4.8M6.6 8.8h4.8M6.6 11.6h2.6" stroke-linecap="round"/></svg> Gastos y balance</button>
             </div>
             <div class="bsh-divider"></div>
             <div class="bsh-section">
@@ -3591,6 +3596,8 @@
             </div>
             <!-- ════════════ CONTINUIDAD MENSUAL (js/continuidad-ui.js) ════════════ -->
             <div id="sec-continuidad" class="section"><div id="ct-root"></div></div>
+            <!-- ════════════ GASTOS Y BALANCE (js/gastos-ui.js) ════════════ -->
+            <div id="sec-gastos" class="section"><div id="fz-root"></div></div>
             <!-- ════════════ CENTRO DE GESTIÓN Y CONSULTAS (js/centro-gestion-ui.js) ════════════ -->
             <div id="sec-centro-gestion" class="section">
                 <div class="p360-sec-head">
@@ -4444,6 +4451,7 @@
         import { initDuplicarMes, confirmarUI } from "/js/duplicar-mes-ui.js";
         import { initCentroGestion } from "/js/centro-gestion-ui.js";
         import { initContinuidad } from "/js/continuidad-ui.js";
+        import { initGastos } from "/js/gastos-ui.js";
         import { notasDeTurno, guiasDeTurno, filasNotasDelDia, TIPOS_NOTA } from "/js/notas-jornada.js";
         import { compararCantidades, textoDif } from "/js/centro-gestion.js";
         import { calcularBusqueda, tituloBusqueda, agruparDuplicados, nombreMes, MODOS } from "/js/buscador-avanzado.js";
@@ -16136,7 +16144,7 @@ li.letra:first-child { padding-top: 0; }
             { id: 'pacientes', label: 'Pacientes y Fichas', items: [['centro-gestion', '🧭 Centro de gestión'], ['continuidad', '💚 Continuidad mensual'], ['clientes', '👥 Directorio'], ['control-sesiones', '⏱️ Control de sesiones'], ['buscador-sesiones', '🔎 Sesiones'], ['buscador-servicios', '✨ Buscador de servicios'], ['buscar', '🔍 Buscar turnos']] },
             { id: 'seguimiento', label: 'Seguimiento y Consultas', items: [['recordatorios', '🔔 Recordatorios y retorno'], ['recomendaciones', '✨ Recomendaciones'], ['consultas', '💬 Consultas web'], ['control-consultas', '✅ Control de consultas']] },
             { id: 'recursos', label: 'Recursos del Espacio', items: [['servicios', '🧩 Servicios y boxes'], ['pedidos-kit', '🧴 Pedidos de kit'], ['cursos', '🎓 Mis cursos']] },
-            { id: 'gestion', label: 'Gestión y Cierre', items: [['export', '⬇ Exportar / Jornadas'], ['@movimientos', '🕘 Movimientos'], ['@pagos', '💳 Pagos']] },
+            { id: 'gestion', label: 'Gestión y Cierre', items: [['export', '⬇ Exportar / Jornadas'], ['@movimientos', '🕘 Movimientos'], ['@pagos', '💳 Pagos'], ['gastos', '🧾 Gastos y balance']] },
         ];
         const _navUltima = {};
         const _grupoDeSeccion = (s) => NAV_GRUPOS.find(g => g.items.some(([id]) => id === s)) || null;
@@ -16192,6 +16200,7 @@ li.letra:first-child { padding-top: 0; }
             if (s === 'pedidos-kit') window.cargarPedidosKit();
             if (s === 'control') window.cargarSeccionControl();
             if (s === 'continuidad') window.ctAbrir?.();
+            if (s === 'gastos') window.fzAbrir?.();
             if (s === 'temporadas') import('/js/temporadas/admin-temporadas.js').then((m) => m.abrirTemporadas()).catch((e) => { console.error(e); window.mostrarAviso?.('No se pudo abrir Apariencia y temporadas. Recargá la página.'); });
             if (s === 'servicios') { gsCargar(); blRender(); }
             if (s === 'export') { window.cargarJornadaStatus?.(); expDepiInit(); }
@@ -21117,6 +21126,21 @@ li.letra:first-child { padding-top: 0; }
         });
 
         // Continuidad mensual (js/continuidad-ui.js): mismos criterios que el resto del panel.
+        initGastos({
+            db, F: { collection, getDocs, getDoc, doc, setDoc, query, where, orderBy, limit, writeBatch, serverTimestamp },
+            escapeHtml, aviso: (m) => window.mostrarAviso(m),
+            fetchReservas: _fetchReservasCompletasParaExport,
+            claveDe: _pacienteMatchKey, nombreDe: _pacienteNombreDisplay,
+            esActiva: esReservaActiva, esBloqueo: esReservaBloqueoAdmin, noCuenta: (r) => _noCuentaComoSesion(r),
+            yaPaso: (r) => { const h = _hoyISOZona(ZONA_HORARIA_NEGOCIO); return r.fecha < h || (r.fecha === h && !_esSesionPendiente(r)); },
+            boxDe: (r) => { const b = _grilla_boxDeReserva(r); return b ? (/^b\d$/.test(b) ? 'Box ' + b.slice(1) : String(b)) : null; },
+            abrirPagos: (pid) => window.abrirPagos(pid),
+            pdf: () => getPdfTools(),
+            subir: async (ruta, archivo) => { await uploadBytes(ref(storage, ruta), archivo, { contentType: archivo.type }); return { ruta }; },
+            verArchivo: (ruta) => getDownloadURL(ref(storage, ruta)),
+            usuario: () => auth?.currentUser?.email || '',
+            hoy: () => _hoyISOZona(ZONA_HORARIA_NEGOCIO),
+        });
         initContinuidad({
             db, F: { collection, getDocs, getDoc, doc, setDoc, addDoc, query, where, runTransaction, serverTimestamp },
             escapeHtml, aviso: (m) => window.mostrarAviso(m),
