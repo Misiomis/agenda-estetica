@@ -19,7 +19,7 @@
 // poder distinguir "pendiente" (vacío) de "inválido" (texto que no es un
 // entero positivo).
 
-import { normalizarPreferencias, esPreferenciasVacia, validarPreferencias, serializarPreferencias, tienePreferenciasUtiles } from './preferencias-paciente.js';
+import { normalizarPreferencias, esPreferenciasVacia, validarPreferencias, serializarPreferencias, tienePreferenciasUtiles, tratamientosSinHorario, PREF_TRATAMIENTOS } from './preferencias-paciente.js';
 
 export const DIAS = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
 export const ETIQUETA_DIA = {
@@ -157,7 +157,10 @@ export function validarPlanificacion(planRaw, opciones) {
   // Con preferencias por tratamiento cargadas, no hace falta además una disponibilidad "dura".
   const conPref = tienePreferenciasUtiles(pref);
   const solo = (lista) => lista.filter((x) => !_CAMPOS_COMPLETO.test(x.campo) && x.campo !== 'modo' && !(conPref && x.campo === 'disponibilidad'));
-  return { errores: [...solo(v.errores), ...erroresPref], pendientes: solo(v.pendientes), advertencias: solo(v.advertencias) };
+  // Un tratamiento cargado sin días ni horarios queda como dato por completar
+  // (se puede guardar como borrador, pero nunca figura como "todo completo").
+  const pendTrat = tratamientosSinHorario(pref).map((t) => ({ campo: 'pref:trat_sin_horario', mensaje: `${PREF_TRATAMIENTOS[t.tratamiento] || 'Tratamiento'}: faltan los días y horarios de este tratamiento.` }));
+  return { errores: [...solo(v.errores), ...erroresPref], pendientes: [...solo(v.pendientes), ...pendTrat], advertencias: solo(v.advertencias) };
 }
 function _validarTodo(planRaw) {
   const p = normalizarPlanificacion(planRaw);

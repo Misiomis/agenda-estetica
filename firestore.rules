@@ -118,6 +118,22 @@ service cloud.firestore {
       allow read, write: if esAdmin();
     }
 
+    // Plan del mes (planificación inteligente de sesiones): solo administración.
+    // El id es {YYYY-MM}__{dni}. No se borra: se edita y cada cambio deja
+    // un registro en planesMensualesHist, que no se puede modificar.
+    match /planesMensuales/{planId} {
+      allow read: if esAdmin();
+      allow create, update: if esAdmin()
+        && request.resource.data.periodo is string
+        && request.resource.data.dni is string
+        && planId == request.resource.data.periodo + '__' + request.resource.data.dni;
+      allow delete: if false;
+    }
+    match /planesMensualesHist/{id} {
+      allow read, create: if esAdmin();
+      allow update, delete: if false;
+    }
+
     match /calendarExceptions/{excId} {
       allow read:   if true;
       allow write:  if esAdmin();

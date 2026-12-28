@@ -135,8 +135,18 @@ export function esPreferenciasVacia(raw) {
   return !p.tratamientos.length && !p.franjasGenerales.length && !p.frecuenciaTotal && !p.diasNoDisponibles.length && !p.mesesContinuidad.length
     && !p.ausencias.length && !p.observaciones.trim() && !p.pendientes.length;
 }
+// Una franja sirve si dice algún día o algún horario concreto. Un tratamiento
+// agregado pero vacío (sin días ni horarios) NO cuenta: antes alcanzaba con
+// sumar una tarjeta vacía para que la validación dijera "Todo completo".
+export function franjaUtil(x) {
+  return !!x && ((x.dias || []).length > 0 || !!x.franja || !!x.horaPreferida || (x.opcionesHora || []).length > 0 || !!x.desde || !!x.hasta);
+}
+export function tratamientosSinHorario(raw) {
+  return normalizarPreferencias(raw).tratamientos.filter((t) => !t.franjas.some(franjaUtil));
+}
 export function tienePreferenciasUtiles(raw) {
-  return normalizarPreferencias(raw).tratamientos.length > 0;
+  const p = normalizarPreferencias(raw);
+  return p.tratamientos.some((t) => t.franjas.some(franjaUtil)) || p.franjasGenerales.some(franjaUtil);
 }
 
 export function validarPreferencias(raw) {

@@ -185,13 +185,20 @@ export function initDuplicarMes(deps) {
         <label>Mes de destino <select id="dm-d-mes"></select></label><label>Año <input id="dm-d-anio" type="number" min="2000" max="2100" step="1" style="width:92px"></label>
       </div>
       <div class="dm-regla">Conservar días de la semana y horarios habituales</div>
-      <div class="dm-acc" style="margin-top:0"><button type="button" class="dm-btn dm-btn-p" id="dm-preparar">Preparar vista previa</button><button type="button" class="dm-btn" id="dm-cerrar">Cerrar</button></div>
+      <div class="dm-acc" style="margin-top:0"><button type="button" class="dm-btn dm-btn-p" id="dm-preparar">Preparar vista previa</button><button type="button" class="dm-btn" id="dm-plan" title="En lugar de copiar el mes de origen, completa el mes de destino con lo que falta según el plan del mes de cada paciente">✨ Completar mes según planificación</button><button type="button" class="dm-btn" id="dm-cerrar">Cerrar</button></div>
+      <p class="dm-sub" style="margin:6px 0 0">✨ <b>Completar mes según planificación</b>: usa el plan del mes de destino de cada paciente (sesiones realizadas y agendadas, disponibilidad, boxes, bloqueos y lista de suspensión). Modo asistido: siempre muestra la vista previa antes de guardar.</p>
       <div id="dm-cuerpo" role="status" aria-live="polite"></div></div>`;
     document.body.appendChild(ov);
     const opts = MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
     $('dm-o-mes').innerHTML = opts; $('dm-d-mes').innerHTML = opts;
     $('dm-cerrar').addEventListener('click', cerrar);
     $('dm-preparar').addEventListener('click', () => preparar());
+    $('dm-plan').addEventListener('click', () => {
+      const { destino } = leerMeses();
+      if (!(destino.anio > 1999) || !window.pmCompletarMes) return;
+      cerrar();
+      window.pmCompletarMes({ periodo: `${destino.anio}-${String(destino.mes).padStart(2, '0')}` });
+    });
     ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
     $('dm-cuerpo').addEventListener('click', onClickCuerpo);
     $('dm-cuerpo').addEventListener('change', onCambioCuerpo);
