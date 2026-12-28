@@ -83,6 +83,8 @@ const CSS = `
 .pm-chips{display:flex;gap:6px;flex-wrap:wrap}
 .pm-chip{white-space:nowrap;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--surface-2,#F1EEE6);color:var(--ink,#20382B);border:1px solid var(--border,#D8DFD7)}
 .pm-chip-pro{background:var(--danger-soft,#F8E7E6);color:var(--danger,#AD2E2E);border-color:rgba(173,46,46,.25)}
+.pm-chip-forz{background:#FFF4DC;color:#7A5300;border-color:rgba(138,106,34,.35)}
+.pm-btn-forz{margin-top:6px}.pm-btn-forz[aria-pressed="true"]{background:#FFF4DC;border-color:rgba(138,106,34,.45);color:#7A5300}
 .pm-chip-pref{background:var(--success-soft,#E6EFE8);color:var(--success,#2F6B4F);border-color:rgba(47,107,79,.25)}
 .pm-chip-perm{background:var(--info-soft,#E9EEF5);color:var(--info,#3D5C86);border-color:rgba(61,92,134,.25)}
 .pm-chip-btn{cursor:pointer;font:inherit;font-size:12px;font-weight:700;min-height:32px;padding:4px 11px;border-radius:999px;border:1px solid var(--border-strong,#7C8D81);background:var(--surface,#fff);color:var(--ink,#20382B)}
@@ -733,14 +735,15 @@ export function initPlanMes(ctx) {
     const r = PV.res;
     const activas = PV.filas.filter((f) => !f.excluida);
     const nComp = activas.filter((f) => f.estado === 'compatible').length, nConf = activas.filter((f) => f.estado === 'conflicto').length;
-    const nSel = activas.filter((f) => PV.sel.has(f.clave) && f.estado === 'compatible').length;
+    const nSel = activas.filter((f) => PV.sel.has(f.clave) && (f.estado === 'compatible' || f.forzar)).length;
+    const nForz = activas.filter((f) => PV.sel.has(f.clave) && f.estado === 'conflicto' && f.forzar).length;
     const modoAuto = PV.dnis && PV.dnis.length === 1 && (() => { const p = planDe(PV.dnis[0], PV.periodo); return p && p.modo === 'automatico'; })();
     const bxs = boxes(`${PV.periodo}-15`);
     bg.querySelector('.pm-modal-b').innerHTML = `
       ${bannerReglas()}
       <div class="pm-res">
         <span class="pm-estado pm-t-verde">✓ ${nComp} compatible${nComp === 1 ? '' : 's'}</span>
-        <span class="pm-estado pm-t-rojo">⛔ ${nConf} con conflicto</span>
+        <span class="pm-estado pm-t-rojo">⚠️ ${nConf} no sugerido${nConf === 1 ? '' : 's'}${nForz ? ` · ${nForz} a agendar igual` : ''}</span>
         <span class="pm-estado pm-t-amarillo">⏳ ${r.noUbicadas.length} sin ubicar</span>
         <span class="pm-estado pm-t-gris">⏸ ${r.omitidas.length} paciente${r.omitidas.length === 1 ? '' : 's'} sin automatizar</span>
         <span class="pm-estado pm-t-azul">${modoAuto ? '⚡ Modo automático autorizado' : '🧭 Modo asistido'}</span>
@@ -756,7 +759,7 @@ export function initPlanMes(ctx) {
           <td data-l="Box"><select class="pm-input" data-pv="box" data-i="${i}" aria-label="Box">${bxs.map((b) => `<option value="${E(b.id)}" ${b.id === f.boxId ? 'selected' : ''}>${E(b.title)}</option>`).join('')}</select></td>
           <td class="pm-num" data-l="Minutos">${f.dur}</td>
           <td data-l="Motivo"><span><small>${E(f.motivo || (f.fijada ? 'Fijada a mano' : ''))}</small>${(f.advertencias || []).length ? `<br><small style="color:var(--warning)">${E(f.advertencias.join(' '))}</small>` : ''}</span></td>
-          <td data-l="Estado"><span>${f.excluida ? '<span class="pm-chip">Excluida</span>' : f.estado === 'compatible' ? '<span class="pm-chip pm-chip-pref">✓ Compatible</span>' : `<span class="pm-chip pm-chip-pro">⛔ Conflicto</span><br><small style="color:var(--danger)">${E(f.conflictos.join(' '))}</small>`}</span></td>
+          <td data-l="Estado"><span>${f.excluida ? '<span class="pm-chip">Excluida</span>' : f.estado === 'compatible' ? '<span class="pm-chip pm-chip-pref">✓ Compatible</span>' : `${f.forzar ? '<span class="pm-chip pm-chip-forz">✋ Agendar igual</span>' : '<span class="pm-chip pm-chip-pro">⚠️ No sugerido</span>'}<br><small style="color:var(--danger)">${E(f.conflictos.join(' '))}</small><br><button type="button" class="pm-btn pm-btn-mini pm-btn-forz" data-pv="forzar" data-i="${i}" aria-pressed="${!!f.forzar}">${f.forzar ? '↺ Mejor no' : '✋ Agendar igual'}</button>`}</span></td>
           <td style="white-space:nowrap"><button type="button" class="pm-btn pm-btn-mini" data-pv="fijar" data-i="${i}" aria-pressed="${!!f.fijada}" title="Mantener este horario al recalcular">${f.fijada ? '📌 Fijada' : '📌 Fijar'}</button> <button type="button" class="pm-btn pm-btn-mini" data-pv="excluir" data-i="${i}">${f.excluida ? '↺ Incluir' : '✕ Excluir'}</button></td>
         </tr>`).join('')}</tbody></table></div>` : '<p class="pm-vacio">No hay horarios para proponer.</p>'}
       ${r.noUbicadas.length ? `<div class="pm-card"><div class="pm-card-t">⏳ Sesiones pendientes de ubicación (${r.noUbicadas.length})</div><ul class="pm-lista">${r.noUbicadas.map((x) => `<li><span class="pm-grow"><b>${E(x.paciente)}</b> · ${E(PM.ETIQUETA_CAT_1[x.categoria])} (${E(x.servicio)}) — ${E(x.motivo)}</span><button type="button" class="pm-btn pm-btn-mini" data-pv="panel" data-dni="${E(x.dni)}">📊 Plan</button></li>`).join('')}</ul></div>` : ''}
@@ -776,7 +779,7 @@ export function initPlanMes(ctx) {
     if (k === 'fecha' || k === 'hora' || k === 'box') {
       const viejo = f.clave;
       if (k === 'fecha') f.fecha = el.value; if (k === 'hora') f.hora = normHora(el.value) || f.hora; if (k === 'box') f.boxId = el.value;
-      f.clave = PM.claveSesion(PV.periodo, f.dni, f.categoria, f.fecha, f.hora); f.idReserva = PM.idReservaPlan(f.clave); f.motivo = 'Modificada a mano';
+      f.clave = PM.claveSesion(PV.periodo, f.dni, f.categoria, f.fecha, f.hora); f.idReserva = PM.idReservaPlan(f.clave); f.motivo = 'Modificada a mano'; f.forzar = false;
       if (PV.sel.has(viejo)) { PV.sel.delete(viejo); PV.sel.add(f.clave); }
       revalidarFilas(); pintarPrev();
     }
@@ -787,13 +790,16 @@ export function initPlanMes(ctx) {
     if (k === 'panel') { cerrarModal('pm-prev'); abrirPanel(el.dataset.dni, { periodo: PV.periodo }); return; }
     if (k === 'editar') { abrirEditor(el.dataset.dni, PV.periodo); return; }
     if (PV.guardando) return;
+    if (k === 'forzar' && f) { f.forzar = !f.forzar; if (f.forzar) PV.sel.add(f.clave); pintarPrev(); return; }
     if (k === 'fijar' && f) { f.fijada = !f.fijada; PV.fijadas = PV.filas.filter((x) => x.fijada && !x.excluida); pintarPrev(); return; }
     if (k === 'excluir' && f) { f.excluida = !f.excluida; if (f.excluida) { PV.excluidas.add(f.clave); PV.sel.delete(f.clave); } else { PV.excluidas.delete(f.clave); PV.sel.add(f.clave); } PV.fijadas = PV.filas.filter((x) => x.fijada && !x.excluida); revalidarFilas(); pintarPrev(); return; }
     if (k === 'recalcular') { el.disabled = true; document.querySelector('#pm-prev .pm-modal-b').insertAdjacentHTML('afterbegin', '<div class="pm-carga">Recalculando…</div>'); await recalcular(); return; }
     if (k === 'confSel' || k === 'confTodos') {
-      const lista = PV.filas.filter((x) => !x.excluida && x.estado === 'compatible' && (k === 'confTodos' || PV.sel.has(x.clave)));
+      const lista = PV.filas.filter((x) => !x.excluida && (x.estado === 'compatible' || (k === 'confSel' && x.forzar)) && (k === 'confTodos' || PV.sel.has(x.clave)));
       if (!lista.length) return;
-      if (!(await ctx.confirmar({ titulo: `¿Crear ${lista.length} turno${lista.length === 1 ? '' : 's'}?`, texto: 'Se revalida cada horario con los datos actuales justo antes de guardar. No se envía ningún mensaje.', si: 'Sí, crear', no: 'Volver' }))) return;
+      const forz = lista.filter((x) => x.estado === 'conflicto' && x.forzar);
+      const txtForz = forz.length ? ` Vas a agendar igual ${forz.length} que no ${forz.length === 1 ? 'es' : 'son'} sugerido${forz.length === 1 ? '' : 's'} (${forz.map((x) => `${x.paciente} ${fCorta(x.fecha)} ${x.hora}: ${x.conflictos.join(' ')}`).join(' · ')}). Queda registrado que lo decidiste vos.` : '';
+      if (!(await ctx.confirmar({ titulo: `¿Crear ${lista.length} turno${lista.length === 1 ? '' : 's'}?`, texto: `Se revalida cada horario con los datos actuales justo antes de guardar. No se envía ningún mensaje.${txtForz}`, si: forz.length ? 'Sí, agendar igual' : 'Sí, crear', no: 'Volver', tono: forz.length ? 'peligro' : undefined }))) return;
       await guardarPropuestas(lista);
     }
   }
@@ -808,6 +814,7 @@ export function initPlanMes(ctx) {
       duracionMinutos: p.dur, timestamp: F.serverTimestamp(), creadoPor: 'admin_plan_mes', creadoPorEmail: usuario(),
       boxes: ctx.inferirBoxes(p.servicio), box: p.boxId, boxLabel: b ? b.title : null,
       planMes: { periodo: lote.periodo, planId: PM.idPlan(lote.periodo, p.dni), loteId: lote.id, categoria: p.categoria, clave: p.clave },
+      ...(p.forzar ? { planForzado: { por: usuario(), en: ahoraTxt(), motivos: (p.conflictos || []).slice(0, 6) } } : {}),
     };
   }
   async function guardarPropuestas(lista) {
@@ -821,14 +828,15 @@ export function initPlanMes(ctx) {
       const nuevas = [];
       for (const p of lista) {
         const conf = PM.revalidarPropuesta(p, { reservas: [...fresco.reservas, ...nuevas], esActiva: ctx.esActiva, boxDe: (r) => r.box || ctx.boxDe(r), durDe: ctx.durDe, bloqueos: fresco.bloqueos, desbloqueos: fresco.desbloqueos, cristina: fresco.cristina, boxes: boxes(p.fecha), plan: planDe(p.dni, PV.periodo) });
-        if (conf.length) { res.conflicto.push({ p, motivo: conf.join(' ') }); continue; }
+        if (conf.length && !p.forzar) { res.conflicto.push({ p, motivo: conf.join(' ') }); continue; }
+        if (conf.length) p.conflictos = conf;
         const datos = docReserva(p, lote);
         const baseId = `reserva_admin_${p.fecha}_${p.hora.replace(':', '-')}`;
         const extras = [{ col: 'calendarExceptions', id: baseId, data: { fecha: p.fecha, hora: p.hora, blocked: true, tipo: 'reserva', reservaId: p.idReserva, boxes: ctx.inferirBoxes(p.servicio), updatedAt: F.serverTimestamp() } }];
         for (let m = horaAMin(p.hora) + 30; m < horaAMin(p.hora) + p.dur && m < 24 * 60; m += 30) extras.push({ col: 'calendarExceptions', id: `ext_${p.fecha}_${minAHora(m).replace(':', 'h')}`, data: { fecha: p.fecha, hora: minAHora(m), blocked: true, tipo: 'extension', reservaId: p.idReserva } });
         try {
           let r;
-          await F.runTransaction(db, async (tx) => { r = await PM.reservarEnTransaccion(tx, (col, id) => F.doc(db, col, id), p, datos, extras); });
+          await F.runTransaction(db, async (tx) => { r = await PM.reservarEnTransaccion(tx, (col, id) => F.doc(db, col, id), p, datos, extras, { forzar: !!p.forzar }); });
           if (r.resultado === 'creada') { res.creadas.push(p); nuevas.push({ id: p.idReserva, ...datos, timestamp: null }); }
           else if (r.resultado === 'ya_existia') res.yaExistian.push(p);
           else res.ocupadas.push(p);
@@ -892,6 +900,7 @@ export function initPlanMes(ctx) {
       const verbo = { mover: 'Mover', registrar: 'Registrar', duplicar: 'Duplicar', reprogramar: 'Reprogramar' }[prop.accion] || 'Registrar';
       const cuerpo = `
         ${ev.bloqueos.map((b) => `<p class="pm-alerta pm-al-err">${E(b.texto)}</p>`).join('')}
+        ${ev.bloqueos.length ? '<p class="pm-muted">Es una sugerencia según la planificación: si igual querés hacerlo, podés. Queda registrado que lo decidiste vos.</p>' : ''}
         ${ev.alertas.map((a) => `<p class="pm-alerta ${a.texto.startsWith('ℹ️') ? 'pm-al-info' : 'pm-al-adv'}">${E(a.texto)}</p>`).join('')}
         ${ev.boxesLibres.length ? `<div><p class="pm-muted" style="margin-bottom:6px">Boxes compatibles y libres a esa hora:</p><div class="pm-chips">${ev.boxesLibres.map((b) => `<button type="button" class="pm-chip-btn" data-al="box" data-id="${E(b.id)}">Usar ${E(b.nombre)}</button>`).join('')}</div></div>` : (ev.bloqueos.length ? '<p class="pm-muted">No hay otro box compatible libre a esa hora: probá con «Buscar mejor horario».</p>' : '')}
         ${control && control.estado !== 'sin_plan' ? `<p class="pm-muted">Plan de ${E(PM.nombrePeriodo(periodo).toLowerCase())}: ${E(PM.textoResumenControl(control))}.</p>` : ''}`;
@@ -900,17 +909,18 @@ export function initPlanMes(ctx) {
         dni ? '<button type="button" class="pm-btn" data-al="revisar">Revisar planificación</button>' : '',
         dni ? '<button type="button" class="pm-btn" data-al="mejor">Buscar mejor horario</button>' : '',
         otra && planOtra && prop.onUsarServicio ? `<button type="button" class="pm-btn" data-al="otra">Agendar ${E(PM.ETIQUETA_CAT_1[otra.categoria])}</button>` : '',
-        !ev.bloqueos.length && cupo ? '<button type="button" class="pm-btn pm-btn-p" data-al="adicional">Registrar sesión adicional autorizada</button>' : '',
-        !ev.bloqueos.length && !cupo ? `<button type="button" class="pm-btn pm-btn-p" data-al="seguir">${verbo} igual</button>` : '',
+        cupo ? `<button type="button" class="pm-btn pm-btn-p" data-al="adicional">${ev.bloqueos.length ? `✋ ${verbo} igual (sesión adicional)` : 'Registrar sesión adicional autorizada'}</button>` : '',
+        !cupo ? `<button type="button" class="pm-btn pm-btn-p" data-al="seguir">${ev.bloqueos.length ? `✋ ${verbo} igual, lo decido yo` : `${verbo} igual`}</button>` : '',
       ].join('');
-      const m = modal({ id: 'pm-alerta', clase: 'pm-chico', titulo: ev.bloqueos.length ? '🚫 No se puede agendar así' : '⚠️ Revisá antes de seguir', cuerpo, pie });
+      const m = modal({ id: 'pm-alerta', clase: 'pm-chico', titulo: ev.bloqueos.length ? '⚠️ Te sugiero no agendar así' : '⚠️ Revisá antes de seguir', cuerpo, pie });
       m.addEventListener('pm-cerrado', () => { if (!hecho) { hecho = true; resolve({ ok: false }); } });
       m.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-al]'); if (!b) return;
         const a = b.dataset.al;
         if (a === 'cancelar') return fin({ ok: false });
-        if (a === 'seguir') return fin({ ok: true, extra: null });
-        if (a === 'adicional') return fin({ ok: true, extra: { planAdicional: { autorizado: true, por: usuario(), en: ahoraTxt(), motivo: ev.alertas.find((x) => x.codigo === 'cubierta' || x.codigo === 'no_contratada').codigo } } });
+        const forz = ev.bloqueos.length ? { planForzado: { por: usuario(), en: ahoraTxt(), motivos: ev.bloqueos.map((x) => x.codigo) } } : {};
+        if (a === 'seguir') return fin({ ok: true, extra: ev.bloqueos.length ? forz : null });
+        if (a === 'adicional') return fin({ ok: true, extra: { ...forz, planAdicional: { autorizado: true, por: usuario(), en: ahoraTxt(), motivo: ev.alertas.find((x) => x.codigo === 'cubierta' || x.codigo === 'no_contratada').codigo } } });
         if (a === 'box') { fin({ ok: false }); prop.onUsarBox && prop.onUsarBox(b.dataset.id); return; }
         if (a === 'otra') { fin({ ok: false }); prop.onUsarServicio(planOtra.servicio); return; }
         if (a === 'revisar') { fin({ ok: false }); abrirEditor(dni, periodo); return; }

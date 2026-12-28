@@ -19446,6 +19446,7 @@ li.letra:first-child { padding-top: 0; }
                 }
             }
             // Plan del mes: se revalida con el box y el servicio que quedarían (vista previa).
+            let _pmExtraMov = null;
             if (!opciones.sinPlan && window.pmValidarAgenda && !_esConsultaInicialReserva(r)) {
                 const _svcPrev = boxActual !== nuevoBoxId ? (resolverServicioAlArrastrar(nuevoBoxId, r.servicio, _svBoxMap, _svBoxDefaultMap) || r.servicio) : r.servicio;
                 const _pmv = await window.pmValidarAgenda({
@@ -19454,12 +19455,14 @@ li.letra:first-child { padding-top: 0; }
                     onUsarBox: (id) => { _grillaMoverReserva(reservaId, id, horaNueva, { ...opciones }); },
                 });
                 if (!_pmv.ok) return false;
+                _pmExtraMov = _pmv.extra;
             }
             try {
                 mostrarLoader(true);
                 const updates = {};
                 if (boxActual !== nuevoBoxId) updates.box = nuevoBoxId;
                 if (horaActual !== horaNueva) updates.hora = horaNueva;
+                if (_pmExtraMov) Object.assign(updates, _pmExtraMov);
 
                 // Cambiar servicio al cambiar de box: SOLO el predeterminado que
                 // la administradora configuró a mano para ese box (Servicios →

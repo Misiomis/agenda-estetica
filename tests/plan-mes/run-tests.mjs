@@ -150,6 +150,15 @@ seccion('Caso 7 · dos operadores, mismo horario → solo uno');
   const t4 = tx(); const r4 = await reservarEnTransaccion(t4, refs, pB, { fecha: pB.fecha, box: 'b6', estado: 'confirmado' }); t4.commit();
   t('si la primera se cancela, el horario se libera', r4.resultado === 'creada', r4);
   t('candados cada 15 min del box', locksDe(pA).length === 4 && locksDe(pA)[0] === 'pm_2026-12-14_0900_b6');
+  // «Agendar igual»: la administradora decide; se crea, pero sin pisar candados ajenos
+  const pC = { idReserva: idReservaPlan(claveSesion('2026-12', 'C', 'corporal', '2026-12-14', '09:45')), fecha: '2026-12-14', hora: '09:45', dur: 60, boxId: 'b6' };
+  const t5 = tx(); const r5 = await reservarEnTransaccion(t5, refs, pC, { fecha: pC.fecha, box: 'b6', estado: 'confirmado' }); t5.commit();
+  t('sin forzar, superpuesto → ocupado', r5.resultado === 'ocupado', r5);
+  const t6 = tx(); const r6 = await reservarEnTransaccion(t6, refs, pC, { fecha: pC.fecha, box: 'b6', estado: 'confirmado' }, [], { forzar: true }); t6.commit();
+  t('forzado («lo decido yo») → se crea', r6.resultado === 'creada' && r6.forzada === true, r6);
+  t('forzado no pisa los candados de la otra reserva', store.get('reservas_slots/pm_2026-12-14_1000_b6').reservaId === pB.idReserva && store.get('reservas_slots/pm_2026-12-14_1030_b6').reservaId === pC.idReserva);
+  const t7 = tx(); const r7 = await reservarEnTransaccion(t7, refs, pC, {}, [], { forzar: true }); t7.commit();
+  t('forzado dos veces no duplica', r7.resultado === 'ya_existia');
 }
 
 // ── Caso 8 ───────────────────────────────────────────────────────────────

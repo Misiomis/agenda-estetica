@@ -354,7 +354,7 @@ export function evaluarAgenda(prop, ctx) {
     CATEGORIAS.filter((c) => c !== cat && ctrl.por[c].pendientes > 0).forEach((c) => otrasPendientes.push({ categoria: c, cantidad: ctrl.por[c].pendientes }));
     const resto = otrasPendientes.map((o) => `${o.cantidad} sesi${o.cantidad === 1 ? 'ón' : 'ones'} ${o.categoria === 'otros' ? 'de otros tratamientos' : (o.cantidad === 1 ? ETIQUETA_CAT_1[o.categoria] : ETIQUETA_CAT[o.categoria].toLowerCase())}`).join(' y ');
     if (k.contratadas === 0) {
-      alertas.push({ codigo: 'no_contratada', texto: `⚠️ ${nombre} no tiene sesiones ${ETIQUETA_CAT[cat].toLowerCase()} en su plan de ${nombrePeriodo(ctrl.plan.periodo)}.${resto ? ` Todavía necesita agendar ${resto}.` : ''}` });
+      alertas.push({ codigo: 'no_contratada', texto: `⚠️ ${nombre} no tiene ${cat === 'otros' ? 'otros tratamientos' : `sesiones ${ETIQUETA_CAT[cat].toLowerCase()}`} en su plan de ${nombrePeriodo(ctrl.plan.periodo)}.${resto ? ` Todavía necesita agendar ${resto}.` : ''}` });
     } else if (libres <= 0) {
       alertas.push({ codigo: 'cubierta', texto: `⚠️ ${nombre} ya tiene ${k.contratadas === 1 ? `cubierta su sesión ${ETIQUETA_CAT_1[cat]}` : `cubiertas sus ${k.contratadas} sesiones ${ETIQUETA_CAT[cat].toLowerCase()}`}.${resto ? ` Todavía necesita agendar ${resto}.` : ''}` });
     }
@@ -539,7 +539,11 @@ export function revalidarPropuesta(p, ctx) {
 // tx: { get(ref) → {exists(), data()}, set(ref, data) } · refs(tipo, id) → ref
 // extras: [{ col, id, data }] que se crean solo si no existen (p. ej. los
 // bloqueos de horario que acompañan a cada reserva, igual que el alta manual).
-export async function reservarEnTransaccion(tx, refs, p, datosReserva, extras = []) {
+// opts.forzar: la administradora decidió agendar igual → no se rechaza por box ocupado,
+// pero nunca se pisan los candados de otra reserva.
+export async function reservarEnTransaccion(tx, refs, p, datosReserva, extras = [], opts = {}) {
+  const forzar = !!(opts && opts.forzar);
+  const lockLibre = [];
   const rRef = refs('reservas', p.idReserva);
   const lockIds = locksDe(p);
   const rSnap = await tx.get(rRef);
@@ -551,18 +555,19 @@ export async function reservarEnTransaccion(tx, refs, p, datosReserva, extras = 
   // un candado tomado por otra reserva todavía activa = ocupado
   for (let i = 0; i < lockSnaps.length; i++) {
     const s = lockSnaps[i];
-    if (!s.exists()) continue;
+    if (!s.exists()) { lockLibre[i] = true; continue; }
     const d = s.data() || {};
-    if (!d.reservaId || d.reservaId === p.idReserva) continue;
+    if (!d.reservaId || d.reservaId === p.idReserva) { lockLibre[i] = true; continue; }
     const otra = await tx.get(refs('reservas', d.reservaId));
     const od = otra.exists() ? (otra.data() || {}) : null;
     const activa = od && ![od.estado, od.status].map((x) => String(x || '').toLowerCase()).some((e) => e === 'cancelado' || e === 'cancelada');
-    if (activa && od.fecha === p.fecha && (od.box || null) === p.boxId) return { resultado: 'ocupado', por: d.reservaId };
+    if (activa && od.fecha === p.fecha && (od.box || null) === p.boxId) { if (!forzar) return { resultado: 'ocupado', por: d.reservaId }; continue; }
+    lockLibre[i] = true;
   }
   tx.set(rRef, datosReserva);
   extras.forEach((x, i) => { if (!extraSnaps[i].exists()) tx.set(refs(x.col, x.id), x.data); });
-  lockIds.forEach((id) => tx.set(refs('reservas_slots', id), { reservaId: p.idReserva, fecha: p.fecha, boxId: p.boxId, origen: 'plan_mes' }));
-  return { resultado: 'creada' };
+  lockIds.forEach((id, i) => { if (lockLibre[i]) tx.set(refs('reservas_slots', id), { reservaId: p.idReserva, fecha: p.fecha, boxId: p.boxId, origen: 'plan_mes' }); });
+  return { resultado: 'creada', forzada: forzar };
 }
 
 // ── Estado del mes (todas las pacientes) ──────────────────────────────────
