@@ -98,6 +98,22 @@ button.kpi:hover { border-color: var(--forest); }
 .seg label:has(input:checked) { background: var(--forest); border-color: var(--forest); color: #fff; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .reparto td input { max-width: 130px; text-align: right; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--forest); outline-offset: 2px; }
+.fila3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tarj { border: 1.5px solid var(--sage); border-radius: var(--radio); background: var(--bg-suave); padding: 12px 14px 2px; margin: 0 0 12px; }
+.tarj-t { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; color: var(--forest); margin-bottom: 10px; }
+.tarj-t small { font-weight: 500; color: var(--ink-soft); }
+.tarj .seg { margin-bottom: 0; }
+.tarj .seg label { background: #fff; padding: 6px 13px; font-size: 13.5px; }
+.tarj .seg label:has(input:checked) { background: var(--forest); }
+.tarj-info { font-size: 13px; color: var(--ink); background: #fff; border: 1px dashed var(--sage); border-radius: 10px; padding: 8px 10px; margin: -2px 0 10px; }
+.tarj-info:empty { display: none; }
+.tarj-info b { color: var(--forest); }
+.tarj-pct { position: relative; }
+.tarj-pct .input { padding-right: 34px; }
+.tarj-pct::after { content: '%'; position: absolute; right: 13px; bottom: 11px; color: var(--ink-soft); font-weight: 700; pointer-events: none; }
+.meta-tarj { color: var(--forest); font-weight: 600; }
+@media (max-width: 560px) { .fila3, .tarj .fila2 { grid-template-columns: 1fr; } }
 
 /* Estado de la cuenta (por concepto, sin sumar cosas distintas) */
 .estado { border-radius: 16px; border: 1px solid var(--linea); margin: 12px 0; overflow: hidden; background: #fff; }
@@ -310,7 +326,7 @@ button.kpi:hover { border-color: var(--forest); }
       <div class="fila2" style="grid-template-columns:repeat(4,1fr)">
         <label class="campo"><span>Desde</span><input class="input" type="date" id="cj-desde"></label>
         <label class="campo"><span>Hasta</span><input class="input" type="date" id="cj-hasta"></label>
-        <label class="campo"><span>Medio</span><select class="input" id="cj-medio"><option value="">Todos</option><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="otro">Otros medios</option></select></label>
+        <label class="campo"><span>Medio</span><select class="input" id="cj-medio"><option value="">Todos</option><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="otro">Tarjeta y otros medios</option></select></label>
         <label class="campo"><span>Paciente</span><input class="input" id="cj-pac" placeholder="Filtrar por nombre"></label>
       </div>
       <div class="acciones">
@@ -351,7 +367,8 @@ button.kpi:hover { border-color: var(--forest); }
 <script type="module">
 const Mayus = (t) => { const x = String(t ?? ''); return x.charAt(0).toUpperCase() + x.slice(1); };
 import { auth, db, collection, getDocs, getDoc, doc, setDoc, query, where, runTransaction, serverTimestamp, onAuthStateChanged, signInWithEmailAndPassword, signOut, writeBatch } from "/js/firebase-web.js";
-import * as P from "/js/pagos-cuentas.js?v=20261210c";
+import * as P from "/js/pagos-cuentas.js?v=20261229t";
+import * as T from "/js/tarjeta-pago.js?v=20261229t";
 // Nombres de los conceptos: también acá, por si el navegador tiene guardada una versión vieja del módulo.
 const CAT_TXT = { tratamiento: 'Tratamientos / planes', maquillaje: 'Maquillaje', jornada: 'Jornada única', jornada_doctora: 'Jornada con la Dra.', kit: 'Kit', bronceado: 'Bronceo radiante', otros: 'Otros', ...(P.CATEGORIAS_COBRO || {}) };
 
@@ -360,7 +377,7 @@ const $ = (id) => document.getElementById(id);
 const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $$ = (sel, r = document) => [...r.querySelectorAll(sel)];
 const nuevoId = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-const MEDIOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', otro: 'Otro medio', combinado: 'Combinado' };
+const MEDIOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: '💳 Tarjeta', otro: 'Otro medio', combinado: 'Combinado' };
 const ESTADO_CHIP = { cubierto: ['ok', 'Cubierto'], parcial: ['warn', 'Parcial'], pendiente: ['err', 'Pendiente'] };
 // Describe un movimiento vinculado sin mostrar su código interno.
 function refMov(id) { const o = (S.cuenta && S.cuenta.movs || []).find((x) => x.id === id); return o ? `el ${(TIPO_MOV[o.tipo] || 'movimiento').toLowerCase()} del ${P.fechaAR(o.fechaCobro)} de ${P.formatearPesos(o.dinero)}` : 'un movimiento anterior'; }
@@ -471,7 +488,8 @@ const estadoActual = () => P.estadoCuenta({ acuerdos: S.cuenta.acuerdos, movimie
 function renderCuenta(mensaje) {
   const id = S.sel, c = S.cuenta, st = estadoActual();
   const vig = c.acuerdos.filter((a) => a.estado !== 'anulado');
-  const agenda = (c.agenda || []).map((p) => ({ id: p.id, tipo: 'agenda', fechaCobro: p.fechaEfectiva, dinero: P.desdeMilesArs(p.monto) * (p.tipo === 'devolucion' ? -1 : 1), medio: p.metodoPago, operador: p.creadoPor, concepto: 'Turno de la agenda' }));
+  const agenda = (c.agenda || []).map((p) => ({ id: p.id, tipo: 'agenda', fechaCobro: p.fechaEfectiva, dinero: (P.desdeMilesArs(p.monto) + (p.tipo === 'devolucion' ? 0 : P.desdeMilesArs(p.recargo))) * (p.tipo === 'devolucion' ? -1 : 1), medio: p.metodoPago, operador: p.creadoPor, concepto: 'Turno de la agenda',
+    tarjeta: p.tarjeta || null, recargo: p.tipo === 'devolucion' ? 0 : P.desdeMilesArs(p.recargo), observacion: p.nota || '' }));
   const hist = [...c.movs, ...agenda].sort((a, b) => (b.fechaCobro || '0000').localeCompare(a.fechaCobro || '0000') || String(b.registradoMs || 0).localeCompare(String(a.registradoMs || 0)));
   $('detalle').innerHTML = `
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between">
@@ -554,8 +572,8 @@ function acuerdoHtml(a, st) {
 function movHtml(m, st) {
   const revertido = st.revertidos.has(m.id);
   const total = (m.dinero || 0) + (m.voucher ? m.voucher.monto : 0) + (m.creditoUsado || 0);
-  const medios = m.tipo === 'agenda' ? (MEDIOS[m.medio] || m.medio || 'Sin medio') : m.medioDesconocido ? 'Medio sin consignar' :
-    Object.entries(m.medios || {}).filter(([, v]) => v).map(([k, v]) => `${MEDIOS[k]} ${P.formatearPesos(v)}`).join(' + ');
+  const medios = m.tipo === 'agenda' ? (m.tarjeta ? T.etiquetaTarjeta(m.tarjeta) : MEDIOS[m.medio] || m.medio || 'Sin medio') : m.medioDesconocido ? 'Medio sin consignar' :
+    Object.entries(m.medios || {}).filter(([, v]) => v).map(([k, v]) => `${k === 'otro' && m.tarjeta ? T.etiquetaTarjeta(m.tarjeta) : MEDIOS[k]} ${P.formatearPesos(v)}`).join(' + ');
   const extra = [m.voucher && m.voucher.monto ? `Voucher ${m.voucher.id}: ${P.formatearPesos(m.voucher.monto)}` : '', m.creditoUsado ? `Crédito a favor: ${P.formatearPesos(m.creditoUsado)}${''}` : '', m.aCredito ? `Quedó a favor: ${P.formatearPesos(m.aCredito)}` : ''].filter(Boolean).join(' · ');
   const apl = (m.aplicaciones || []).map((a) => { const cg = st.cargos.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId); return `${cg ? P.etiquetaCargo(cg) : a.cargoId} ${P.formatearPesos(a.monto)}`; }).map(Mayus).join(', ');
   const cat = P.categoriaDe(m);
@@ -565,7 +583,7 @@ function movHtml(m, st) {
     <div><b>${E(m.tipo === 'reversion' && m.esEdicion ? 'Edición (anula el registro anterior)' : m.tipo === 'cobro' && !m.dinero && m.creditoUsado ? 'Saldo a favor aplicado' : TIPO_MOV[m.tipo] || m.tipo)}</b> · ${E(P.fechaAR(m.fechaCobro))}${cat !== 'tratamiento' && m.tipo !== 'agenda' ? ` <span class="chip info">${E(CAT_TXT[cat])}${m.detalle ? ' · ' + E(m.detalle) : ''}</span>` : ''}${revertido ? ` <span class="chip neutro">${esEditado ? 'Editado' : 'Revertido'}</span>` : ''}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Reemplaza' : 'Anula'} ${E(refMov(m.revierte))}</span>` : ''}${m.editaA ? ` <span class="chip info">Corrige ${E(refMov(m.editaA))}</span>` : ''}${m.concepto && cat === 'tratamiento' ? `<div class="meta">${E(m.concepto)}</div>` : ''}
       <div class="meta">${E(medios)}${extra ? ' · ' + E(extra) : ''}</div>
       ${apl ? `<div class="meta">Aplicado a: ${E(apl)}</div>` : ''}${(m.periodosDeclarados || []).length ? `<div class="meta">Declara: ${E(P.textoMeses(m.periodosDeclarados))} · sin desglose mensual</div>` : ''}
-      ${m.motivo ? `<div class="meta">Motivo: ${E(m.motivo)}</div>` : ''}${m.referencia ? `<div class="meta">Ref. transferencia: ${E(m.referencia)}</div>` : ''}${m.observacion ? `<div class="meta">${E(m.observacion)}</div>` : ''}
+      ${m.motivo ? `<div class="meta">Motivo: ${E(m.motivo)}</div>` : ''}${m.referencia ? `<div class="meta">Ref. transferencia: ${E(m.referencia)}</div>` : ''}${m.tarjeta && m.recargo ? `<div class="meta meta-tarj">💳 ${E(T.textoTarjeta({ ...m.tarjeta, recargo: Math.abs(m.recargo) }, P.formatearPesos))}: el interés no se aplica a la deuda</div>` : ''}${m.observacion ? `<div class="meta">📝 ${E(m.observacion)}</div>` : ''}
       <div class="meta">Registró ${E(m.operador || '—')}</div></div>
     <div class="num"><b class="monto">${P.formatearPesos(total)}</b>
       ${m.tipo === 'reversion' && !m.esEdicion && esAdminPagos() ? `<br><span class="no-print"><button class="btn chico" data-acc="borrar-rastro" data-id="${E(m.id)}">🗑 Borrar del historial</button></span>` : ''}
@@ -630,6 +648,36 @@ function dialogo({ titulo, texto = '', campo = null, aceptar = 'Aceptar', cancel
 const confirmar = (titulo, texto, o = {}) => dialogo({ titulo, texto, ...o });
 const avisar = (titulo, texto) => dialogo({ titulo, texto, soloAviso: true });
 const leerPesos = (el) => P.parsearPesos(el ? el.value : '');
+
+// ── Tarjeta: crédito/débito, marca e interés opcional (lógica en js/tarjeta-pago.js) ──
+// El monto que se escribe es el monto fijado (lo que paga la deuda); el
+// interés se suma aparte: entra a caja con la tarjeta, no paga deuda ni queda a favor.
+function bloqueTarjeta(pref, t0 = null, { interes = true } = {}) {
+  const radios = (nombre, dic, sel) => Object.entries(dic).map(([v, l]) => `<label><input type="radio" name="${pref}-${nombre}" value="${v}" ${sel === v ? 'checked' : ''}>${E(l)}</label>`).join('');
+  return `<div id="${pref}-tarj" class="tarj oculto" role="group" aria-label="Datos de la tarjeta">
+    <div class="tarj-t">💳 Datos de la tarjeta</div>
+    <div class="fila2"><div class="campo"><span>Tipo</span><div class="seg">${radios('ttipo', T.TIPOS_TARJETA, t0 ? t0.tipo : '')}</div></div>
+      <div class="campo"><span>Marca</span><div class="seg">${radios('tmarca', T.MARCAS_TARJETA, t0 ? t0.marca : '')}</div></div></div>
+    ${interes ? `<label class="campo"><span>Interés que se le carga a la tarjeta (opcional)</span><div class="tarj-pct"><input class="input" id="${pref}-tint" inputmode="decimal" placeholder="Ej: 10" value="${t0 && t0.recargoPct ? String(t0.recargoPct).replace('.', ',') : ''}" aria-label="Interés en porcentaje"></div></label>
+    <div class="tarj-info" id="${pref}-tinfo" aria-live="polite"></div>` : ''}</div>`;
+}
+function mostrarTarjeta(pref, visible) { const b = $(pref + '-tarj'); if (b) b.classList.toggle('oculto', !visible); }
+// → { ok, error, tarjeta } (sin tarjeta si base es 0)
+function leerTarjeta(pref, basePesos) {
+  if (!(basePesos > 0)) return { ok: true, tarjeta: null };
+  const q = (n) => (document.querySelector(`input[name="${pref}-${n}"]:checked`) || {}).value;
+  const i = $(pref + '-tint');
+  return T.normalizarTarjeta({ tipo: q('ttipo'), marca: q('tmarca'), interes: i ? i.value : '', basePesos });
+}
+function infoTarjeta(pref, basePesos, tc) {
+  const el = $(pref + '-tinfo'); if (!el) return;
+  const t = tc && tc.ok && tc.tarjeta;
+  el.innerHTML = !t || !(basePesos > 0) ? '' : t.recargo > 0
+    ? `Monto fijado ${P.formatearPesos(basePesos)} + interés ${E(String(t.recargoPct).replace('.', ','))} % (<b>${P.formatearPesos(t.recargo)}</b>) = <b>${P.formatearPesos(basePesos + t.recargo)}</b> a cobrar con tarjeta`
+    : 'Sin interés: se cobra el monto fijado.';
+}
+// Entregas de vouchers: el campo «Tarjeta» muestra los datos de la tarjeta al completarse.
+document.addEventListener('input', (e) => { const id = e.target && e.target.id; if (id === 'vn-tj' || id === 've-tj') mostrarTarjeta(id.slice(0, 2), (leerPesos(e.target).pesos || 0) > 0); });
 
 // ═══ Transacción única para toda operación con dinero, voucher o crédito ═══
 // Clave estable (op.id) creada al abrir el formulario: un doble toque, un
@@ -732,14 +780,16 @@ function modalPago({ conVoucher = false } = {}) {
     ${pend.length ? `<div class="cargos-sel" id="pg-cargos">${pend.map((x, i) => x.exigible ? tarjeta(x, i) : '').join('')}
       ${fut.length ? `<details ${exig.length ? '' : 'open'}><summary class="ayuda" style="cursor:pointer">Adelantar pagos futuros (${fut.length})</summary><div class="cargos-sel" style="margin-top:8px">${fut.slice(0, 12).map(([x, i]) => tarjeta(x, i)).join('')}</div></details>` : ''}</div>`
       : '<p class="ayuda">No hay pagos pendientes. Para cobrar algo suelto (bronceo, kit, seña u otros) usá «Cobro puntual»; lo que se cobre acá queda a favor.</p>'}
-    <div class="seg" role="radiogroup" aria-label="Medio">${['efectivo', 'transferencia', 'combinado'].map((m, i) => `<label><input type="radio" name="medio" value="${m}" ${i === 0 ? 'checked' : ''}>${MEDIOS[m]}</label>`).join('')}</div>
+    <div class="seg" role="radiogroup" aria-label="Medio">${['efectivo', 'transferencia', 'tarjeta', 'combinado'].map((m, i) => `<label><input type="radio" name="medio" value="${m}" ${i === 0 ? 'checked' : ''}>${MEDIOS[m]}</label>`).join('')}</div>
     <div id="pg-simple"><label class="campo"><span>Monto que abona (pesos) · si pagó otra cantidad, escribila acá</span><input class="input" id="pg-monto" inputmode="numeric" placeholder="${conVoucher ? '0 si no paga diferencia' : pend.length ? 'Se completa al elegir qué paga' : 'Ej: 70.000'}"></label></div>
-    <div id="pg-comb" class="fila2 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="pg-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="pg-tr" inputmode="numeric"></label></div>
+    <div id="pg-comb" class="fila3 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="pg-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="pg-tr" inputmode="numeric"></label><label class="campo"><span>Tarjeta (pesos)</span><input class="input" id="pg-tj" inputmode="numeric"></label></div>
+    ${bloqueTarjeta('pg')}
     <div class="fila2"><label class="campo"><span>Fecha real del cobro</span><input class="input" type="date" id="pg-fecha" value="${P.hoyISO()}" max="${P.hoyISO()}"></label>
       <label class="campo"><span>Referencia de transferencia (opcional)</span><input class="input" id="pg-ref"></label></div>
     ${st.credito > 0 ? `<label class="campo"><span>Saldo a favor que se descuenta (tiene ${P.formatearPesos(st.credito)})</span><input class="input" id="pg-cred" inputmode="numeric" placeholder="0"></label>` : ''}
-    <details class="card" style="padding:10px"><summary><b>Más datos</b> <span class="ayuda">(concepto y observación)</span></summary>
-      <div class="fila2" style="margin-top:8px"><label class="campo"><span>Concepto</span><input class="input" id="pg-concepto"></label><label class="campo"><span>Observación (opcional)</span><input class="input" id="pg-obs" maxlength="140"></label></div></details>
+    <label class="campo"><span>Especificación (opcional)</span><input class="input" id="pg-obs" maxlength="140" placeholder="Ej: se le recargó con tarjeta de crédito"></label>
+    <details class="card" style="padding:10px"><summary><b>Más datos</b> <span class="ayuda">(concepto)</span></summary>
+      <label class="campo" style="margin-top:8px"><span>Concepto</span><input class="input" id="pg-concepto"></label></details>
     ${pend.length ? `<details class="card" style="padding:10px" id="pg-manual"><summary><b>Repartir a mano</b> <span class="ayuda">(solo si querés otro reparto)</span></summary>
       <table class="t reparto" style="margin-top:8px"><thead><tr><th>Cargo</th><th class="num">Pendiente</th><th class="num">Aplicar</th><th class="num">Queda</th></tr></thead><tbody>
       ${pend.map((x, i) => `<tr><td>${E(x.concepto)} · ${E(Mayus(P.etiquetaCargo(x)))}</td><td class="num">${P.formatearPesos(x.pendiente)}</td><td class="num"><input class="input ap" data-i="${i}" inputmode="numeric"></td><td class="num" data-queda="${i}">${P.formatearPesos(x.pendiente)}</td></tr>`).join('')}</tbody></table>
@@ -757,12 +807,16 @@ function modalPago({ conVoucher = false } = {}) {
       const m = medio();
       const ef = m === 'combinado' ? leerPesos($('pg-ef')) : m === 'efectivo' ? leerPesos($('pg-monto')) : { ok: true, pesos: 0 };
       const tr = m === 'combinado' ? leerPesos($('pg-tr')) : m === 'transferencia' ? leerPesos($('pg-monto')) : { ok: true, pesos: 0 };
+      const tj = m === 'combinado' ? leerPesos($('pg-tj')) : m === 'tarjeta' ? leerPesos($('pg-monto')) : { ok: true, pesos: 0 };
+      const tc = leerTarjeta('pg', tj.pesos || 0);
+      const rec = tc.ok && tc.tarjeta ? tc.tarjeta.recargo : 0;
       const vm = leerPesos($('pg-vmonto'));
       const cr = leerPesos($('pg-cred'));
-      const err = [ef, tr, vm, cr].find((x) => !x.ok);
-      const dinero = (ef.pesos || 0) + (tr.pesos || 0);
+      const err = [ef, tr, tj, vm, cr, tc].find((x) => !x.ok);
+      const base = (ef.pesos || 0) + (tr.pesos || 0) + (tj.pesos || 0);
+      const dinero = base + rec;
       const vmonto = voucher ? (vm.pesos || 0) : 0;
-      const recibido = dinero + vmonto + (cr.pesos || 0);
+      const recibido = base + vmonto + (cr.pesos || 0);
       let aplicaciones = [], errAp = null;
       if (manual()) {
         $$('.ap', bg).forEach((inp) => { const r = leerPesos(inp); if (!r.ok) errAp = r.error; else if (r.pesos > 0) { const c = pend[+inp.dataset.i]; aplicaciones.push({ acuerdoId: c.acuerdoId, cargoId: c.id, monto: r.pesos }); } });
@@ -770,7 +824,7 @@ function modalPago({ conVoucher = false } = {}) {
         // Reparto automático: a lo elegido (o, si no eligió nada, a lo más viejo).
         aplicaciones = P.sugerirReparto(sel.size ? elegidos() : pend, recibido).aplicaciones;
       }
-      return { err: err ? err.error : errAp, ef: ef.pesos || 0, tr: tr.pesos || 0, dinero, vmonto, cred: cr.pesos || 0, aplicaciones, recibido };
+      return { err: err ? err.error : errAp, ef: ef.pesos || 0, tr: tr.pesos || 0, tj: tj.pesos || 0, rec, tarjeta: tc.ok ? tc.tarjeta : null, dinero, vmonto, cred: cr.pesos || 0, aplicaciones, recibido };
     };
     const conceptoDe = (apl) => [...new Set(apl.map((a) => (pend.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId) || {}).concepto).filter(Boolean))].join(' + ');
     const construir = () => {
@@ -779,13 +833,14 @@ function modalPago({ conVoucher = false } = {}) {
       const exced = d.recibido - aplTotal;
       const concepto = $('pg-concepto').value.trim() || conceptoDe(d.aplicaciones);
       const op = { id: opId, tipo: d.vmonto > 0 && d.dinero === 0 ? 'canje' : 'cobro', pacienteId: S.sel, fechaCobro: $('pg-fecha').value || P.hoyISO(),
-        medios: { efectivo: d.ef, transferencia: d.tr, otro: 0 }, dinero: d.dinero, medioElegido: medio(),
+        medios: { efectivo: d.ef, transferencia: d.tr, otro: d.tj + d.rec }, dinero: d.dinero, medioElegido: medio(),
+        ...(d.tarjeta ? { tarjeta: d.tarjeta, recargo: d.rec } : {}),
         voucher: voucher && d.vmonto > 0 ? { id: voucher.id, monto: d.vmonto, unidades: voucher.tipo === 'servicio' ? 1 : 0 } : null,
         voucherId: voucher && d.vmonto > 0 ? voucher.id : null,
         creditoUsado: d.cred, creditoOrigen: d.cred ? P.consumirCredito(S.cuenta.movs, d.cred) || [] : [],
         aplicaciones: d.aplicaciones, aCredito: exced > 0 && $('pg-favor').checked ? exced : 0,
         categoria: P.categoriaPorAplicaciones(d.aplicaciones, S.cuenta.acuerdos),
-        concepto, referencia: $('pg-ref').value.trim(), observacion: $('pg-obs').value.trim(), revierte: null, periodosDeclarados: [] };
+        concepto, referencia: $('pg-ref').value.trim(), observacion: T.limpiarNota($('pg-obs').value), revierte: null, periodosDeclarados: [] };
       return { d, op, recibido: d.recibido, aplTotal, exced };
     };
     // Completa el monto con lo elegido (descontando voucher y crédito), mientras no se haya tipeado a mano.
@@ -802,10 +857,12 @@ function modalPago({ conVoucher = false } = {}) {
       const { d, recibido, aplTotal, exced } = construir();
       $$('.ap', bg).forEach((inp) => { const c = pend[+inp.dataset.i]; const r = leerPesos(inp); bg.querySelector(`[data-queda="${inp.dataset.i}"]`).textContent = P.formatearPesos(c.pendiente - (r.pesos || 0)); });
       $('pg-favor-lbl').classList.toggle('oculto', !(exced > 0));
+      mostrarTarjeta('pg', medio() === 'tarjeta' || medio() === 'combinado');
+      infoTarjeta('pg', d.tj, { ok: true, tarjeta: d.tarjeta });
       const lineas = d.aplicaciones.map((a) => { const c = pend.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId); const queda = c.pendiente - a.monto;
         return `<li><span>${E(c.concepto)} · ${E(Mayus(P.etiquetaCargo(c)))}</span><span><b>${P.formatearPesos(a.monto)}</b> ${queda > 0 ? `<span class="pend-rojo">Queda ${P.formatearPesos(queda)}</span>` : '<span class="ok-verde">Cubierto</span>'}</span></li>`; }).join('');
       $('pg-resumen').innerHTML = d.err ? E(d.err) : !recibido ? (sel.size || pend.length ? 'Elegí qué está pagando o escribí el monto.' : 'Escribí el monto recibido.')
-        : `Recibido ${P.formatearPesos(recibido)}${d.dinero ? ` (dinero ${P.formatearPesos(d.dinero)}${d.ef && d.tr ? `: efectivo ${P.formatearPesos(d.ef)} + transferencia ${P.formatearPesos(d.tr)}` : ''})` : ''}${d.vmonto ? ` · voucher ${P.formatearPesos(d.vmonto)}` : ''}${d.cred ? ` · crédito ${P.formatearPesos(d.cred)}` : ''}
+        : `Recibido ${P.formatearPesos(recibido)}${d.dinero ? ` (dinero ${P.formatearPesos(d.dinero)}${[d.ef, d.tr, d.tj].filter(Boolean).length > 1 ? `: ${[d.ef && 'efectivo ' + P.formatearPesos(d.ef), d.tr && 'transferencia ' + P.formatearPesos(d.tr), d.tj && 'tarjeta ' + P.formatearPesos(d.tj)].filter(Boolean).join(' + ')}` : ''})` : ''}${d.rec ? ` · interés de tarjeta ${P.formatearPesos(d.rec)} (no se aplica a la deuda)` : ''}${d.vmonto ? ` · voucher ${P.formatearPesos(d.vmonto)}` : ''}${d.cred ? ` · crédito ${P.formatearPesos(d.cred)}` : ''}
           ${lineas ? `<ul class="reparto-auto">${lineas}</ul>` : ''}${exced > 0 ? `Sobran ${P.formatearPesos(exced)}.<br>` : exced < 0 ? `<b>El reparto supera lo recibido en ${P.formatearPesos(-exced)}</b><br>` : ''}Saldo pendiente: ${P.formatearPesos(st.saldoPendiente)} → <b>${P.formatearPesos(Math.max(0, st.saldoPendiente - aplTotal))}</b>`;
     };
     // Si escribe o borra el monto, se respeta lo que pone (pagó otra cantidad).
@@ -822,7 +879,7 @@ function modalPago({ conVoucher = false } = {}) {
     $('pg-manual') && $('pg-manual').addEventListener('toggle', refrescar);
     $('pg-sugerir') && ($('pg-sugerir').onclick = () => {
       const { d } = construir();
-      const { aplicaciones } = P.sugerirReparto(pend, d.dinero + d.vmonto + d.cred);
+      const { aplicaciones } = P.sugerirReparto(pend, d.recibido);
       $$('.ap', bg).forEach((inp) => { const c = pend[+inp.dataset.i]; const a = aplicaciones.find((x) => x.acuerdoId === c.acuerdoId && x.cargoId === c.id); inp.value = a ? a.monto.toLocaleString('es-AR') : ''; });
       refrescar();
     });
@@ -1025,12 +1082,13 @@ function modalPuntual() {
     <div data-cat="kit" class="oculto"><div class="fila2"><label class="campo"><span>¿Qué kit?</span><select class="input" id="pu-kit">${opciones(P.KITS)}</select></label>
       <label class="campo oculto" id="pu-kit-otro-l"><span>Nombre del kit</span><input class="input" id="pu-kit-otro"></label></div></div>
     <label class="campo"><span>Precio total (pesos)</span><input class="input" id="pu-precio" inputmode="numeric" placeholder="Ej: 45.000"></label>
-    <div class="seg" role="radiogroup" aria-label="Medio">${['efectivo', 'transferencia', 'combinado'].map((m, i) => `<label><input type="radio" name="pmedio" value="${m}" ${i === 0 ? 'checked' : ''}>${MEDIOS[m]}</label>`).join('')}</div>
+    <div class="seg" role="radiogroup" aria-label="Medio">${['efectivo', 'transferencia', 'tarjeta', 'combinado'].map((m, i) => `<label><input type="radio" name="pmedio" value="${m}" ${i === 0 ? 'checked' : ''}>${MEDIOS[m]}</label>`).join('')}</div>
     <div id="pu-simple"><label class="campo"><span>Abonó hoy (pesos) · 0 si todavía no pagó</span><input class="input" id="pu-monto" inputmode="numeric"></label></div>
-    <div id="pu-comb" class="fila2 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="pu-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="pu-tr" inputmode="numeric"></label></div>
+    <div id="pu-comb" class="fila3 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="pu-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="pu-tr" inputmode="numeric"></label><label class="campo"><span>Tarjeta (pesos)</span><input class="input" id="pu-tj" inputmode="numeric"></label></div>
+    ${bloqueTarjeta('pu')}
     <div class="fila2"><label class="campo"><span>Fecha real del cobro</span><input class="input" type="date" id="pu-fecha" value="${P.hoyISO()}" max="${P.hoyISO()}"></label>
       <label class="campo"><span>Referencia de transferencia (opcional)</span><input class="input" id="pu-ref"></label></div>
-    <label class="campo"><span>Observación (opcional)</span><input class="input" id="pu-obs" maxlength="140"></label>
+    <label class="campo"><span>Especificación (opcional)</span><input class="input" id="pu-obs" maxlength="140" placeholder="Ej: se le recargó con tarjeta de crédito"></label>
     <div id="pu-prev" class="aviso info"></div><div id="pu-zona"></div>
     <div class="pie"><button class="btn" id="pu-no">Cancelar</button><button class="btn pri" id="pu-ok">Confirmar</button></div>`, (bg) => {
     const cat = () => bg.querySelector('input[name=cat]:checked').value;
@@ -1050,17 +1108,21 @@ function modalPuntual() {
       const m = medio();
       const ef = m === 'combinado' ? leerPesos($('pu-ef')) : m === 'efectivo' ? leerPesos($('pu-monto')) : { ok: true, pesos: 0 };
       const tr = m === 'combinado' ? leerPesos($('pu-tr')) : m === 'transferencia' ? leerPesos($('pu-monto')) : { ok: true, pesos: 0 };
+      const tj = m === 'combinado' ? leerPesos($('pu-tj')) : m === 'tarjeta' ? leerPesos($('pu-monto')) : { ok: true, pesos: 0 };
+      const tc = leerTarjeta('pu', tj.pesos || 0);
+      const rec = tc.ok && tc.tarjeta ? tc.tarjeta.recargo : 0;
       const pr = leerPesos($('pu-precio'));
-      const err = [pr, ef, tr].find((x) => !x.ok);
-      return { err: err ? err.error : null, precio: pr.pesos || 0, ef: ef.pesos || 0, tr: tr.pesos || 0, abono: (ef.pesos || 0) + (tr.pesos || 0) };
+      const err = [pr, ef, tr, tj, tc].find((x) => !x.ok);
+      return { err: err ? err.error : null, precio: pr.pesos || 0, ef: ef.pesos || 0, tr: tr.pesos || 0, tj: tj.pesos || 0, rec, tarjeta: tc.ok ? tc.tarjeta : null, abono: (ef.pesos || 0) + (tr.pesos || 0) + (tj.pesos || 0) };
     };
     const armar = () => {
       const d = leer(), c = cat(), det = detalle();
       const a = { id: 'pt_' + opId, pacienteId: S.sel, concepto: `${CAT_TXT[c]}${det ? ' · ' + det : ''}`, modalidad: 'total', total: d.precio, cuotas: 1, vencimientos: [null], estado: 'vigente', categoria: c, detalle: det || null };
       a.cargos = P.generarCargos(a);
-      const op = { id: opId, tipo: 'cobro', pacienteId: S.sel, fechaCobro: $('pu-fecha').value || P.hoyISO(), medios: { efectivo: d.ef, transferencia: d.tr, otro: 0 }, dinero: d.abono, medioElegido: medio(),
+      const op = { id: opId, tipo: 'cobro', pacienteId: S.sel, fechaCobro: $('pu-fecha').value || P.hoyISO(), medios: { efectivo: d.ef, transferencia: d.tr, otro: d.tj + d.rec }, dinero: d.abono + d.rec, medioElegido: medio(),
+        ...(d.tarjeta ? { tarjeta: d.tarjeta, recargo: d.rec } : {}),
         voucher: null, voucherId: null, creditoUsado: 0, creditoOrigen: [], aplicaciones: d.abono > 0 ? [{ acuerdoId: a.id, cargoId: 't1', monto: d.abono }] : [], aCredito: 0,
-        categoria: c, detalle: det || null, concepto: a.concepto, referencia: $('pu-ref').value.trim(), observacion: $('pu-obs').value.trim(), revierte: null, periodosDeclarados: [] };
+        categoria: c, detalle: det || null, concepto: a.concepto, referencia: $('pu-ref').value.trim(), observacion: T.limpiarNota($('pu-obs').value), revierte: null, periodosDeclarados: [] };
       return { d, a, op, c, det };
     };
     const prev = () => {
@@ -1068,8 +1130,10 @@ function modalPuntual() {
       $('pu-jor-otra-l').classList.toggle('oculto', $('pu-jor').value !== '__otra');
       $('pu-kit-otro-l').classList.toggle('oculto', $('pu-kit').value !== '__otra');
       const c = medio() === 'combinado'; $('pu-simple').classList.toggle('oculto', c); $('pu-comb').classList.toggle('oculto', !c);
+      mostrarTarjeta('pu', c || medio() === 'tarjeta');
       const { d, a } = armar();
-      $('pu-prev').innerHTML = d.err ? E(d.err) : !d.precio ? `<b>${E(a.concepto)}</b><br>Completá el precio total.` : `<b>${E(a.concepto)}</b><br>Precio ${P.formatearPesos(d.precio)} · abona ${P.formatearPesos(d.abono)}${d.ef && d.tr ? ` (efectivo ${P.formatearPesos(d.ef)} + transferencia ${P.formatearPesos(d.tr)})` : ''}<br>${d.precio > 0 && d.abono >= d.precio ? '✅ Queda <b>pagado en su totalidad</b>.' : d.precio > 0 ? `Queda debiendo <b>${P.formatearPesos(Math.max(0, d.precio - d.abono))}</b>.` : ''}`;
+      infoTarjeta('pu', d.tj, { ok: true, tarjeta: d.tarjeta });
+      $('pu-prev').innerHTML = d.err ? E(d.err) : !d.precio ? `<b>${E(a.concepto)}</b><br>Completá el precio total.` : `<b>${E(a.concepto)}</b><br>Precio ${P.formatearPesos(d.precio)} · abona ${P.formatearPesos(d.abono)}${[d.ef, d.tr, d.tj].filter(Boolean).length > 1 ? ` (${[d.ef && 'efectivo ' + P.formatearPesos(d.ef), d.tr && 'transferencia ' + P.formatearPesos(d.tr), d.tj && 'tarjeta ' + P.formatearPesos(d.tj)].filter(Boolean).join(' + ')})` : ''}${d.rec ? ` + interés de tarjeta ${P.formatearPesos(d.rec)} = <b>${P.formatearPesos(d.abono + d.rec)}</b> cobrado` : ''}<br>${d.precio > 0 && d.abono >= d.precio ? '✅ Queda <b>pagado en su totalidad</b>.' : d.precio > 0 ? `Queda debiendo <b>${P.formatearPesos(Math.max(0, d.precio - d.abono))}</b>.` : ''}`;
     };
     $('pu-precio').addEventListener('input', () => { if (!montoTocado && medio() !== 'combinado') $('pu-monto').value = $('pu-precio').value; });
     $('pu-monto').addEventListener('input', () => { montoTocado = true; });
@@ -1089,7 +1153,7 @@ function modalPuntual() {
         if (!(await getDoc(ar)).exists()) await setDoc(ar, { ...a, moneda: P.MONEDA, unidad: P.UNIDAD, creadoPor: operador(), creadoEn: serverTimestamp() });
       } catch (e) { $('pu-ok').disabled = false; return falla('No se pudo guardar (' + (e.code || e.message) + '). Reintentá: no se duplica.'); }
       const fin = async (r) => { S.conCuenta.add(S.sel); S.cuenta = await leerCuenta(S.sel); cerrarModal();
-        renderCuenta(r && r.yaExistia ? 'Este cobro ya estaba registrado: no se duplicó.' : `${a.concepto}: ${d.abono ? 'registraste ' + P.formatearPesos(d.abono) + '. ' : ''}${d.abono >= d.precio ? 'Pagado en su totalidad.' : 'Queda debiendo ' + P.formatearPesos(d.precio - d.abono) + '.'}`); };
+        renderCuenta(r && r.yaExistia ? 'Este cobro ya estaba registrado: no se duplicó.' : `${a.concepto}: ${d.abono ? 'registraste ' + P.formatearPesos(d.abono + d.rec) + (d.rec ? ' (incluye ' + P.formatearPesos(d.rec) + ' de interés de tarjeta)' : '') + '. ' : ''}${d.abono >= d.precio ? 'Pagado en su totalidad.' : 'Queda debiendo ' + P.formatearPesos(d.precio - d.abono) + '.'}`); };
       if (d.abono > 0) { $('pu-ok').disabled = false; confirmarConReintento(op, $('pu-ok'), $('pu-zona'), fin); } else await fin(null);
     };
     prev();
@@ -1173,15 +1237,17 @@ function modalEditarMov(movId) {
   const m = S.cuenta.movs.find((x) => x.id === movId); if (!m) return;
   const base = nuevoId('ed');
   const ef0 = (m.medios && m.medios.efectivo) || 0, tr0 = (m.medios && m.medios.transferencia) || 0;
-  const med0 = ef0 && tr0 ? 'combinado' : tr0 ? 'transferencia' : 'efectivo';
+  const tj0 = m.tarjeta ? Math.max(0, ((m.medios && m.medios.otro) || 0) - (m.recargo || 0)) : 0;
+  const med0 = [ef0, tr0, tj0].filter(Boolean).length > 1 ? 'combinado' : tj0 ? 'tarjeta' : tr0 ? 'transferencia' : 'efectivo';
   const fmt = (n) => (n ? n.toLocaleString('es-AR') : '');
   abrirModal(`<h2>Editar pago</h2><div class="sub">${E(TIPO_MOV[m.tipo])} del ${P.fechaAR(m.fechaCobro)} · ${P.formatearPesos(m.dinero)}</div>
-    <div class="seg" role="radiogroup" aria-label="Medio">${['efectivo', 'transferencia', 'combinado'].map((x) => `<label><input type="radio" name="emedio" value="${x}" ${x === med0 ? 'checked' : ''}>${MEDIOS[x]}</label>`).join('')}</div>
-    <div id="ed-simple"><label class="campo"><span>Importe (pesos)</span><input class="input" id="ed-monto" inputmode="numeric" value="${fmt(ef0 + tr0)}"></label></div>
-    <div id="ed-comb" class="fila2 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="ed-ef" inputmode="numeric" value="${fmt(ef0)}"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="ed-tr" inputmode="numeric" value="${fmt(tr0)}"></label></div>
+    <div class="seg" role="radiogroup" aria-label="Medio">${['efectivo', 'transferencia', 'tarjeta', 'combinado'].map((x) => `<label><input type="radio" name="emedio" value="${x}" ${x === med0 ? 'checked' : ''}>${MEDIOS[x]}</label>`).join('')}</div>
+    <div id="ed-simple"><label class="campo"><span>Importe (pesos)</span><input class="input" id="ed-monto" inputmode="numeric" value="${fmt(ef0 + tr0 + tj0)}"></label></div>
+    <div id="ed-comb" class="fila3 oculto"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="ed-ef" inputmode="numeric" value="${fmt(ef0)}"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="ed-tr" inputmode="numeric" value="${fmt(tr0)}"></label><label class="campo"><span>Tarjeta (pesos)</span><input class="input" id="ed-tj" inputmode="numeric" value="${fmt(tj0)}"></label></div>
+    ${bloqueTarjeta('ed', m.tarjeta || null)}
     <div class="fila2"><label class="campo"><span>Fecha real del cobro</span><input class="input" type="date" id="ed-fecha" value="${E(m.fechaCobro || P.hoyISO())}" max="${P.hoyISO()}"></label>
       <label class="campo"><span>Concepto</span><input class="input" id="ed-concepto" value="${E(m.concepto || '')}"></label></div>
-    <div class="fila2"><label class="campo"><span>Referencia de transferencia</span><input class="input" id="ed-ref" value="${E(m.referencia || '')}"></label><label class="campo"><span>Observación</span><input class="input" id="ed-obs" maxlength="140" value="${E(m.observacion || '')}"></label></div>
+    <div class="fila2"><label class="campo"><span>Referencia de transferencia</span><input class="input" id="ed-ref" value="${E(m.referencia || '')}"></label><label class="campo"><span>Especificación (opcional)</span><input class="input" id="ed-obs" maxlength="140" placeholder="Ej: se le recargó con tarjeta de crédito" value="${E(m.observacion || '')}"></label></div>
     <label class="campo"><span>Motivo de la edición (obligatorio)</span><input class="input" id="ed-motivo" maxlength="160" placeholder="Ej: se cargó mal el importe"></label>
     <div id="ed-prev" class="aviso info"></div><div id="ed-zona"></div>
     <div class="pie"><button class="btn" id="ed-no">Cancelar</button><button class="btn pri" id="ed-ok">Guardar cambios</button></div>`, (bg) => {
@@ -1190,26 +1256,33 @@ function modalEditarMov(movId) {
       const md = medio();
       const ef = md === 'combinado' ? leerPesos($('ed-ef')) : md === 'efectivo' ? leerPesos($('ed-monto')) : { ok: true, pesos: 0 };
       const tr = md === 'combinado' ? leerPesos($('ed-tr')) : md === 'transferencia' ? leerPesos($('ed-monto')) : { ok: true, pesos: 0 };
-      const err = [ef, tr].find((x) => !x.ok);
-      const dinero = (ef.pesos || 0) + (tr.pesos || 0);
+      const tj = md === 'combinado' ? leerPesos($('ed-tj')) : md === 'tarjeta' ? leerPesos($('ed-monto')) : { ok: true, pesos: 0 };
+      const tc = leerTarjeta('ed', tj.pesos || 0);
+      const rec = tc.ok && tc.tarjeta ? tc.tarjeta.recargo : 0;
+      const err = [ef, tr, tj, tc].find((x) => !x.ok);
+      const base = (ef.pesos || 0) + (tr.pesos || 0) + (tj.pesos || 0);
+      const dinero = base + rec;
       const motivo = $('ed-motivo').value.trim();
       const rev = { ...P.construirReversion(m, { id: base + '_anula', motivo: 'Edición: ' + motivo, operador: operador(), fecha: m.fechaCobro }), esEdicion: true };
       const stRev = P.estadoCuenta({ acuerdos: S.cuenta.acuerdos, movimientos: [...S.cuenta.movs, rev] });
       // Se reaplica a los mismos cargos del pago original; lo que sobre queda a favor.
-      let resto = dinero; const aplicaciones = [];
+      let resto = base; const aplicaciones = [];
       for (const a of m.aplicaciones || []) {
         const cg = stRev.cargos.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId);
         const x = cg ? Math.min(resto, cg.pendiente) : 0;
         if (x > 0) { aplicaciones.push({ acuerdoId: a.acuerdoId, cargoId: a.cargoId, monto: x }); resto -= x; }
       }
-      const op = { id: base, tipo: 'cobro', pacienteId: m.pacienteId, fechaCobro: $('ed-fecha').value || m.fechaCobro, medios: { efectivo: ef.pesos || 0, transferencia: tr.pesos || 0, otro: 0 }, dinero, medioElegido: md,
+      const op = { id: base, tipo: 'cobro', pacienteId: m.pacienteId, fechaCobro: $('ed-fecha').value || m.fechaCobro, medios: { efectivo: ef.pesos || 0, transferencia: tr.pesos || 0, otro: (tj.pesos || 0) + rec }, dinero, medioElegido: md,
+        ...(tc.ok && tc.tarjeta ? { tarjeta: tc.tarjeta, recargo: rec } : {}),
         voucher: null, voucherId: null, creditoUsado: 0, creditoOrigen: [], aplicaciones, aCredito: resto, categoria: m.categoria || null, detalle: m.detalle || null,
-        concepto: $('ed-concepto').value.trim(), referencia: $('ed-ref').value.trim(), observacion: $('ed-obs').value.trim(), revierte: null, periodosDeclarados: [], editaA: m.id, motivoEdicion: motivo };
-      return { err: err ? err.error : null, rev, stRev, op, motivo, dinero };
+        concepto: $('ed-concepto').value.trim(), referencia: $('ed-ref').value.trim(), observacion: T.limpiarNota($('ed-obs').value), revierte: null, periodosDeclarados: [], editaA: m.id, motivoEdicion: motivo };
+      return { err: err ? err.error : null, rev, stRev, op, motivo, dinero, tj: tj.pesos || 0, tarjeta: tc.ok ? tc.tarjeta : null };
     };
     const prev = () => {
       const c = medio() === 'combinado'; $('ed-simple').classList.toggle('oculto', c); $('ed-comb').classList.toggle('oculto', !c);
-      const { err, op, stRev } = armar();
+      mostrarTarjeta('ed', c || medio() === 'tarjeta');
+      const { err, op, stRev, tj, tarjeta } = armar();
+      infoTarjeta('ed', tj, { ok: true, tarjeta });
       $('ed-prev').innerHTML = err ? E(err) : `Antes: ${P.formatearPesos(m.dinero)} · Ahora: <b>${P.formatearPesos(op.dinero)}</b><br>${op.aplicaciones.map((a) => { const cg = stRev.cargos.find((x) => x.acuerdoId === a.acuerdoId && x.id === a.cargoId); return `${E(cg ? cg.concepto + ' · ' + P.etiquetaCargo(cg) : a.cargoId)}: ${P.formatearPesos(a.monto)}`; }).join('<br>')}${op.aCredito ? `<br>Queda a favor: ${P.formatearPesos(op.aCredito)}` : ''}`;
     };
     bg.addEventListener('input', prev); bg.addEventListener('change', prev);
@@ -1879,7 +1952,7 @@ async function cargarTodo() {
   const [m, a, g] = await Promise.all([getDocs(collection(db, 'cuentasMovimientos')), getDocs(collection(db, 'cuentasAcuerdos')),
     getDocs(collection(db, 'pagos')).catch(() => null)]);
   CAJA = { movs: m.docs.map((d) => ({ id: d.id, ...d.data() })), acuerdos: a.docs.map((d) => ({ id: d.id, ...d.data() })),
-    agenda: g ? g.docs.map((d) => { const p = d.data(); const pesos = P.desdeMilesArs(p.monto) * (p.tipo === 'devolucion' ? -1 : 1); const md = p.metodoPago === 'efectivo' ? 'efectivo' : p.metodoPago === 'transferencia' ? 'transferencia' : 'otro';
+    agenda: g ? g.docs.map((d) => { const p = d.data(); const pesos = p.tipo === 'devolucion' ? -P.desdeMilesArs(p.monto) : P.desdeMilesArs(p.monto) + P.desdeMilesArs(p.recargo); const md = p.metodoPago === 'efectivo' ? 'efectivo' : p.metodoPago === 'transferencia' ? 'transferencia' : 'otro';
       return { id: d.id, tipo: 'agenda', pacienteId: String(p.pacienteKey || '').replace(/^dni:/, ''), fechaCobro: p.fechaEfectiva, dinero: pesos, medios: { efectivo: 0, transferencia: 0, otro: 0, [md]: pesos } }; }) : [] };
 }
 function initCaja() {
@@ -1923,11 +1996,11 @@ function renderCaja() {
   $('cj-out').innerHTML = `
     <div class="card"><h3>Caja · ${P.fechaAR(desde)} a ${P.fechaAR(hasta)}${medio ? ' · ' + MEDIOS[medio] : ''}${q ? ' · ' + E(q) : ''}</h3>
       <p class="ayuda">Por fecha real de cobro. Una operación combinada cuenta una vez y se reparte por medio. La venta de vouchers entra a caja; los canjes y el uso de crédito van aparte.</p>
-      <div style="overflow-x:auto"><table class="t"><thead><tr><th>Fecha</th><th class="num">Efectivo</th><th class="num">Transferencia</th><th class="num">Otros</th><th class="num">Medio sin consignar</th><th class="num">Devoluciones</th><th class="num">Neto</th><th class="num">Op.</th></tr></thead>
+      <div style="overflow-x:auto"><table class="t"><thead><tr><th>Fecha</th><th class="num">Efectivo</th><th class="num">Transferencia</th><th class="num">Tarjeta y otros</th><th class="num">Medio sin consignar</th><th class="num">Devoluciones</th><th class="num">Neto</th><th class="num">Op.</th></tr></thead>
       <tbody>${c.filas.map(fila).join('') || '<tr><td colspan="8" class="vacio">Sin cobros en el período.</td></tr>'}</tbody>
       <tfoot>${c.filas.length ? fila({ ...c.total, fecha: '' }) : ''}</tfoot></table></div></div>
     <div class="card"><h3>Por concepto</h3>
-      <div style="overflow-x:auto"><table class="t"><thead><tr><th>Concepto</th><th class="num">Efectivo</th><th class="num">Transferencia</th><th class="num">Otros</th><th class="num">Neto</th><th class="num">Cobros</th></tr></thead>
+      <div style="overflow-x:auto"><table class="t"><thead><tr><th>Concepto</th><th class="num">Efectivo</th><th class="num">Transferencia</th><th class="num">Tarjeta y otros</th><th class="num">Neto</th><th class="num">Cobros</th></tr></thead>
       <tbody>${Object.entries(pc).map(([k, r]) => `<tr><td>${E(CAT_TXT[k])}</td><td class="num">${P.formatearPesos(r.efectivo)}</td><td class="num">${P.formatearPesos(r.transferencia)}</td><td class="num">${P.formatearPesos(r.otro)}</td><td class="num"><b>${P.formatearPesos(r.neto)}</b></td><td class="num">${r.operaciones}</td></tr>`).join('')}</tbody></table></div>
       ${Object.entries(pc).filter(([k, r]) => k !== 'tratamiento' && r.items.length).map(([k, r]) => `<details style="margin-top:8px"><summary><b>${E(CAT_TXT[k])}</b> · detalle (${r.items.length})</summary><table class="t">${r.items.sort((a, b) => (a.fechaCobro || '').localeCompare(b.fechaCobro || '')).map((m) => `<tr><td>${P.fechaAR(m.fechaCobro)}</td><td>${E(m.pacienteId ? nombreDe(m.pacienteId) : '')}</td><td>${E(m.detalle || '')}${m.tipo === 'reversion' ? ` <span class="chip warn">${m.esEdicion ? 'Edición' : 'Anulación'}</span>` : ''}</td><td class="num">${P.formatearPesos(m.dinero)}</td></tr>`).join('')}</table></details>`).join('')}
       ${(() => { const deben = CAJA.acuerdos.filter((a) => a.categoria && a.categoria !== 'tratamiento' && a.estado !== 'anulado' && (!q || P.coincideBusqueda({ id: a.pacienteId, nombre: nombreDe(a.pacienteId) }, q))).map((a) => { const st = P.estadoCuenta({ acuerdos: [a], movimientos: CAJA.movs.filter((m) => m.pacienteId === a.pacienteId) }); return { a, pend: st.saldoPendiente }; }).filter((x) => x.pend > 0);
@@ -1961,14 +2034,17 @@ function pintarVouchers() {
 $('vc-buscar').addEventListener('input', pintarVouchers);
 $('vc-out').addEventListener('click', (e) => { const b = e.target.closest('[data-vc]'); if (b) verVoucher(b.dataset.vc); });
 $('vc-nuevo').onclick = () => modalVoucher();
+// Completá lo que entró por cada medio (puede ser uno solo o varios).
 function camposMedios(pref) {
-  return `<div class="seg">${['efectivo', 'transferencia', 'combinado'].map((m, i) => `<label><input type="radio" name="${pref}-medio" value="${m}" ${i === 1 ? 'checked' : ''}>${MEDIOS[m]}</label>`).join('')}</div>
-    <div class="fila2"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="${pref}-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="${pref}-tr" inputmode="numeric"></label></div>`;
+  return `<div class="fila3"><label class="campo"><span>Efectivo (pesos)</span><input class="input" id="${pref}-ef" inputmode="numeric"></label><label class="campo"><span>Transferencia (pesos)</span><input class="input" id="${pref}-tr" inputmode="numeric"></label><label class="campo"><span>Tarjeta (pesos)</span><input class="input" id="${pref}-tj" inputmode="numeric"></label></div>
+    ${bloqueTarjeta(pref, null, { interes: false })}`;
 }
 function leerMedios(pref) {
-  const ef = leerPesos($(pref + '-ef')), tr = leerPesos($(pref + '-tr'));
-  if (!ef.ok || !tr.ok) return { err: (ef.error || tr.error) };
-  return { medios: { efectivo: ef.pesos || 0, transferencia: tr.pesos || 0, otro: 0 }, dinero: (ef.pesos || 0) + (tr.pesos || 0) };
+  const ef = leerPesos($(pref + '-ef')), tr = leerPesos($(pref + '-tr')), tj = leerPesos($(pref + '-tj'));
+  if (!ef.ok || !tr.ok || !tj.ok) return { err: (ef.error || tr.error || tj.error) };
+  const tc = leerTarjeta(pref, tj.pesos || 0);
+  if (!tc.ok) return { err: tc.error };
+  return { medios: { efectivo: ef.pesos || 0, transferencia: tr.pesos || 0, otro: tj.pesos || 0 }, dinero: (ef.pesos || 0) + (tr.pesos || 0) + (tj.pesos || 0), ...(tc.tarjeta ? { tarjeta: tc.tarjeta } : {}) };
 }
 function modalVoucher() {
   const opId = nuevoId('vv');
@@ -2005,7 +2081,7 @@ function modalVoucher() {
           const vr = doc(db, 'vouchersPagos', cod);
           if ((await tx.get(vr)).exists()) throw new Error('Ya existe un voucher con ese código.');
           tx.set(vr, v);
-          if (md.dinero > 0) tx.set(doc(db, 'cuentasMovimientos', opId), { id: opId, tipo: 'venta_voucher', pacienteId: null, compradorNombre: v.compradorNombre, fechaCobro: v.fecha, medios: md.medios, dinero: md.dinero,
+          if (md.dinero > 0) tx.set(doc(db, 'cuentasMovimientos', opId), { id: opId, tipo: 'venta_voucher', pacienteId: null, compradorNombre: v.compradorNombre, fechaCobro: v.fecha, medios: md.medios, dinero: md.dinero, ...(md.tarjeta ? { tarjeta: md.tarjeta } : {}),
             voucher: { id: cod, monto: 0 }, voucherId: cod, creditoUsado: 0, creditoOrigen: [], aplicaciones: [], aCredito: 0, periodosDeclarados: [], revierte: null,
             registradoEn: serverTimestamp(), registradoMs: Date.now(), operador: operador(), moneda: P.MONEDA, unidad: P.UNIDAD });
         });
@@ -2036,7 +2112,7 @@ async function verVoucher(cod) {
     $('ve-ok') && ($('ve-ok').onclick = () => {
       const md = leerMedios('ve'); if (md.err || !(md.dinero > 0)) { $('vd-zona').innerHTML = `<div class="aviso err">${E(md.err || 'Ingresá el importe.')}</div>`; return; }
       if (cobrado + md.dinero > v.precioVenta) { $('vd-zona').innerHTML = '<div class="aviso err">Supera el precio de venta.</div>'; return; }
-      confirmarConReintento({ ...op, tipo: 'venta_voucher', pacienteId: null, compradorNombre: v.compradorNombre, fechaCobro: $('ve-fecha').value || P.hoyISO(), medios: md.medios, dinero: md.dinero,
+      confirmarConReintento({ ...op, tipo: 'venta_voucher', pacienteId: null, compradorNombre: v.compradorNombre, fechaCobro: $('ve-fecha').value || P.hoyISO(), medios: md.medios, dinero: md.dinero, ...(md.tarjeta ? { tarjeta: md.tarjeta } : {}),
         voucher: { id: cod, monto: 0 }, voucherId: cod, creditoUsado: 0, creditoOrigen: [], aplicaciones: [], aCredito: 0, periodosDeclarados: [], revierte: null }, $('ve-ok'), $('vd-zona'), async () => { CAJA = null; await renderVouchers(); verVoucher(cod); });
     });
     $('vd-ok') && ($('vd-ok').onclick = async () => {

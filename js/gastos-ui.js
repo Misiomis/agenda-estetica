@@ -86,7 +86,8 @@ async function cargar(forzar) {
       reservas.push(x); resPorId.set(r.id, x);
     });
     const pagosLegacy = pagosRaw.map((p) => {
-      const pesos = desdeMilesArs(p.monto) * (p.tipo === 'devolucion' ? -1 : 1);
+      // El interés de tarjeta (recargo) también es dinero que entró.
+      const pesos = p.tipo === 'devolucion' ? -desdeMilesArs(p.monto) : desdeMilesArs(p.monto) + desdeMilesArs(p.recargo);
       const md = p.metodoPago === 'efectivo' ? 'efectivo' : p.metodoPago === 'transferencia' ? 'transferencia' : 'otro';
       return { id: 'agenda_' + p.id, tipo: 'agenda', pacienteId: String(p.pacienteKey || '').replace(/^dni:/, ''), fechaCobro: p.fechaEfectiva, dinero: pesos, prestacionId: p.prestacionId || null, medios: { efectivo: 0, transferencia: 0, otro: 0, [md]: pesos }, concepto: 'Precio y pagos (sistema anterior)' };
     }).filter((p) => p.dinero);

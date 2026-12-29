@@ -703,7 +703,8 @@
             .header-mob-jornada { display: flex; }
             .bottom-nav { display: grid; }
             body { padding-bottom: 64px; }
-            #toast-container { bottom: 70px; }
+            #toast-container { bottom: 70px; width: calc(100vw - 24px); }
+            .toast { white-space: normal; text-align: center; max-width: 100%; border-radius: 18px; line-height: 1.35; padding: 11px 18px; }
         }
         /* "Modo normal · Activar jornada" se retiró del encabezado: el botón sigue
            existiendo (el alta de turnos lee su estado) pero solo se ve como aviso
@@ -2136,6 +2137,20 @@
         .cr-mixto .cr-monto input { font-size: 15px; padding: 8px 0; }
         .cr-select, .cr-nota { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 9px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: #fff; }
         .cr-nota { margin-top: 10px; }
+        .cr-tarj { margin-top: 10px; padding: 12px 12px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md, 12px); background: var(--bg-secondary, #F6F8F5); }
+        .cr-tarj-t { font-size: 13px; font-weight: 800; color: var(--color-primary-dark, #2D4A32); margin-bottom: 8px; }
+        .cr-tarj-g { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: start; }
+        .cr-tarj-g small { display: block; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; }
+        .cr-tarj .cr-lbl { margin-top: 10px; }
+        .cr-tarj .cr-monto { max-width: 190px; }
+        .cr-tarj .cr-monto input { font-size: 16px; padding: 8px 0; }
+        .cr-tarj .cr-monto .cr-monto-signo { margin: 0 0 0 6px; font-size: 15px; }
+        .cr-tarj-info { margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--text-primary); background: #fff; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 7px 10px; }
+        .cr-tarj-info:empty { display: none; }
+        .cr-tarj-info b { color: var(--color-primary-dark, #2D4A32); }
+        .cr-chip:focus-visible { outline: 2px solid var(--color-primary-main); outline-offset: 2px; }
+        .cr-tl-l .cr-tl-tarj { font-style: normal; color: var(--color-primary-dark, #2D4A32); font-weight: 700; }
+        @media (max-width: 520px) { .cr-tarj-g { grid-template-columns: 1fr; } .cr-tarj .cr-monto { max-width: none; } }
         .cr-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .cr-progreso { margin: 8px 0; } .cr-progreso .cr-barra { height: 10px; }
         .cr-saldo-grande { margin-top: 6px; font-size: 14px; color: var(--text-secondary); } .cr-saldo-grande b { font-size: 18px; color: var(--status-danger-text); }
@@ -4472,6 +4487,7 @@
         import { calcularBusqueda, tituloBusqueda, agruparDuplicados, nombreMes, MODOS } from "/js/buscador-avanzado.js";
         import { MEDIOS, etiquetaMedio, iconoMedio, parsearPesos, milesAPesos, pesosAMiles, formatoPesos, formatoPesosEnteros, estadoCobro, planCobro, restoMixto, totalesPorMedio, ultimoPrecio, normalizarMontoARS, normalizarDocMontos, MONTOS_RAPIDOS } from "/js/cobro-rapido.js";
         import { esTurnoDeJornadaValido, origenParaNuevoTurno } from "/js/turno-jornada.js";
+        import { TIPOS_TARJETA, MARCAS_TARJETA, normalizarTarjeta, parsearPorcentaje, calcularRecargo, etiquetaTarjeta, limpiarNota } from "/js/tarjeta-pago.js?v=20261229t";
         import { textoSobre as textoSobreBox, colorValido as colorBoxValido } from "/js/boxes-grilla.js";
         import { aplicarRotulos, ROTULOS_VERSION, MAX_LARGO_SUB as MAX_SUB_BOX, normalizarBoxes, boxesParaFecha, FECHA_BOXES_NUEVOS, serializarBoxes, nuevoBox, renombrar as renombrarBox, mover as moverBox, nombreCorto as nombreCortoBox, validarNombre as validarNombreBox, MAX_LARGO_NOMBRE as MAX_NOMBRE_BOX } from "/js/boxes-grilla.js";
         import { armarDiasBloqueados, planDesbloqueo } from "/js/desbloqueo-selectivo.js";
@@ -13481,6 +13497,8 @@ li.letra:first-child { padding-top: 0; }
                ("Vista clásica"). Lógica pura: js/cobro-rapido.js. */
             var _ppVistaClasica = false;
             var _crModo = 'total', _crMedio = 'efectivo', _crMixtoMedios = ['efectivo', 'transferencia'];
+            // Tarjeta: crédito/débito, marca e interés opcional sobre el monto fijado.
+            var _crTarj = { tipo: '', marca: '', interes: '' };
             var _crUltimoPrecio = null, _crSaldarAbierto = false, _crOps = {};
             var _crHoy = function(){ return _hoyISOZona(ZONA_HORARIA_NEGOCIO); };
             var _crQuien = function(){ return (auth.currentUser && auth.currentUser.email) || null; };
@@ -13506,7 +13524,8 @@ li.letra:first-child { padding-top: 0; }
                     return { ok: true, respaldo: Object.assign({ storagePath: null, modo: 'firestore_embebido', tipo: tipo, mime: contentType, tamanoBytes: r.tamanoBytes, base64DataUrl: r.dataUrl }, metaExtra || {}) };
                 }
             }
-            async function _crComprobanteInterno(ctx, monto, medio, fecha, nota) {
+            async function _crComprobanteInterno(ctx, monto, medio, fecha, nota, pg) {
+                var tj = pg && pg.tarjeta ? pg : null;
                 if (medio === 'efectivo') {
                     return window._reGenerarComprobanteInternoEfectivo({ pacienteNombre: ctx.pacienteNombre, servicio: ctx.servicio, monto: monto, fecha: fecha, nota: nota, operador: _crQuien() || 'admin' });
                 }
@@ -13514,10 +13533,11 @@ li.letra:first-child { padding-top: 0; }
                 var d = new tools.jsPDF({ unit: 'pt', format: 'a4' });
                 var x = 56, y = 64;
                 d.setFont('helvetica', 'bold'); d.setFontSize(13);
-                d.text(limpiarTextoPdf('Espacio Mimar T — Comprobante interno de cobro (' + etiquetaMedio(medio) + ')'), x, y, { maxWidth: 480 }); y += 30;
+                var medioTxt = tj ? etiquetaTarjeta(tj.tarjeta) : etiquetaMedio(medio);
+                d.text(limpiarTextoPdf('Espacio Mimar T — Comprobante interno de cobro (' + medioTxt + ')'), x, y, { maxWidth: 480 }); y += 30;
                 d.setFont('helvetica', 'normal'); d.setFontSize(10.5);
                 [['Paciente', ctx.pacienteNombre || '—'], ['Concepto', ctx.servicio || '—'], ['Importe recibido', formatoPesos(monto) + ' (' + formatearImporte(monto) + ' en miles)'],
-                 ['Medio de pago', etiquetaMedio(medio)], ['Fecha', fecha || '—'], ['Operador responsable', _crQuien() || 'admin']].forEach(function(f){
+                 ['Medio de pago', medioTxt]].concat(tj && tj.recargo > 0 ? [['Interés de tarjeta', String(tj.tarjeta.recargoPct).replace('.', ',') + ' % = ' + formatoPesos(tj.recargo)], ['Total cobrado con tarjeta', formatoPesos(Math.round((monto + tj.recargo) * 10) / 10)]] : []).concat([['Fecha', fecha || '—'], ['Operador responsable', _crQuien() || 'admin']]).forEach(function(f){
                     d.setFont('helvetica', 'bold'); d.text(limpiarTextoPdf(f[0] + ':'), x, y);
                     d.setFont('helvetica', 'normal'); d.text(limpiarTextoPdf(String(f[1])), x + 160, y); y += 20;
                 });
@@ -13574,7 +13594,7 @@ li.letra:first-child { padding-top: 0; }
                         if (!v.ok) throw new Error(v.error);
                         resp = await _crGuardarRespaldo(ctx.reservaId, opciones.archivo, opId, v.ext, 'adjunto', { nombreArchivo: opciones.archivo.name });
                     } else {
-                        var blob = await _crComprobanteInterno(ctx, pg.monto, pg.metodoPago, fecha, opciones.nota || '');
+                        var blob = await _crComprobanteInterno(ctx, pg.monto, pg.metodoPago, fecha, opciones.nota || '', pg);
                         resp = await _crGuardarRespaldo(ctx.reservaId, blob, opId, 'pdf', pg.metodoPago === 'efectivo' ? 'comprobante_interno_efectivo' : 'comprobante_interno_cobro', { medio: pg.metodoPago });
                     }
                     if (!resp.ok) throw new Error(resp.error);
@@ -13586,6 +13606,8 @@ li.letra:first-child { padding-top: 0; }
                         creadoEn: serverTimestamp(), creadoPor: _crQuien(),
                     };
                     if (grupo) { datos.esMixto = true; datos.grupoPagoId = grupo; datos.parteMixto = i + 1; }
+                    // Tarjeta: el monto paga la sesión; el interés (recargo, misma escala en miles) es dinero aparte.
+                    if (pg.tarjeta) { datos.tarjeta = pg.tarjeta; if (pg.recargo > 0) datos.recargo = pg.recargo; }
                     var r = await _crEjecutarPago(ctx.reservaId, opId, datos);
                     if (!r.yaExistia) nuevos++;
                 }
@@ -13651,7 +13673,7 @@ li.letra:first-child { padding-top: 0; }
                 } else {
                     if (e.saldo > 0) {
                         html += '<div class="cr-saldar"><button type="button" class="cr-btn-saldar" onclick="window._crToggleSaldar()">⚡ Saldar resto (' + formatoPesos(e.saldo) + ') hoy</button>' +
-                            (_crSaldarAbierto ? '<div class="cr-saldar-medios"><small>¿Cómo pagó?</small>' + _crMediosHtml(null, false, 'window._crSaldar') + '</div>' : '') + '</div>';
+                            (_crSaldarAbierto ? '<div class="cr-saldar-medios"><input type="text" id="cr-saldar-nota" class="cr-nota" maxlength="140" placeholder="Especificación (opcional) · ej: se le recargó con tarjeta de crédito" style="margin:0 0 8px"><small>¿Cómo pagó?</small>' + _crMediosHtml(null, false, 'window._crSaldar') + '<small style="display:block;margin-top:6px">Con tarjeta podés indicar crédito/débito, marca e interés antes de guardar.</small></div>' : '') + '</div>';
                     }
                     html += '<div class="cr-modos" role="tablist" aria-label="Situación de cobro">' +
                         [['total', '✅', 'Pagado total'], ['sena', '⏳', 'Seña / pago parcial'], ['sincargo', '🎁', 'Sin cargo / pack']].map(function(m){
@@ -13666,7 +13688,8 @@ li.letra:first-child { padding-top: 0; }
                     html += '<ol class="cr-timeline">' + _ppPagos.map(function(p){
                         var dev = p.tipo === 'devolucion';
                         var tieneResp = p.respaldo && (p.respaldo.storagePath || p.respaldo.modo === 'firestore_embebido');
-                        return '<li class="' + (dev ? 'dev' : '') + '"><div class="cr-tl-l"><b>' + (dev ? '− ' : '') + formatoPesos(p.monto) + '</b><span>' + escapeHtml(_crFechaTxt(p.fechaEfectiva) || '—') + ' · ' + (dev ? 'Devolución / ajuste' : iconoMedio(p.metodoPago) + ' ' + escapeHtml(etiquetaMedio(p.metodoPago))) + (p.esMixto ? ' · mixto' : '') + '</span>' +
+                        return '<li class="' + (dev ? 'dev' : '') + '"><div class="cr-tl-l"><b>' + (dev ? '− ' : '') + formatoPesos(p.monto) + '</b><span>' + escapeHtml(_crFechaTxt(p.fechaEfectiva) || '—') + ' · ' + (dev ? 'Devolución / ajuste' : iconoMedio(p.metodoPago) + ' ' + escapeHtml(p.tarjeta ? etiquetaTarjeta(p.tarjeta) : etiquetaMedio(p.metodoPago))) + (p.esMixto ? ' · mixto' : '') + '</span>' +
+                            (!dev && p.recargo > 0 ? '<em class="cr-tl-tarj">+ ' + formatoPesos(p.recargo) + ' de interés de tarjeta' + (p.tarjeta && p.tarjeta.recargoPct ? ' (' + String(p.tarjeta.recargoPct).replace('.', ',') + ' %)' : '') + ' · total ' + formatoPesos(Math.round((p.monto + p.recargo) * 10) / 10) + '</em>' : '') +
                             (p.nota ? '<em>' + escapeHtml(p.nota) + '</em>' : '') + (p.motivo ? '<em>Motivo: ' + escapeHtml(p.motivo) + '</em>' : '') + '</div>' +
                             '<div class="cr-tl-acc">' + (tieneResp ? '<button type="button" class="btn-ghost" onclick="window._ppVerRespaldo(\'' + p.id + '\')">Comprobante</button>' : '') +
                             (!dev ? '<button type="button" class="btn-ghost" onclick="window._crRevertir(\'' + p.id + '\')" title="Los pagos no se borran: se registra una devolución por el mismo monto">↩ Revertir</button>' : '') + '</div></li>';
@@ -13705,16 +13728,70 @@ li.letra:first-child { padding-top: 0; }
                     return '<label class="cr-lbl" for="cr-precio-total">Precio total acordado</label>' + _crInputPesos('cr-precio-total', precio) + _crChipsMontoHtml('cr-precio-total') +
                         '<label class="cr-lbl" for="cr-entrega">Entrega / seña hoy</label>' + _crInputPesos('cr-entrega', null) +
                         '<div class="cr-progreso" id="cr-progreso"></div>' +
-                        '<label class="cr-lbl">Medio de pago</label>' + _crMediosHtml(_crMedio, true) + mixtoHtml() +
-                        '<input type="text" id="cr-nota" class="cr-nota" placeholder="Nota (opcional)">' +
+                        '<label class="cr-lbl">Medio de pago</label>' + _crMediosHtml(_crMedio, true) + mixtoHtml() + _crTarjetaHtml() +
+                        '<input type="text" id="cr-nota" class="cr-nota" maxlength="140" placeholder="Especificación (opcional) · ej: se le recargó con tarjeta de crédito" aria-label="Especificación del pago (opcional)">' +
                         '<button type="button" class="btn-primary cr-guardar" id="cr-guardar" onclick="window._crGuardar(this)">💾 Guardar seña</button>';
                 }
                 var h = '<label class="cr-lbl" for="cr-monto">Monto total de la sesión</label>' + _crInputPesos('cr-monto', precio) + _crChipsMontoHtml('cr-monto');
                 if (prev > 0) h += '<p class="cr-info" id="cr-prev">Ya hay ' + formatoPesos(prev) + ' cobrados: se registra solo lo que falta.</p>';
-                h += '<label class="cr-lbl">Medio de pago</label>' + _crMediosHtml(_crMedio, true) + mixtoHtml();
-                h += '<input type="text" id="cr-nota" class="cr-nota" placeholder="Nota (opcional)">';
+                h += '<label class="cr-lbl">Medio de pago</label>' + _crMediosHtml(_crMedio, true) + mixtoHtml() + _crTarjetaHtml();
+                h += '<input type="text" id="cr-nota" class="cr-nota" maxlength="140" placeholder="Especificación (opcional) · ej: se le recargó con tarjeta de crédito" aria-label="Especificación del pago (opcional)">';
                 h += '<button type="button" class="btn-primary cr-guardar" id="cr-guardar" onclick="window._crGuardar(this)">💾 Guardar cobro</button>';
                 return h;
+            }
+
+            // ── Tarjeta ──
+            function _crUsaTarjeta() { return _crMedio === 'tarjeta' || (_crMedio === 'mixto' && _crMixtoMedios.indexOf('tarjeta') !== -1); }
+            function _crTarjetaHtml() {
+                if (!_crUsaTarjeta()) return '';
+                var chips = function(dic, campo, nombre) {
+                    return '<div class="cr-medios" role="radiogroup" aria-label="' + nombre + '">' + Object.keys(dic).map(function(k){
+                        var s = _crTarj[campo] === k;
+                        return '<button type="button" class="cr-chip' + (s ? ' sel' : '') + '" role="radio" aria-checked="' + s + '" onclick="window._crSetTarj(\'' + campo + '\', \'' + k + '\', this)">' + escapeHtml(dic[k]) + '</button>';
+                    }).join('') + '</div>';
+                };
+                return '<div class="cr-tarj" id="cr-tarj" role="group" aria-label="Datos de la tarjeta"><div class="cr-tarj-t">💳 Datos de la tarjeta</div>' +
+                    '<div class="cr-tarj-g"><div><small>Tipo</small>' + chips(TIPOS_TARJETA, 'tipo', 'Tipo de tarjeta') + '</div><div><small>Marca</small>' + chips(MARCAS_TARJETA, 'marca', 'Marca de la tarjeta') + '</div></div>' +
+                    '<label class="cr-lbl" for="cr-tint">Interés que se le carga a la tarjeta (opcional)</label>' +
+                    '<div class="cr-monto"><input type="text" inputmode="decimal" autocomplete="off" id="cr-tint" placeholder="Ej: 10" value="' + escapeHtml(_crTarj.interes) + '" oninput="window._crOnInteres(this)"><span class="cr-monto-signo">%</span></div>' +
+                    '<div class="cr-tarj-info" id="cr-tinfo" aria-live="polite"></div></div>';
+            }
+            // Monto fijado que se cobra con tarjeta (miles), según el modo y el medio.
+            function _crBaseTarjeta() {
+                var e = estadoCobro(_ppPrestacion, _ppPagos);
+                var v = function(id){ var r = parsearPesos((document.getElementById(id) || {}).value); return r.ok && !r.vacio ? r.miles : 0; };
+                if (_crMedio === 'tarjeta') return _crModo === 'sena' ? v('cr-entrega') : Math.max(0, Math.round((v('cr-monto') - e.cobrado) * 10) / 10);
+                if (_crMedio === 'mixto') return [0, 1].reduce(function(t, i){ return t + (_crMixtoMedios[i] === 'tarjeta' ? v('cr-mx' + i) : 0); }, 0);
+                return 0;
+            }
+            function _crInfoTarjeta() {
+                var el = document.getElementById('cr-tinfo'); if (!el) return;
+                var base = _crBaseTarjeta();
+                var p = parsearPorcentaje(_crTarj.interes);
+                if (!p.ok) { el.innerHTML = '<span class="cr-err">' + escapeHtml(p.error) + '</span>'; return; }
+                if (!(base > 0)) { el.innerHTML = ''; return; }
+                var rec = calcularRecargo(milesAPesos(base), p.pct, 100) / 1000;
+                el.innerHTML = rec > 0
+                    ? 'Monto fijado ' + formatoPesos(base) + ' + interés ' + escapeHtml(String(p.pct).replace('.', ',')) + ' % (<b>' + formatoPesos(rec) + '</b>) = <b>' + formatoPesos(Math.round((base + rec) * 10) / 10) + '</b> a cobrar con tarjeta'
+                    : 'Sin interés: se cobra el monto fijado (' + formatoPesos(base) + ').';
+            }
+            window._crSetTarj = function(campo, v, btn) {
+                _crTarj[campo] = v;
+                var g = btn && btn.parentNode;
+                if (g) g.querySelectorAll('.cr-chip').forEach(function(b){ var s = b === btn; b.classList.toggle('sel', s); b.setAttribute('aria-checked', String(s)); });
+            };
+            window._crOnInteres = function(inp) { _crTarj.interes = inp.value; _crInfoTarjeta(); };
+            // Datos de tarjeta para cada pago con tarjeta del plan. → null si está todo bien, o el error.
+            function _crAplicarTarjeta(plan) {
+                for (var i = 0; i < plan.pagos.length; i++) {
+                    var pg = plan.pagos[i];
+                    if (pg.metodoPago !== 'tarjeta') continue;
+                    var tc = normalizarTarjeta({ tipo: _crTarj.tipo, marca: _crTarj.marca, interes: _crTarj.interes, basePesos: milesAPesos(pg.monto), redondeo: 100 });
+                    if (!tc.ok) return tc.error;
+                    pg.tarjeta = { tipo: tc.tarjeta.tipo, marca: tc.tarjeta.marca, recargoPct: tc.tarjeta.recargoPct };
+                    pg.recargo = tc.tarjeta.recargo > 0 ? pesosAMiles(tc.tarjeta.recargo) : 0;
+                }
+                return null;
             }
 
             // Chips de 1 clic debajo del monto: ✨ último valor (dorado) + montos frecuentes.
@@ -13780,6 +13857,7 @@ li.letra:first-child { padding-top: 0; }
                     } else prog.innerHTML = '';
                 }
                 if (_crMedio === 'mixto' && document.getElementById('cr-mx0')) window._crOnMixto(-1);
+                _crInfoTarjeta();
             };
             window._crOnMixto = function(i) {
                 var e = estadoCobro(_ppPrestacion, _ppPagos);
@@ -13793,13 +13871,16 @@ li.letra:first-child { padding-top: 0; }
                     if (p1.ok && !p1.vacio) document.getElementById('cr-mx1').value = formatoPesosEnteros(restoMixto(aCobrarPesos, p1.pesos));
                 }
                 if (ay) ay.textContent = 'A cobrar: $' + formatoPesosEnteros(aCobrarPesos) + ' entre las dos partes.';
+                if (i !== -1) _crInfoTarjeta();
             };
-            window._crMixtoMedio = function(i, v) { _crMixtoMedios[i] = v; };
+            window._crMixtoMedio = function(i, v) { var antes = _crUsaTarjeta(); _crMixtoMedios[i] = v; if (antes !== _crUsaTarjeta()) window._crSetMedio('mixto'); else _crInfoTarjeta(); };
             window._crSetModo = function(m) { _crModo = m; _ppRender(); };
             window._crSetMedio = function(m) {
                 var monto = (document.getElementById('cr-monto') || {}).value, nota = (document.getElementById('cr-nota') || {}).value;
                 var pt = (document.getElementById('cr-precio-total') || {}).value, en = (document.getElementById('cr-entrega') || {}).value;
+                var mx = [0, 1].map(function(i){ return (document.getElementById('cr-mx' + i) || {}).value; });
                 _crMedio = m; _ppRender();
+                mx.forEach(function(v, i){ var el = document.getElementById('cr-mx' + i); if (el && v) el.value = v; });
                 var set = function(id, v){ var el = document.getElementById(id); if (el && v != null) { el.value = v; if (el.oninput) window._crOnMonto(el); } };
                 set('cr-monto', monto); set('cr-precio-total', pt); set('cr-entrega', en);
                 var n = document.getElementById('cr-nota'); if (n && nota) n.value = nota;
@@ -13817,7 +13898,7 @@ li.letra:first-child { padding-top: 0; }
                 if (btn) { btn.disabled = true; btn.innerHTML = 'Guardando…'; }
                 try {
                     var res = await _crAplicarPlan(_crCtx(), plan, Object.assign({ archivo: _ppRespaldoArchivo }, opciones));
-                    _crOps = {}; _ppRespaldoArchivo = null; _crSaldarAbierto = false;
+                    _crOps = {}; _ppRespaldoArchivo = null; _crSaldarAbierto = false; _crTarj = { tipo: '', marca: '', interes: '' };
                     mostrarAviso(okMsg + (res.nuevos === 0 && plan.pagos.length ? ' (ya estaba registrado, no se duplicó)' : ''));
                     await _ppCargar(_ppReservaId, _ppPacienteKey, _ppPacienteNombre, _ppServicio);
                 } catch (e) {
@@ -13835,15 +13916,28 @@ li.letra:first-child { padding-top: 0; }
                     cobradoPrevio: e.cobrado,
                 });
                 if (!plan.ok) { mostrarAviso(plan.error); return; }
+                var errT = _crAplicarTarjeta(plan);
+                if (errT) { mostrarAviso(errT); var bt = document.getElementById('cr-tarj'); if (bt) bt.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
                 var opIds = plan.pagos.map(function(_, i){ return _crOpId(_crModo + i); });
                 var msg = _crModo === 'sincargo' ? 'Sesión guardada como sin cargo.' : _crModo === 'sena' ? 'Seña registrada. Saldo pendiente: ' + formatoPesos(plan.saldoLuego) + '.' : (plan.pagos.length ? 'Cobro guardado: ' + formatoPesos(plan.prestacion.precioAcordado) + ' pagado.' : 'Precio actualizado.');
-                await _crEjecutarYRecargar(btn, plan, { opIds: opIds, nota: (val('cr-nota') || '').trim(), modalidad: _crModo }, msg);
+                var recTot = plan.pagos.reduce(function(t, p){ return t + (p.recargo || 0); }, 0);
+                if (recTot > 0) msg += ' Interés de tarjeta: ' + formatoPesos(Math.round(recTot * 10) / 10) + '.';
+                await _crEjecutarYRecargar(btn, plan, { opIds: opIds, nota: limpiarNota(val('cr-nota')), modalidad: _crModo }, msg);
             };
             window._crSaldar = async function(medio) {
                 var e = estadoCobro(_ppPrestacion, _ppPagos);
                 if (!(e.saldo > 0)) return;
+                var extraNota = limpiarNota((document.getElementById('cr-saldar-nota') || {}).value);
+                // Con tarjeta: se pasa a «Pagado total» con el saldo listo, para indicar tipo, marca e interés.
+                if (medio === 'tarjeta') {
+                    _crSaldarAbierto = false; _crModo = 'total'; _crMedio = 'tarjeta'; _ppRender();
+                    var mi = document.getElementById('cr-monto'); if (mi && e.precio != null) { mi.value = formatoPesosEnteros(milesAPesos(e.precio)); window._crOnMonto(mi); }
+                    var ni = document.getElementById('cr-nota'); if (ni && extraNota) ni.value = extraNota;
+                    var bt = document.getElementById('cr-tarj'); if (bt) bt.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    return;
+                }
                 var plan = { ok: true, prestacion: { precioAcordado: e.precio, sinCargo: false }, pagos: [{ monto: e.saldo, metodoPago: medio }] };
-                await _crEjecutarYRecargar(document.querySelector('.cr-btn-saldar'), plan, { opIds: [_crOpId('saldar')], nota: 'Saldo restante', modalidad: 'saldar' }, 'Saldo cobrado. La cuenta quedó en $ 0.');
+                await _crEjecutarYRecargar(document.querySelector('.cr-btn-saldar'), plan, { opIds: [_crOpId('saldar')], nota: 'Saldo restante' + (extraNota ? ' · ' + extraNota : ''), modalidad: 'saldar' }, 'Saldo cobrado. La cuenta quedó en $ 0.');
             };
             // Los pagos son inmutables (reglas de Firestore): "revertir" registra
             // una devolución por el mismo monto, con motivo obligatorio.
@@ -13868,6 +13962,7 @@ li.letra:first-child { padding-top: 0; }
             var _abrirOriginal = window.abrirPrecioPagos;
             window.abrirPrecioPagos = function(reservaId, pacienteKey, pacienteNombre, servicio) {
                 _ppVistaClasica = false; _crOps = {}; _crUltimoPrecio = null; _crSaldarAbierto = false; _crMedio = 'efectivo';
+                _crTarj = { tipo: '', marca: '', interes: '' };
                 _crModo = 'total';
                 _abrirOriginal(reservaId, pacienteKey, pacienteNombre, servicio);
             };

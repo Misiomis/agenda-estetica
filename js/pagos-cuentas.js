@@ -235,12 +235,15 @@ export function validarOperacion(op, estado, { voucherDisponible = null } = {}) 
   if (dinero !== (op.dinero || 0)) return 'Los importes por medio no suman el total cobrado.';
   const v = op.voucher ? op.voucher.monto : 0;
   const c = op.creditoUsado || 0;
-  if (!ent(v) || !ent(c) || !ent(op.aCredito || 0)) return 'Importes inválidos.';
+  // Interés de tarjeta: dinero extra que entra a caja pero no paga deuda ni queda a favor.
+  const rec = op.recargo || 0;
+  if (!ent(v) || !ent(c) || !ent(op.aCredito || 0) || !ent(rec)) return 'Importes inválidos.';
+  if (rec > (m.otro || 0)) return 'El interés de tarjeta solo puede salir de lo cobrado con tarjeta.';
   if (dinero + v + c <= 0) return 'No hay nada para registrar.';
   if ((op.aplicaciones || []).some((a) => !(Number.isSafeInteger(a.monto) && a.monto > 0))) return 'Cada aplicación tiene que ser un importe positivo.';
   const apl = (op.aplicaciones || []).reduce((s, a) => s + a.monto, 0);
-  if (apl + (op.aCredito || 0) !== dinero + v + c) return `El reparto (${formatearPesos(apl + (op.aCredito || 0))}) no coincide con lo recibido (${formatearPesos(dinero + v + c)}).`;
-  if ((op.aCredito || 0) > dinero) return 'Solo el dinero recibido puede quedar a favor.';
+  if (apl + (op.aCredito || 0) + rec !== dinero + v + c) return `El reparto (${formatearPesos(apl + (op.aCredito || 0))}) no coincide con lo recibido (${formatearPesos(dinero + v + c - rec)}).`;
+  if ((op.aCredito || 0) > dinero - rec) return 'Solo el dinero recibido puede quedar a favor.';
   if (c > estado.credito) return `El crédito disponible es ${formatearPesos(estado.credito)}.`;
   if (v > 0 && voucherDisponible != null && v > voucherDisponible) return `El voucher tiene disponible ${formatearPesos(voucherDisponible)}.`;
   const vistos = new Set();
@@ -277,6 +280,7 @@ export function construirReversion(orig, { id, motivo, operador, fecha }) {
     voucherId: orig.voucher ? orig.voucher.id : null,
     creditoUsado: neg(orig.creditoUsado), creditoOrigen: (orig.creditoOrigen || []).map((x) => ({ op: x.op, monto: 0 - (x.monto || 0) })),
     aplicaciones: (orig.aplicaciones || []).map((a) => ({ ...a, monto: 0 - (a.monto || 0) })), aCredito: neg(orig.aCredito),
+    ...(orig.recargo ? { recargo: neg(orig.recargo) } : {}), ...(orig.tarjeta ? { tarjeta: orig.tarjeta } : {}),
     periodosDeclarados: [], motivo, operador,
     categoria: orig.categoria || null, detalle: orig.detalle || null,
   };
@@ -316,7 +320,7 @@ export function cajaPorCategoria(movimientos, { desde, hasta } = {}) {
 // Mensaje después de confirmar: «Registraste $70.000. Quedan $50.000 de noviembre de 2026».
 export function mensajeConfirmacion(op, estadoDespues) {
   const recibido = (op.dinero || 0) + (op.voucher ? op.voucher.monto : 0) + (op.creditoUsado || 0);
-  const partes = [`Registraste ${formatearPesos(recibido)}.`];
+  const partes = [`Registraste ${formatearPesos(recibido)}${op.recargo > 0 ? ` (incluye ${formatearPesos(op.recargo)} de interés de tarjeta)` : ''}.`];
   const tocados = (op.aplicaciones || []).map((a) => estadoDespues.cargos.find((c) => c.acuerdoId === a.acuerdoId && c.id === a.cargoId)).filter(Boolean);
   const conSaldo = tocados.filter((c) => c.pendiente > 0);
   if (conSaldo.length) partes.push(conSaldo.map((c) => `Quedan ${formatearPesos(c.pendiente)} de ${etiquetaCargo(c)}.`).join(' '));
