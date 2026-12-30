@@ -495,6 +495,13 @@
         body.dispo-nueva .solo-anterior { display: none !important; }
         .dispo-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; padding: 10px 14px; margin-bottom: 10px; border-radius: 12px; border: 1px solid rgba(134,239,172,0.28); background: rgba(30,122,78,0.10); font-size: 12.5px; color: var(--texto); line-height: 1.45; }
         .dispo-banner b { color: rgba(187,247,208,0.96); }
+        /* Guardar de a un combo (Configuración → Servicios) */
+        .svc-guardar { display: none; padding: 7px 12px; border-radius: 7px; border: 1px solid var(--acento-borde, rgba(30,122,78,0.30)); background: var(--acento, #1e7a4e); color: #fff; font-size: 11.5px; font-weight: 700; font-family: inherit; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+        .svc-guardar.visible { display: inline-flex; align-items: center; }
+        .svc-guardar:hover:not([disabled]) { background: #166534; }
+        .svc-guardar:focus-visible { outline: 2px solid #86efac; outline-offset: 2px; }
+        .svc-guardar[disabled] { opacity: .75; cursor: default; }
+        .svc-guardar.ok { background: rgba(74,222,128,0.14); color: #86efac; border-color: rgba(74,222,128,0.4); }
     </style>
 </head>
 <body>
@@ -2114,8 +2121,9 @@
                         const preCur = _preciosActuales[c.id] || '';
                         return `<div style="background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:14px;">
                             <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-                                <input id="svcNombre_${c.id}" value="${escHtml(c.nombre)}" style="flex:1;min-width:130px;padding:7px 10px;border-radius:7px;border:1px solid var(--borde);background:rgba(255,255,255,0.04);color:var(--texto);font-size:13px;font-weight:600;font-family:inherit;" placeholder="Nombre">
-                                <input id="svcDetalle_${c.id}" value="${escHtml(c.detalle)}" style="flex:2;min-width:180px;padding:7px 10px;border-radius:7px;border:1px solid var(--borde);background:rgba(255,255,255,0.04);color:var(--texto);font-size:12px;font-family:inherit;" placeholder="Descripción (ej: Rostro + Axilas)">
+                                <input id="svcNombre_${c.id}" value="${escHtml(c.nombre)}" oninput="_comboTextoMod('${c.id}')" onkeydown="if(event.key==='Enter'){event.preventDefault();_guardarComboTexto('${c.id}')}" aria-label="Nombre del combo" style="flex:1;min-width:130px;padding:7px 10px;border-radius:7px;border:1px solid var(--borde);background:rgba(255,255,255,0.04);color:var(--texto);font-size:13px;font-weight:600;font-family:inherit;" placeholder="Nombre">
+                                <input id="svcDetalle_${c.id}" value="${escHtml(c.detalle)}" oninput="_comboTextoMod('${c.id}')" onkeydown="if(event.key==='Enter'){event.preventDefault();_guardarComboTexto('${c.id}')}" aria-label="Descripción del combo" style="flex:2;min-width:180px;padding:7px 10px;border-radius:7px;border:1px solid var(--borde);background:rgba(255,255,255,0.04);color:var(--texto);font-size:12px;font-family:inherit;" placeholder="Descripción (ej: Rostro + Axilas)">
+                                <button type="button" class="svc-guardar" id="svcGuardar_${c.id}" onclick="_guardarComboTexto('${c.id}')" title="Guardar el nombre y la descripción de este combo">💾 Guardar</button>
                                 <button onclick="eliminarComboDepi(${gi},${ci})" style="padding:7px 10px;border-radius:7px;border:1px solid rgba(248,113,113,0.25);background:rgba(248,113,113,0.06);color:rgba(248,113,113,0.70);font-size:11px;cursor:pointer;flex-shrink:0;">🗑</button>
                             </div>
                             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
@@ -2160,6 +2168,45 @@
         if (_combosDepi[gi]) _combosDepi[gi].combos.splice(ci, 1);
         _populateServicioSelect();
         renderServiciosAdmin();
+    };
+
+    // Guardar un solo combo (nombre y descripción) sin tocar el resto: se
+    // parte de lo que está guardado en Firestore, así no se publican otros
+    // cambios que todavía se están editando.
+    window._comboTextoMod = (id) => {
+        const b = document.getElementById('svcGuardar_' + id); if (!b) return;
+        const c = _combosActivos().flatMap(g => g.combos).find(x => x.id === id);
+        const n = document.getElementById('svcNombre_' + id)?.value.trim(), d = document.getElementById('svcDetalle_' + id)?.value.trim();
+        const mod = !c || n !== (c.nombre || '').trim() || d !== (c.detalle || '').trim();
+        b.textContent = '💾 Guardar'; b.classList.toggle('visible', mod); b.classList.remove('ok'); b.disabled = false;
+    };
+    window._guardarComboTexto = async (id) => {
+        const b = document.getElementById('svcGuardar_' + id);
+        const nomEl = document.getElementById('svcNombre_' + id), detEl = document.getElementById('svcDetalle_' + id);
+        if (!nomEl || !detEl) return;
+        const nombre = nomEl.value.trim(), detalle = detEl.value.trim();
+        if (!nombre) { nomEl.focus(); window.mimarAviso({ titulo: 'Falta el nombre', texto: 'El combo tiene que tener un nombre.' }); return; }
+        if (b) { b.disabled = true; b.textContent = 'Guardando…'; b.classList.add('visible'); }
+        try {
+            const snap = await getDoc(doc(db, 'config', 'combosDepi'));
+            const base = snap.exists() && Array.isArray(snap.data().grupos) && snap.data().grupos.length ? snap.data().grupos : JSON.parse(JSON.stringify(_combosActivos()));
+            let esta = false;
+            base.forEach(g => (g.combos || []).forEach(c => { if (c.id === id) { c.nombre = nombre; c.detalle = detalle; esta = true; } }));
+            if (!esta) { // combo nuevo todavía sin guardar: se agrega en su grupo
+                const gLocal = _combosActivos().find(g => g.combos.some(c => c.id === id));
+                let g = base.find(x => x.grupo === gLocal?.grupo);
+                if (!g) { g = { grupo: gLocal?.grupo || 'Otros', combos: [] }; base.push(g); }
+                g.combos.push({ ...(gLocal?.combos.find(c => c.id === id) || { id }), nombre, detalle });
+            }
+            await setDoc(doc(db, 'config', 'combosDepi'), { grupos: base });
+            if (!_combosDepi.length) _combosDepi = JSON.parse(JSON.stringify(_combosActivos()));
+            _combosDepi.forEach(g => g.combos.forEach(c => { if (c.id === id) { c.nombre = nombre; c.detalle = detalle; } }));
+            _populateServicioSelect();
+            if (b) { b.textContent = '✓ Guardado'; b.classList.add('ok'); setTimeout(() => { if (b.classList.contains('ok')) { b.classList.remove('visible', 'ok'); b.disabled = false; b.textContent = '💾 Guardar'; } }, 2200); }
+        } catch (e) {
+            if (b) { b.disabled = false; b.textContent = '💾 Guardar'; }
+            window.mimarAviso({ titulo: 'No se pudo guardar', texto: e?.message || 'Revisá la conexión.', tono: 'peligro' });
+        }
     };
 
     window.guardarTodosServicios = async () => {
