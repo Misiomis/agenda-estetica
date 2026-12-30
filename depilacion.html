@@ -846,7 +846,7 @@ window.toggleAbrDetalles = function() {
 import { auth, db, onAuthStateChanged, collection, getDocs, doc, addDoc, setDoc, getDoc, query, where, serverTimestamp, onSnapshot, runTransaction } from "/js/firebase-web.js";
 import * as DISP from "/js/disponibilidad-depi.js?v=20261231";
 import "/js/mimar-sesion.js";
-import { COMBOS_DEPI, preciosEfectivos, formatPrecio, precioTarjeta, recargoDe, normalizarConfigPago, textoLeyenda, pctTxt } from "/js/precios-depi.js?v=20261231";
+import { COMBOS_DEPI, combosVigentes, preciosEfectivos, formatPrecio, precioTarjeta, recargoDe, normalizarConfigPago, textoLeyenda, pctTxt } from "/js/precios-depi.js?v=20261231";
 
 // Horario universal — todos los días tienen los mismos slots disponibles
 // Último mes que se puede reservar desde la web (AAAA-MM). Bloqueos, días cerrados y meses bloqueados se respetan igual.
@@ -917,41 +917,55 @@ pintarPreciosPublicos();
 Promise.all([
     getDoc(doc(db,'config','comboDuraciones')),
     getDoc(doc(db,'config','comboPrecios')),
-    getDoc(doc(db,'config','preciosPago'))
-]).then(([snapDur, snapPre, snapPago]) => {
+    getDoc(doc(db,'config','preciosPago')),
+    getDoc(doc(db,'config','combosDepi')).catch(()=>null)
+]).then(([snapDur, snapPre, snapPago, snapCombos]) => {
     if(snapDur.exists()) _comboDuracConfig = snapDur.data();
     if(snapPre.exists()) _comboPreciosConfig = snapPre.data();
     if(snapPago && snapPago.exists()) _cfgPago = normalizarConfigPago(snapPago.data());
-    _precios = preciosEfectivos(_comboPreciosConfig);
+    // Tratamientos editados en el panel (config/combosDepi); si no hay, la lista de siempre.
+    if(snapCombos && snapCombos.exists() && Array.isArray(snapCombos.data().grupos) && snapCombos.data().grupos.length) _gruposPub = combosVigentes(snapCombos.data().grupos);
+    _precios = preciosEfectivos(_comboPreciosConfig, _gruposPub || COMBOS_DEPI);
     pintarPreciosPublicos(); buildComboGrid();
 }).catch(()=>{});
 
 // ── Combos ──
 const _aCombos = (g) => g.combos.map((c) => ({ ...c, precio: formatPrecio(c.precio), durMin: 60 }));
-const COMBOS_ELLAS = _aCombos(COMBOS_DEPI[0]);
-const COMBOS_ELLOS = _aCombos(COMBOS_DEPI[1]);
+let _gruposPub = null; // config/combosDepi (panel admin)
+const _escP = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let _combosPubPorId = {};
 let comboSeleccionado = null;
 
 function buildComboGrid() {
     const grid = document.getElementById("comboSelectGrid");
     const grupos = [
-        {id:"ellas", grupo:"Para ellas", combos:COMBOS_ELLAS},
-        {id:"ellos", grupo:"Para ellos", combos:COMBOS_ELLOS},
     ];
+    // Solo se ofrecen tratamientos con nombre y precio cargados.
+    (_gruposPub || COMBOS_DEPI).forEach((g, i) => {
+        const combos = (g.combos || []).filter((c) => c && c.id && c.nombre && _precios[c.id] != null).map((c) => ({ ...c, precio: formatPrecio(_precios[c.id]), durMin: 60 }));
+        if (combos.length) grupos.push({ id: i === 0 ? "ellas" : i === 1 ? "ellos" : "g" + i, grupo: g.grupo, combos });
+    });
+    _combosPubPorId = {};
+    grupos.forEach((g) => g.combos.forEach((c) => { _combosPubPorId[c.id] = { ...c, grupo: g.grupo }; }));
     grid.innerHTML = grupos.map(g => `
         <div onclick="toggleComboGrupo('${g.id}')" style="display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:rgba(255,255,255,0.04);border:1.5px solid rgba(60,179,113,0.18);border-radius:12px;cursor:pointer;transition:border-color .2s;user-select:none;">
-            <span style="font-size:11.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:rgba(165,205,188,0.60);">${g.grupo}</span>
+            <span style="font-size:11.5px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:rgba(165,205,188,0.60);">${_escP(g.grupo)}</span>
             <span id="chev_${g.id}" style="color:rgba(165,205,188,0.40);font-size:15px;transition:transform .25s;">▾</span>
         </div>
         <div id="comboGrupo_${g.id}" style="display:none;flex-direction:column;gap:6px;padding:2px 2px 6px;">
             ${g.combos.map(c => `
-                <div class="combo-opt" id="comboOpt_${c.id}" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="seleccionarCombo('${c.id}','${g.grupo}','${c.nombre}','${c.detalle}','${_pTxt(c.id)||c.precio}')">
-                    <div><div class="combo-opt-nombre">${c.nombre}</div><div class="combo-opt-detalle">${c.detalle}</div></div>
+                <div class="combo-opt" id="comboOpt_${c.id}" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="seleccionarComboId('${_escP(c.id)}')">
+                    <div><div class="combo-opt-nombre">${_escP(c.nombre)}</div><div class="combo-opt-detalle">${_escP(c.detalle)}</div></div>
                     <div class="combo-opt-precios"><div class="combo-opt-precio">${_pTxt(c.id)||c.precio}</div>${_cfgPago.recargoCreditoPct > 0 ? `<div class="combo-opt-tarjeta">💳 ${_pTarjTxt(c.id)} con tarjeta</div>` : ''}</div>
                 </div>`).join('')}
         </div>
     `).join('');
 }
+
+window.seleccionarComboId = (id) => {
+    const c = _combosPubPorId[id]; if (!c) return;
+    window.seleccionarCombo(c.id, c.grupo, c.nombre, c.detalle || '', _pTxt(c.id) || c.precio);
+};
 
 window.toggleComboGrupo = (id) => {
     const body = document.getElementById('comboGrupo_' + id);

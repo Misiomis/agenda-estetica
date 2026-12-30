@@ -1283,39 +1283,8 @@
 
         <!-- ══ CONFIGURACIÓN — Servicios · Duración · Precios ══ -->
         <div id="secConfig" class="section">
-            <h2 class="sec-title">Configuración</h2>
-            <div class="tabs" id="cfgTabs">
-                <button class="tab activo" data-t="servicios" onclick="window._cfgTab('servicios')">✦ Servicios</button>
-                <button class="tab" data-t="combos" onclick="window._cfgTab('combos')">⏱ Duración</button>
-                <button class="tab" data-t="precios" onclick="window._cfgTab('precios')">💲 Precios</button>
-            </div>
-
-            <div id="secServicios" class="cfg-pane activo">
-                <div class="card">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
-                        <p style="font-size:13px;color:var(--texto-suave);margin:0;line-height:1.6;">Editá nombres, descripciones, duración y precio de cada combo. Los cambios se reflejan en el formulario de turnos.</p>
-                        <button class="btn-primary" style="font-size:12px;flex-shrink:0;" onclick="agregarComboDepi()">➕ Nuevo combo</button>
-                    </div>
-                    <div id="serviciosAdminGrid" style="display:flex;flex-direction:column;gap:12px;"></div>
-                    <div style="margin-top:18px;display:flex;justify-content:flex-end;">
-                        <button class="btn-primary" onclick="guardarTodosServicios()">Guardar todo</button>
-                    </div>
-                    <div id="serviciosGuardadoMsg" style="display:none;margin-top:10px;font-size:13px;font-weight:600;color:rgba(74,222,128,0.85);text-align:right;">✓ Guardado</div>
-                </div>
-            </div>
-
-            <div id="secCombos" class="cfg-pane">
-                <div class="card">
-                    <p style="font-size:13px;color:var(--texto-suave);margin-bottom:18px;line-height:1.6;">Definí cuánto tiempo ocupa cada combo en la agenda. El sistema bloquea automáticamente los slots necesarios al confirmar un turno.</p>
-                    <div id="combosAdminGrid" style="display:flex;flex-direction:column;gap:10px;"></div>
-                    <div style="margin-top:18px;display:flex;justify-content:flex-end;">
-                        <button class="btn-primary" onclick="guardarDuraciones()">Guardar cambios</button>
-                    </div>
-                    <div id="combosGuardadoMsg" style="display:none;margin-top:10px;font-size:13px;font-weight:600;color:rgba(74,222,128,0.85);text-align:right;">✓ Guardado</div>
-                </div>
-            </div>
-
-            <div id="secPrecios" class="cfg-pane">
+            <h2 class="sec-title">Tratamientos y precios</h2>
+            <div id="secPrecios" class="cfg-pane activo">
                 <div class="card">
                     <div id="preciosDepiPanel"><div style="padding:24px;text-align:center;color:var(--texto-suave);font-size:13px;">Cargando precios…</div></div>
                 </div>
@@ -1462,7 +1431,7 @@
         collection, getDocs, doc, setDoc, addDoc, updateDoc, deleteDoc, getDoc, getDocFromServer,
         serverTimestamp, query, where, onSnapshot, runTransaction, writeBatch
     } from "/js/firebase-web.js";
-    import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261231";
+    import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261232";
     import { pedirNuevoCombo } from "/js/nuevo-combo-dialogo.js?v=20261231";
     import { montarDisponibilidadDepi } from "/js/disponibilidad-depi-ui.js?v=20261231";
     import { crearDatosDepi } from "/js/disponibilidad-depi-datos.js?v=20261231";
@@ -3363,7 +3332,8 @@
         aviso: (m) => window.mimarAviso({ titulo: m.startsWith('No ') ? 'Atención' : 'Listo', texto: m, tono: m.startsWith('No ') ? 'peligro' : undefined }),
         confirmar: (o) => window.mimarConfirmar(o),
         usuario: () => auth?.currentUser?.email || '',
-        onGuardado: () => cargarPrecios(),
+        onGuardado: () => cargarCombosDepi(),
+        pedirNuevoCombo,
     });
 
     // Cargar datos al entrar a cada sección
@@ -3371,7 +3341,7 @@
     window.irA = (sec) => {
         _irAOrig(sec);
         if (sec === 'combos') cargarDuraciones();
-        if (sec === 'precios') { cargarPrecios(); window.montarPreciosDepi(document.getElementById('preciosDepiPanel'), { oscuro: true, abajoCel: 66 }); }
+        if (sec === 'config') window._cfgTab(); // servicios/combos/precios ya pasan por _cfgTab en irA
         if (sec === 'disponibilidad') _montarDispo('');
         if (sec === 'exportar') _initExp();
         if (sec === 'pacientes' || sec === 'buscar') cargarPacientes();
@@ -4827,15 +4797,8 @@ Motivo: ${motivo}`);
     };
 
     /* ── CONFIGURACIÓN: pestañas internas ── */
-    window._cfgTab = (t) => {
-        const panes = { servicios: 'secServicios', combos: 'secCombos', precios: 'secPrecios' };
-        if (!panes[t]) return;
-        Object.entries(panes).forEach(([k, id]) => document.getElementById(id)?.classList.toggle('activo', k === t));
-        document.querySelectorAll('#cfgTabs .tab').forEach(b => b.classList.toggle('activo', b.dataset.t === t));
-        if (t === 'servicios') renderServiciosAdmin();
-        if (t === 'combos') renderCombosAdmin();
-        if (t === 'precios') window.montarPreciosDepi?.(document.getElementById('preciosDepiPanel'), { oscuro: true, abajoCel: 66 });
-    };
+    // Una sola vista: nombre, descripción, duración y precio de cada tratamiento (js/precios-depi-ui.js).
+    window._cfgTab = () => window.montarPreciosDepi?.(document.getElementById('preciosDepiPanel'), { oscuro: true, abajoCel: 66, editarCombos: true });
 
     /* ════════════════════════════════
        FICHA LATERAL DE LA PACIENTE (drawer)

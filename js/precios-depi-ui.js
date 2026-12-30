@@ -78,6 +78,41 @@ textarea.pd-in{width:100%;min-height:62px;resize:vertical;font-weight:500;line-h
 .pd-oscuro .pd-dif.down{background:rgba(96,165,250,.14);color:#93c5fd}
 .pd-oscuro .pd-f .pd-estado.mod{color:#fcd34d}
 .pd-oscuro .pd-prev{background:rgba(30,122,78,.10)}
+.pd-card-th{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}.pd-card-th>div{flex:1;min-width:240px}
+.pd-grupo-h{display:flex;align-items:center;gap:10px;margin:18px 0 6px;padding-bottom:6px;border-bottom:1px solid var(--border,#D8DFD7)}
+.pd-grupo-h:first-child{margin-top:2px}
+.pd-grupo-h .pd-grupo{margin:0;padding:0;border:none;flex:1}
+.pd-tabla-ed td{padding:9px 8px}
+.pd-tabla .pd-zona-ed{min-width:240px}
+.pd-tabla .pd-zona-ed .pd-in{display:block;width:100%;text-align:left;min-height:34px;padding:6px 10px}
+.pd-zona-ed .pd-nom{font-weight:700;margin-bottom:5px}
+.pd-zona-ed .pd-det{font-size:12.5px;font-weight:500}
+.pd-tabla .pd-dur{width:108px;text-align:left;cursor:pointer}
+.pd-antes{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--ink-soft,#526358)}
+.pd-antes:empty{display:none}
+.pd-acc-f{white-space:nowrap;text-align:right;width:1%}
+.pd-acc-f .pd-btn+.pd-btn{margin-left:6px}
+.pd-fg{display:none}.pd-fg.visible{display:inline-flex}
+.pd-fg.ok{background:transparent!important;color:var(--forest,#2D4A32)!important;border-color:var(--forest,#2D4A32)!important}
+.pd-del{color:var(--danger,#AD2E2E)!important;border-color:rgba(173,46,46,.35)!important}
+.pd-del:hover{background:rgba(248,113,113,.12)!important}
+.pd-nuevo{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7A5300;background:#FFF4DC;border-radius:999px;padding:2px 9px}
+.pd-oscuro .pd-nuevo{background:rgba(251,191,36,.13);color:#fcd34d}
+.pd-vacio{color:var(--ink-soft,#526358);font-size:12.5px;padding:14px 8px!important}
+.pd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:760px){
+ .pd-tabla-ed td.pd-zona-ed{display:block;min-width:0;padding-bottom:6px}
+ .pd-tabla-ed td[data-l]{flex-wrap:wrap}
+ .pd-tabla-ed .pd-antes{flex-basis:100%;text-align:right;margin-top:0}
+ .pd-tabla-ed .pd-dur{width:140px}
+ .pd-tabla-ed td.pd-acc-f{display:flex;justify-content:flex-end;gap:8px;width:100%;padding-top:8px}
+ .pd-tabla-ed .pd-acc-f .pd-btn+.pd-btn{margin-left:0}
+ .pd-tabla-ed .pd-acc-f .pd-btn{min-height:38px}
+ .pd-grupo-h{flex-wrap:wrap}
+ .pd-tabla tr.pd-mod td,.pd-oscuro .pd-tabla tr.pd-mod td{background:transparent}
+ .pd-tabla tr.pd-mod{background:#FFFBEF;border-color:rgba(138,106,34,.45)}
+ .pd-oscuro .pd-tabla tr.pd-mod{background:rgba(251,191,36,.07);border-color:rgba(251,191,36,.32)}
+}
 @media (max-width:760px){
  .pd-bg{align-items:flex-end;padding:0}
  .pd-modal{width:100%;max-height:96vh;max-height:96dvh;border-radius:20px 20px 0 0}
@@ -109,38 +144,101 @@ export function initPreciosDepi(ctx) {
 
   let S = null; // estado del panel abierto (modal o pestaña)
   let RAIZ = null; // elemento que contiene el panel
+  let ED = false; // modo «todo en un lugar» (admin-depi): también nombre, descripción y duración
   const raiz = () => (RAIZ && RAIZ.isConnected ? RAIZ : null);
 
+  // ── Tratamientos (modo ED): config/combosDepi y config/comboDuraciones ──
+  const DUR_DEF = 60;
+  const OPC_DUR = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240];
+  const clon = (x) => JSON.parse(JSON.stringify(x));
+  const durDe = (m, id) => { const n = Number(m && m[id]); return Number.isFinite(n) && n > 0 ? n : DUR_DEF; };
+  const durTxt = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}`);
+  const lista = () => (S && S.ed ? S.combosDraft : S ? S.combos : []);
+  const buscar = (grupos, id) => { for (const g of grupos) { const c = (g.combos || []).find((x) => x && x.id === id); if (c) return { g, c }; } return null; };
+  const filaTr = (id) => [...(raiz()?.querySelectorAll('#pd-tabla tr[data-id]') || [])].find((tr) => tr.dataset.id === id) || null;
+  function filaCambios(id) {
+    const g = buscar(S.combos, id)?.c, d = buscar(S.combosDraft, id)?.c;
+    const nuevo = S.nuevos.has(id);
+    const texto = !!d && (nuevo || !g || (d.nombre || '').trim() !== (g.nombre || '').trim() || (d.detalle || '').trim() !== (g.detalle || '').trim());
+    const dur = durDe(S.durDraft, id) !== durDe(S.durG, id);
+    const precio = S.draft[id] !== S.guardado[id];
+    return { nuevo, texto, dur, precio, alguno: texto || dur || precio };
+  }
+  // Problemas que impiden guardar (nombre vacío o sin precio).
+  function problemas() {
+    if (!S || !S.ed) return [];
+    const out = [];
+    S.combosDraft.forEach((g) => g.combos.forEach((c) => {
+      if (!(c.nombre || '').trim()) out.push('falta el nombre de un tratamiento');
+      else if (S.draft[c.id] == null && !S.errores.has(c.id)) out.push(`falta el precio de «${c.nombre.trim()}»`);
+    }));
+    return out;
+  }
+  // Aplica nombre/descripción (y combos nuevos) de la edición sobre una lista de grupos.
+  function aplicarTextos(grupos, ids) {
+    ids.forEach((id) => {
+      const d = buscar(S.combosDraft, id); if (!d) return;
+      const nombre = (d.c.nombre || '').trim(), detalle = (d.c.detalle || '').trim();
+      const ya = buscar(grupos, id);
+      if (ya) { ya.c.nombre = nombre; ya.c.detalle = detalle; return; }
+      let g = grupos.find((x) => x.grupo === d.g.grupo);
+      if (!g) { g = { grupo: d.g.grupo, combos: [] }; grupos.push(g); }
+      if (!Array.isArray(g.combos)) g.combos = [];
+      g.combos.push({ id, nombre, detalle });
+    });
+    return grupos;
+  }
+  // Escribe en config/combosDepi partiendo de lo guardado (no pisa otros cambios).
+  async function escribirCombos(ids) {
+    const sc = await F.getDoc(F.doc(db, 'config', 'combosDepi'));
+    const base = sc.exists() && Array.isArray(sc.data().grupos) && sc.data().grupos.length ? clon(sc.data().grupos) : clon(S.combos).map((g) => ({ grupo: g.grupo, combos: g.combos.map(({ id, nombre, detalle }) => ({ id, nombre, detalle })) }));
+    await F.setDoc(F.doc(db, 'config', 'combosDepi'), { grupos: aplicarTextos(base, ids) });
+    aplicarTextos(S.combos, ids);
+    ids.forEach((id) => { S.nuevos.delete(id); const d = buscar(S.combosDraft, id); if (d) { d.c.nombre = (d.c.nombre || '').trim(); d.c.detalle = (d.c.detalle || '').trim(); } });
+  }
+  async function escribirDuraciones(ids) {
+    const sd = await F.getDoc(F.doc(db, 'config', 'comboDuraciones'));
+    const base = sd.exists() ? { ...sd.data() } : {};
+    ids.forEach((id) => { base[id] = durDe(S.durDraft, id); });
+    await F.setDoc(F.doc(db, 'config', 'comboDuraciones'), base);
+    ids.forEach((id) => { S.durG[id] = durDe(S.durDraft, id); });
+  }
+
   async function cargar() {
-    const [sp, sc, sg, sa] = await Promise.all([
+    const [sp, sc, sg, sa, sd] = await Promise.all([
       F.getDoc(F.doc(db, 'config', 'comboPrecios')), F.getDoc(F.doc(db, 'config', 'combosDepi')),
       F.getDoc(F.doc(db, 'config', 'preciosPago')), F.getDoc(F.doc(db, 'config', 'comboPreciosAnterior')),
+      ED ? F.getDoc(F.doc(db, 'config', 'comboDuraciones')) : Promise.resolve(null),
     ]);
     const guardadoRaw = sp.exists() ? sp.data() : {};
-    const combos = PD.combosVigentes(sc.exists() ? sc.data().grupos : null);
+    const combos = clon(PD.combosVigentes(sc.exists() ? sc.data().grupos : null));
     const guardado = PD.preciosEfectivos(guardadoRaw, combos);
     const cfg = PD.normalizarConfigPago(sg.exists() ? sg.data() : null);
     const meta = sg.exists() ? sg.data() : {};
-    return { combos, guardadoRaw, guardado, draft: { ...guardado }, cfg, cfgDraft: { ...cfg }, anterior: sa.exists() ? sa.data() : null, metaPago: meta, metaPrecios: guardadoRaw.__actualizado || null, errores: new Set() };
+    const durG = sd && sd.exists() ? { ...sd.data() } : {};
+    return { ed: ED, combos, combosDraft: clon(combos), durG, durDraft: { ...durG }, nuevos: new Set(), guardadoRaw, guardado, draft: { ...guardado }, cfg, cfgDraft: { ...cfg }, anterior: sa.exists() ? sa.data() : null, metaPago: meta, metaPrecios: guardadoRaw.__actualizado || null, errores: new Set() };
   }
 
   const cambios = () => {
-    if (!S) return { precios: 0, pago: false };
+    if (!S) return { precios: 0, pago: false, combos: 0, durs: 0 };
     const precios = Object.keys(S.draft).filter((id) => S.draft[id] !== S.guardado[id]).length;
     const pago = S.cfgDraft.recargoCreditoPct !== S.cfg.recargoCreditoPct || S.cfgDraft.recargoDebito !== S.cfg.recargoDebito || S.cfgDraft.leyenda !== S.cfg.leyenda;
-    return { precios, pago };
+    let combos = 0, durs = 0;
+    if (S.ed) S.combosDraft.forEach((g) => g.combos.forEach((c) => { const f = filaCambios(c.id); if (f.texto) combos++; if (f.dur) durs++; }));
+    return { precios, pago, combos, durs };
   };
+  const hayCambios = (c) => !!(c.precios || c.pago || c.combos || c.durs);
 
   function cerrar() { document.getElementById('pd-bg')?.remove(); document.removeEventListener('keydown', onKey, true); S = null; RAIZ = null; }
   async function pedirCierre() {
     const c = cambios();
-    if ((c.precios || c.pago) && !(await ctx.confirmar({ titulo: '¿Salir sin guardar?', texto: 'Hay cambios sin guardar en los precios o en el recargo de tarjeta.', si: 'Salir sin guardar', no: 'Seguir editando', tono: 'peligro' }))) return;
+    if (hayCambios(c) && !(await ctx.confirmar({ titulo: '¿Salir sin guardar?', texto: 'Hay cambios sin guardar en los precios o en el recargo de tarjeta.', si: 'Salir sin guardar', no: 'Seguir editando', tono: 'peligro' }))) return;
     cerrar();
   }
   function onKey(e) { if (e.key === 'Escape' && !document.querySelector('.mdlg-fondo')) { e.preventDefault(); pedirCierre(); } }
 
   async function abrir() {
-    cerrar();
+    cerrar(); ED = false;
     const bg = document.createElement('div'); bg.id = 'pd-bg'; bg.className = 'pd-bg';
     bg.innerHTML = `<div class="pd-modal" role="dialog" aria-modal="true" aria-labelledby="pd-tit">
       <div class="pd-h"><div><h2 id="pd-tit">💲 Precios y tarjeta</h2><p>Precios de depilación y recargo con tarjeta de crédito. Lo que guardes acá se ve en la página de reservas y se usa en los cobros. Los turnos ya reservados conservan su precio.</p></div>
@@ -158,8 +256,10 @@ export function initPreciosDepi(ctx) {
   const pctOk = (v) => PD.validarPct(v, { min: 0, max: 100 });
   function pintarPie() {
     const pie = raiz()?.querySelector('.pd-f'); if (!pie || !S) return;
-    const c = cambios(); const hay = c.precios || c.pago; const err = S.errores.size > 0;
-    pie.innerHTML = `<span class="pd-estado ${hay ? 'mod' : ''}" aria-live="polite">${err ? '⚠️ Revisá los precios marcados en rojo' : hay ? `✏️ Sin guardar: ${[c.precios ? `${c.precios} precio${c.precios === 1 ? '' : 's'}` : '', c.pago ? 'recargo / leyenda' : ''].filter(Boolean).join(' · ')}` : '✓ Todo guardado'}</span>
+    const c = cambios(); const hay = hayCambios(c); const probs = problemas(); const err = S.errores.size > 0 || probs.length > 0;
+    const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+    const txtErr = S.errores.size ? '⚠️ Revisá los valores marcados en rojo' : probs.length ? `⚠️ Para guardar: ${probs[0]}${probs.length > 1 ? ` (y ${probs.length - 1} más)` : ''}` : '';
+    pie.innerHTML = `<span class="pd-estado ${hay ? 'mod' : ''}" aria-live="polite">${err ? E(txtErr) : hay ? `✏️ Sin guardar: ${[c.combos ? pl(c.combos, 'tratamiento', 'tratamientos') : '', c.durs ? pl(c.durs, 'duración', 'duraciones') : '', c.precios ? pl(c.precios, 'precio', 'precios') : '', c.pago ? 'recargo / leyenda' : ''].filter(Boolean).join(' · ')}` : '✓ Todo guardado'}</span>
       <span class="pd-acc">${RAIZ && RAIZ.id === 'pd-bg' ? '<button type="button" class="pd-btn" data-pd="cerrar">Cerrar</button>' : '<button type="button" class="pd-btn" data-pd="restablecer" ' + (hay ? '' : 'disabled') + ' title="Descartar los cambios sin guardar">↺ Descartar</button>'}
       <button type="button" class="pd-btn pd-btn-p" data-pd="guardar" ${hay && !err ? '' : 'disabled'}>💾 Guardar cambios</button></span>`;
   }
@@ -175,9 +275,42 @@ export function initPreciosDepi(ctx) {
       <td class="pd-num pd-tarj" data-l="Tarjeta de crédito">${d != null ? PD.formatPrecio(PD.precioTarjeta(d, pctRec)) : '—'}</td>
       <td class="pd-num" data-l="Cambio">${dif != null ? `<span class="pd-dif ${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '+' : ''}${String(dif).replace('.', ',')} %</span>` : ''}</td></tr>`;
   }
+  // Fila editable (modo ED): nombre, descripción, duración, precio, tarjeta y acciones.
+  function filaHtmlEd(c) {
+    const id = c.id, g = S.guardado[id], d = S.draft[id], f = filaCambios(id);
+    const dur = durDe(S.durDraft, id);
+    const opcs = [...new Set([...OPC_DUR, dur])].sort((a, b) => a - b);
+    const sinNom = !(c.nombre || '').trim();
+    return `<tr class="${f.alguno ? 'pd-mod' : ''}" data-id="${E(id)}">
+      <td class="pd-zona pd-zona-ed"><input class="pd-in pd-nom ${sinNom ? 'err' : ''}" data-pd="nom" data-id="${E(id)}" value="${E(c.nombre)}" maxlength="60" placeholder="Nombre" aria-label="Nombre del tratamiento"><input class="pd-in pd-det" data-pd="det" data-id="${E(id)}" value="${E(c.detalle)}" maxlength="160" placeholder="Descripción (ej: Rostro + Axilas)" aria-label="Descripción de ${E(c.nombre)}">${f.nuevo ? '<span class="pd-nuevo">Nuevo · sin guardar</span>' : ''}</td>
+      <td class="pd-num" data-l="Duración"><select class="pd-in pd-dur" data-pd="dur" data-id="${E(id)}" aria-label="Duración de ${E(c.nombre)}">${opcs.map((m) => `<option value="${m}" ${m === dur ? 'selected' : ''}>${durTxt(m)}</option>`).join('')}</select></td>
+      <td class="pd-num" data-l="Efectivo / transf."><input class="pd-in ${S.errores.has(id) || d == null ? 'err' : ''}" data-pd="precio" data-id="${E(id)}" inputmode="numeric" value="${d != null ? PD.formatPrecio(d) : ''}" placeholder="$0" aria-label="Precio de ${E(c.nombre)} en efectivo o transferencia"><small class="pd-antes">${antesTxt(id)}</small></td>
+      <td class="pd-num pd-tarj" data-l="Tarjeta de crédito">${d != null ? PD.formatPrecio(PD.precioTarjeta(d, S.cfgDraft.recargoCreditoPct)) : '—'}</td>
+      <td class="pd-acc-f"><button type="button" class="pd-btn pd-btn-mini pd-btn-p pd-fg ${f.alguno ? 'visible' : ''}" data-pd="fila-guardar" data-id="${E(id)}" title="Guardar solo este tratamiento (también con Enter)">💾 Guardar</button><button type="button" class="pd-btn pd-btn-mini pd-del" data-pd="fila-borrar" data-id="${E(id)}" title="Eliminar tratamiento" aria-label="Eliminar ${E(c.nombre)}">🗑</button></td></tr>`;
+  }
+  function antesTxt(id) {
+    const g = S.guardado[id], d = S.draft[id];
+    if (!(g > 0) || d == null || d === g) return '';
+    const dif = Math.round(((d - g) / g) * 1000) / 10;
+    return `antes ${PD.formatPrecio(g)} · ${dif > 0 ? '+' : ''}${String(dif).replace('.', ',')} %`;
+  }
+  // Actualiza el estado visual de una fila sin repintarla (no pierde el foco).
+  function refrescarFila(id) {
+    const tr = filaTr(id); if (!tr || !S || !S.ed) return;
+    const f = filaCambios(id);
+    tr.classList.toggle('pd-mod', f.alguno);
+    const b = tr.querySelector('[data-pd="fila-guardar"]');
+    if (b && !b.disabled) { b.classList.toggle('visible', f.alguno); b.classList.remove('ok'); b.textContent = '💾 Guardar'; }
+    const a = tr.querySelector('.pd-antes'); if (a) a.textContent = antesTxt(id);
+    const d = S.draft[id]; const td = tr.querySelector('.pd-tarj'); if (td) td.textContent = d != null ? PD.formatPrecio(PD.precioTarjeta(d, S.cfgDraft.recargoCreditoPct)) : '—';
+  }
   function pintarTabla() {
     const t = document.getElementById('pd-tabla'); if (!t) return;
-    t.innerHTML = S.combos.map((g) => `<p class="pd-grupo">${E(g.grupo)}</p><table class="pd-tabla"><thead><tr><th>Zona</th><th class="pd-num">Guardado</th><th class="pd-num">Efectivo / transferencia</th><th class="pd-num">Tarjeta de crédito (+${E(PD.pctTxt(S.cfgDraft.recargoCreditoPct))} %)</th><th class="pd-num">Cambio</th></tr></thead><tbody>${g.combos.map(filaHtml).join('')}</tbody></table>`).join('');
+    if (S.ed) {
+      t.innerHTML = S.combosDraft.map((g, gi) => `<div class="pd-grupo-h"><p class="pd-grupo">${E(g.grupo)}</p>${ctx.pedirNuevoCombo ? `<button type="button" class="pd-btn pd-btn-mini" data-pd="agregar" data-g="${gi}">＋ Agregar</button>` : ''}</div><table class="pd-tabla pd-tabla-ed"><thead><tr><th>Tratamiento</th><th class="pd-num">Duración</th><th class="pd-num">Efectivo / transferencia</th><th class="pd-num">Tarjeta de crédito (+${E(PD.pctTxt(S.cfgDraft.recargoCreditoPct))} %)</th><th><span class="pd-sr">Acciones</span></th></tr></thead><tbody>${g.combos.length ? g.combos.map(filaHtmlEd).join('') : '<tr><td colspan="5" class="pd-vacio">Todavía no hay tratamientos en este grupo.</td></tr>'}</tbody></table>`).join('');
+      return;
+    }
+    t.innerHTML =S.combos.map((g) => `<p class="pd-grupo">${E(g.grupo)}</p><table class="pd-tabla"><thead><tr><th>Zona</th><th class="pd-num">Guardado</th><th class="pd-num">Efectivo / transferencia</th><th class="pd-num">Tarjeta de crédito (+${E(PD.pctTxt(S.cfgDraft.recargoCreditoPct))} %)</th><th class="pd-num">Cambio</th></tr></thead><tbody>${g.combos.map(filaHtml).join('')}</tbody></table>`).join('');
   }
   function pintarPrevLeyenda() {
     const p = document.getElementById('pd-prev'); if (!p) return;
@@ -188,7 +321,7 @@ export function initPreciosDepi(ctx) {
     const b = raiz()?.querySelector('.pd-b'); if (!b || !S) return;
     const fmtF = (x) => { const ms = x && (x.toMillis ? x.toMillis() : x.seconds ? x.seconds * 1000 : null); return ms ? new Date(ms).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null; };
     const ultPago = fmtF(S.metaPago.actualizadoEn), ultPrec = S.metaPrecios && fmtF(S.metaPrecios.en);
-    b.innerHTML = `
+    const secRec = `
       <section class="pd-card" aria-labelledby="pd-t1">
         <p class="pd-card-t" id="pd-t1">💳 Recargo con tarjeta</p>
         <p class="pd-card-s">Se suma sobre el precio de lista cuando pagan con tarjeta de crédito. En efectivo o transferencia se cobra el precio de lista. Al registrar un cobro con tarjeta, el interés viene sugerido con este porcentaje (se puede cambiar en el momento).</p>
@@ -201,10 +334,16 @@ export function initPreciosDepi(ctx) {
           <textarea class="pd-in" id="pd-ley" data-pd="ley" maxlength="240">${E(S.cfgDraft.leyenda)}</textarea></label>
         <div class="pd-prev" id="pd-prev"></div>
         ${ultPago ? `<p class="pd-meta" style="margin-top:8px">Último cambio: ${E(ultPago)}${S.metaPago.actualizadoPor ? ' · ' + E(S.metaPago.actualizadoPor) : ''}</p>` : ''}
-      </section>
+      </section>`;
+    const cabPre = S.ed
+      ? `<div class="pd-card-th"><div><p class="pd-card-t" id="pd-t2">✨ Tratamientos y precios</p>
+        <p class="pd-card-s">Todo en un solo lugar: nombre, descripción, duración y precio de cada tratamiento. El precio que escribís es el de <b>efectivo o transferencia</b>; el de tarjeta se calcula solo. Guardá una fila con <b>💾 Guardar</b> (o Enter) o todo junto con «Guardar cambios».</p></div>
+        ${ctx.pedirNuevoCombo ? '<button type="button" class="pd-btn pd-btn-p" data-pd="nuevo">➕ Nuevo tratamiento</button>' : ''}</div>`
+      : `<p class="pd-card-t" id="pd-t2">✨ Precios de depilación</p>
+        <p class="pd-card-s">El precio que escribís es el de <b>efectivo o transferencia</b>. El de tarjeta se calcula solo con el recargo. Podés cambiar uno por uno o subir/bajar todos por porcentaje: nada se guarda hasta tocar «Guardar cambios».</p>`;
+    const secPre = `
       <section class="pd-card" aria-labelledby="pd-t2">
-        <p class="pd-card-t" id="pd-t2">✨ Precios de depilación</p>
-        <p class="pd-card-s">El precio que escribís es el de <b>efectivo o transferencia</b>. El de tarjeta se calcula solo con el recargo. Podés cambiar uno por uno o subir/bajar todos por porcentaje: nada se guarda hasta tocar «Guardar cambios».</p>
+        ${cabPre}
         <div class="pd-tools">
           <label class="pd-l">Porcentaje<span class="pd-pct"><input class="pd-in" id="pd-aj" inputmode="decimal" value="10" aria-label="Porcentaje para subir o bajar todos los precios"></span></label>
           <label class="pd-l">Redondear a<select class="pd-in" id="pd-red" aria-label="Redondeo"><option value="100">$100</option><option value="500">$500</option><option value="1000">$1.000</option><option value="10">$10</option></select></label>
@@ -221,6 +360,7 @@ export function initPreciosDepi(ctx) {
           <button type="button" class="pd-btn pd-btn-mini" data-pd="copiar">📋 Copiar lista para WhatsApp</button>
         </div>
       </section>`;
+    b.innerHTML = S.ed ? secPre + secRec : secRec + secPre;
     pintarTabla(); pintarPrevLeyenda(); pintarPie();
   }
 
@@ -231,6 +371,7 @@ export function initPreciosDepi(ctx) {
       const id = el.dataset.id; const v = PD.parsePrecio(el.value);
       if (v == null || v <= 0) { S.errores.add(id); el.classList.add('err'); }
       else { S.errores.delete(id); el.classList.remove('err'); S.draft[id] = v; }
+      if (S.ed) { if (e.type === 'change' && v > 0) el.value = PD.formatPrecio(v); refrescarFila(id); pintarPie(); return; }
       if (e.type === 'change' && v > 0) { el.value = PD.formatPrecio(v); const tr = el.closest('tr'); if (tr) tr.outerHTML = filaHtml(S.combos.flatMap((g) => g.combos).find((c) => c.id === id)); }
       else { const tr = el.closest('tr'); if (tr && v > 0) { tr.classList.toggle('pd-mod', v !== S.guardado[id]); const td = tr.querySelector('.pd-tarj'); if (td) td.textContent = PD.formatPrecio(PD.precioTarjeta(v, S.cfgDraft.recargoCreditoPct)); } }
       pintarPie(); return;
@@ -241,6 +382,12 @@ export function initPreciosDepi(ctx) {
       else { el.classList.remove('err'); er.hidden = true; S.errores.delete('__rec'); S.cfgDraft.recargoCreditoPct = r.pct; if (e.type === 'change') pintarTabla(); else { document.querySelectorAll('#pd-tabla tr[data-id]').forEach((tr) => { const d = S.draft[tr.dataset.id]; const td = tr.querySelector('.pd-tarj'); if (td && d != null) td.textContent = PD.formatPrecio(PD.precioTarjeta(d, r.pct)); }); } }
       pintarPrevLeyenda(); pintarPie(); return;
     }
+    if ((k === 'nom' || k === 'det') && S.ed) {
+      const x = buscar(S.combosDraft, el.dataset.id); if (!x) return;
+      if (k === 'nom') { x.c.nombre = el.value; el.classList.toggle('err', !el.value.trim()); } else x.c.detalle = el.value;
+      refrescarFila(el.dataset.id); pintarPie(); return;
+    }
+    if (k === 'dur' && S.ed) { S.durDraft[el.dataset.id] = Number(el.value) || DUR_DEF; refrescarFila(el.dataset.id); pintarPie(); return; }
     if (k === 'deb') { S.cfgDraft.recargoDebito = el.checked; pintarPie(); return; }
     if (k === 'ley') { S.cfgDraft.leyenda = el.value.trim() || PD.CONFIG_PAGO_DEFAULT.leyenda; pintarPrevLeyenda(); pintarPie(); }
   }
@@ -262,12 +409,15 @@ export function initPreciosDepi(ctx) {
       const okEl = document.getElementById('pd-aj-ok'); if (okEl) { okEl.hidden = false; okEl.textContent = `${k === 'subir' ? '⬆ Subiste' : '⬇ Bajaste'} todos los precios un ${PD.pctTxt(Math.abs(pct))} % (redondeo a ${PD.formatPrecio(paso)}). Revisá la tabla y tocá «Guardar cambios».`; }
       return;
     }
+    if (k === 'nuevo' || k === 'agregar') return agregarTratamiento(k === 'agregar' ? S.combosDraft[Number(b.dataset.g)]?.grupo : null);
+    if (k === 'fila-guardar') return guardarFila(b.dataset.id);
+    if (k === 'fila-borrar') return borrarFila(b.dataset.id);
     if (k === 'restablecer') {
-      if (b.closest('.pd-f')) { S.draft = { ...S.guardado }; S.cfgDraft = { ...S.cfg }; S.errores = new Set(); pintar(); return; }
+      if (b.closest('.pd-f')) { S.draft = { ...S.guardado }; S.cfgDraft = { ...S.cfg }; S.errores = new Set(); if (S.ed) { S.combosDraft = clon(S.combos); S.durDraft = { ...S.durG }; S.nuevos = new Set(); } pintar(); return; }
       const okEl = document.getElementById('pd-aj-ok'); if (okEl) okEl.hidden = true; S.draft = { ...S.guardado }; S.errores = new Set([...S.errores].filter((x) => x.startsWith('__'))); pintarTabla(); pintarPie(); return;
     }
     if (k === 'copiar') {
-      const txt = PD.textoLista(S.combos, S.draft, S.cfgDraft);
+      const txt = PD.textoLista(lista(), S.draft, S.cfgDraft);
       try { await navigator.clipboard.writeText(txt); ctx.aviso('Lista copiada: pegala en WhatsApp.'); }
       catch (_) { ctx.aviso('No se pudo copiar automáticamente en este dispositivo.'); }
       return;
@@ -277,10 +427,14 @@ export function initPreciosDepi(ctx) {
   }
 
   async function guardar(btn) {
-    const c = cambios(); if (!(c.precios || c.pago) || S.errores.size) return;
+    const c = cambios(); if (!hayCambios(c) || S.errores.size || problemas().length) return;
     const lineas = [];
+    const idsTexto = [], idsDur = [];
+    if (S.ed) S.combosDraft.forEach((g) => g.combos.forEach((x) => { const f = filaCambios(x.id); if (f.texto) idsTexto.push(x.id); if (f.dur) idsDur.push(x.id); }));
+    if (idsTexto.length) { const n = idsTexto.filter((id) => S.nuevos.has(id)).length; lineas.push(`Tratamientos: ${idsTexto.length} con nombre o descripción ${n ? `(${n} nuevo${n === 1 ? '' : 's'})` : 'cambiados'}.`); }
+    if (idsDur.length) lineas.push(`Duración: ${idsDur.length} tratamiento${idsDur.length === 1 ? '' : 's'}.`);
     if (c.precios) {
-      const ej = Object.keys(S.draft).filter((id) => S.draft[id] !== S.guardado[id]).slice(0, 4).map((id) => { const x = S.combos.flatMap((g) => g.combos.map((cc) => ({ ...cc, g: g.grupo }))).find((cc) => cc.id === id); return `${x ? x.nombre + ' (' + x.g.replace('Para ', '') + ')' : id}: ${PD.formatPrecio(S.guardado[id])} → ${PD.formatPrecio(S.draft[id])}`; });
+      const ej = Object.keys(S.draft).filter((id) => S.draft[id] !== S.guardado[id]).slice(0, 4).map((id) => { const x = lista().flatMap((g) => g.combos.map((cc) => ({ ...cc, g: g.grupo }))).find((cc) => cc.id === id); return `${x ? x.nombre + ' (' + x.g.replace('Para ', '') + ')' : id}: ${S.guardado[id] != null ? PD.formatPrecio(S.guardado[id]) + ' → ' : 'nuevo, '}${PD.formatPrecio(S.draft[id])}`; });
       lineas.push(`Se actualizan ${c.precios} precio${c.precios === 1 ? '' : 's'} de depilación. ${ej.join(' · ')}${c.precios > 4 ? ' …' : ''}`);
     }
     if (c.pago) lineas.push(`Recargo con tarjeta de crédito: ${PD.pctTxt(S.cfgDraft.recargoCreditoPct)} %${S.cfgDraft.recargoDebito ? ' (también débito)' : ''}.`);
@@ -290,20 +444,101 @@ export function initPreciosDepi(ctx) {
     const quien = ctx.usuario ? ctx.usuario() : '';
     try {
       // Copia del estado anterior (para «Deshacer») antes de escribir.
-      await F.setDoc(F.doc(db, 'config', 'comboPreciosAnterior'), { precios: PD.aTexto(S.guardado), preciosPago: S.cfg, guardadoEn: F.serverTimestamp(), por: quien });
+      if (c.precios || c.pago) await F.setDoc(F.doc(db, 'config', 'comboPreciosAnterior'), { precios: PD.aTexto(S.guardado), preciosPago: S.cfg, guardadoEn: F.serverTimestamp(), por: quien });
       if (c.precios) {
         const extra = Object.fromEntries(Object.entries(S.guardadoRaw).filter(([k]) => !(k in S.draft) && k !== '__actualizado'));
         await F.setDoc(F.doc(db, 'config', 'comboPrecios'), { ...extra, ...PD.aTexto(S.draft), __actualizado: { en: F.serverTimestamp(), por: quien } });
       }
       if (c.pago) await F.setDoc(F.doc(db, 'config', 'preciosPago'), { ...S.cfgDraft, actualizadoEn: F.serverTimestamp(), actualizadoPor: quien });
+      // Primero el precio, después el tratamiento: un combo nuevo nunca queda publicado sin precio.
+      if (idsDur.length) await escribirDuraciones(idsDur);
+      if (idsTexto.length) await escribirCombos(idsTexto);
       CFG = { ...S.cfgDraft }; publicar(); if (ctx.onGuardado) try { ctx.onGuardado(); } catch (_) {}
-      ctx.aviso('✓ Precios guardados. Ya se ven en la página de reservas.');
+      ctx.aviso(S.ed ? '✓ Cambios guardados. Ya se ven en la página de reservas y en el formulario de turnos.' : '✓ Precios guardados. Ya se ven en la página de reservas.');
       S = await cargar(); pintar();
     } catch (e) {
       console.error('Precios: guardar', e);
       ctx.aviso('No se pudo guardar: ' + (e.code || e.message || 'sin conexión') + '. Reintentá.');
       pintarPie();
     }
+  }
+
+  // ── Acciones por fila (modo ED) ──
+  async function agregarTratamiento(grupoFijo) {
+    if (!S || !S.ed || !ctx.pedirNuevoCombo) return;
+    const r = await ctx.pedirNuevoCombo(grupoFijo ? { grupoFijo } : { grupos: S.combosDraft.map((g) => g.grupo) });
+    if (!r || !S) return;
+    const id = 'custom_' + Date.now();
+    let g = S.combosDraft.find((x) => x.grupo === r.grupo);
+    if (!g) { g = { grupo: r.grupo, combos: [] }; S.combosDraft.push(g); }
+    g.combos.push({ id, nombre: String(r.nombre || '').trim(), detalle: String(r.detalle || '').trim() });
+    S.nuevos.add(id);
+    pintarTabla(); pintarPie();
+    const tr = filaTr(id);
+    if (tr) { tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => tr.querySelector('[data-pd="precio"]')?.focus({ preventScroll: true }), 250); }
+  }
+
+  let ocupadoFila = false;
+  async function guardarFila(id) {
+    if (!S || !S.ed || ocupadoFila) return;
+    const x = buscar(S.combosDraft, id); if (!x) return;
+    const tr = filaTr(id);
+    const nombre = (x.c.nombre || '').trim();
+    if (!nombre) { tr?.querySelector('[data-pd="nom"]')?.focus(); ctx.aviso('No se puede guardar: falta el nombre del tratamiento.'); return; }
+    if (S.errores.has(id) || S.draft[id] == null) { tr?.querySelector('[data-pd="precio"]')?.focus(); ctx.aviso(`No se puede guardar: falta un precio válido para «${nombre}».`); return; }
+    const f = filaCambios(id); if (!f.alguno) return;
+    const btn = tr?.querySelector('[data-pd="fila-guardar"]');
+    ocupadoFila = true; if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    const quien = ctx.usuario ? ctx.usuario() : '';
+    try {
+      if (f.precio) {
+        await F.setDoc(F.doc(db, 'config', 'comboPreciosAnterior'), { precios: PD.aTexto(S.guardado), preciosPago: S.cfg, guardadoEn: F.serverTimestamp(), por: quien });
+        const sp = await F.getDoc(F.doc(db, 'config', 'comboPrecios'));
+        const base = sp.exists() ? { ...sp.data() } : PD.aTexto(S.guardado);
+        await F.setDoc(F.doc(db, 'config', 'comboPrecios'), { ...base, [id]: PD.formatPrecio(S.draft[id]), __actualizado: { en: F.serverTimestamp(), por: quien } });
+        S.anterior = { precios: PD.aTexto(S.guardado), preciosPago: S.cfg };
+        S.guardado[id] = S.draft[id];
+        S.guardadoRaw = { ...base, [id]: PD.formatPrecio(S.draft[id]) };
+      }
+      if (f.dur) await escribirDuraciones([id]);
+      if (f.texto) await escribirCombos([id]);
+      if (ctx.onGuardado) try { ctx.onGuardado(); } catch (_) {}
+      const nuevoTr = filaTr(id);
+      if (nuevoTr && f.nuevo) nuevoTr.querySelector('.pd-nuevo')?.remove();
+      if (btn) btn.disabled = false;
+      refrescarFila(id);
+      const b2 = filaTr(id)?.querySelector('[data-pd="fila-guardar"]');
+      if (b2) { b2.textContent = '✓ Guardado'; b2.classList.add('visible', 'ok'); setTimeout(() => { if (b2.classList.contains('ok')) { b2.classList.remove('ok'); refrescarFila(id); } }, 2200); }
+      pintarPie();
+    } catch (e) {
+      console.error('Tratamientos: guardar fila', e);
+      if (btn) { btn.disabled = false; btn.textContent = '💾 Guardar'; }
+      ctx.aviso('No se pudo guardar: ' + (e.code || e.message || 'sin conexión') + '. Reintentá.');
+    } finally { ocupadoFila = false; }
+  }
+
+  async function borrarFila(id) {
+    if (!S || !S.ed) return;
+    const x = buscar(S.combosDraft, id); if (!x) return;
+    const nombre = (x.c.nombre || '').trim() || 'este tratamiento';
+    const nuevo = S.nuevos.has(id);
+    if (!(await ctx.confirmar(nuevo
+      ? { titulo: '¿Quitar el tratamiento nuevo?', texto: `«${nombre}» todavía no se guardó.`, si: 'Sí, quitar', no: 'Volver', tono: 'peligro' }
+      : { titulo: `¿Eliminar «${nombre}»?`, texto: 'Deja de mostrarse en la página de reservas y en el formulario de turnos. Los turnos ya agendados no cambian.', si: 'Sí, eliminar', no: 'Volver', tono: 'peligro' }))) return;
+    if (!S) return;
+    try {
+      if (!nuevo) {
+        const sc = await F.getDoc(F.doc(db, 'config', 'combosDepi'));
+        const base = sc.exists() && Array.isArray(sc.data().grupos) && sc.data().grupos.length ? clon(sc.data().grupos) : clon(S.combos).map((g) => ({ grupo: g.grupo, combos: g.combos.map(({ id: i, nombre: n, detalle: d }) => ({ id: i, nombre: n, detalle: d })) }));
+        base.forEach((g) => { g.combos = (g.combos || []).filter((c) => c && c.id !== id); });
+        await F.setDoc(F.doc(db, 'config', 'combosDepi'), { grupos: base });
+        S.combos.forEach((g) => { g.combos = g.combos.filter((c) => c.id !== id); });
+      }
+      S.combosDraft.forEach((g) => { g.combos = g.combos.filter((c) => c.id !== id); });
+      S.nuevos.delete(id); S.errores.delete(id); delete S.draft[id]; delete S.guardado[id];
+      if (!nuevo && ctx.onGuardado) try { ctx.onGuardado(); } catch (_) {}
+      pintarTabla(); pintarPie();
+    } catch (e) { console.error('Tratamientos: eliminar', e); ctx.aviso('No se pudo eliminar: ' + (e.code || e.message || 'sin conexión') + '. Reintentá.'); }
   }
 
   async function deshacer() {
@@ -332,17 +567,22 @@ export function initPreciosDepi(ctx) {
     if (RAIZ && RAIZ.id === 'pd-bg') cerrar();
     const previo = raiz() && cont.contains(raiz()) ? raiz() : null;
     const c = cambios();
-    if (previo && S && (c.precios || c.pago)) { pintar(); return; } // conserva lo que se estaba editando
+    if (previo && S && hayCambios(c) && S.ed === !!opts.editarCombos) { pintar(); return; } // conserva lo que se estaba editando
+    ED = !!opts.editarCombos;
     cont.innerHTML = '';
     const w = document.createElement('div'); w.className = 'pd-inline' + (opts.oscuro ? ' pd-oscuro' : '');
     w.innerHTML = '<div class="pd-b"><div class="pd-carga">Cargando precios…</div></div><div class="pd-f"></div>';
     if (opts.abajoCel) w.style.setProperty('--pd-abajo-cel', opts.abajoCel + 'px'); // barra fija inferior del celular
     cont.appendChild(w); RAIZ = w; S = null;
     w.addEventListener('click', onClick); w.addEventListener('input', onInput); w.addEventListener('change', onInput);
+    w.addEventListener('keydown', (e) => { // Enter en una fila = guardar esa fila
+      const el = e.target; if (e.key !== 'Enter' || !S || !S.ed || !el.matches || !el.matches('input[data-pd="nom"],input[data-pd="det"],input[data-pd="precio"]')) return;
+      e.preventDefault(); if (el.dataset.pd === 'precio') onInput({ target: el, type: 'change' }); guardarFila(el.dataset.id);
+    });
     try { S = await cargar(); if (RAIZ === w) pintar(); }
     catch (e) { console.error('Precios: no se pudo cargar', e); w.querySelector('.pd-b').innerHTML = `<div class="pd-card"><p class="pd-err">No se pudieron cargar los precios (${E(e.code || e.message || 'sin conexión')}). Reintentá en un momento.</p></div>`; }
   }
-  const sinGuardar = () => { const c = cambios(); return !!(raiz() && (c.precios || c.pago)); };
+  const sinGuardar = () => !!(raiz() && hayCambios(cambios()));
 
   window.abrirPreciosDepi = abrir;
   window.montarPreciosDepi = montar;
