@@ -1456,6 +1456,7 @@
         serverTimestamp, query, where, onSnapshot, runTransaction, writeBatch
     } from "/js/firebase-web.js";
     import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261231";
+    import { pedirNuevoCombo } from "/js/nuevo-combo-dialogo.js?v=20261231";
     import { montarDisponibilidadDepi } from "/js/disponibilidad-depi-ui.js?v=20261231";
     import { crearDatosDepi } from "/js/disponibilidad-depi-datos.js?v=20261231";
     import * as DISP from "/js/disponibilidad-depi.js?v=20261231";
@@ -3135,12 +3136,11 @@
         `).join('');
     };
 
-    window.agregarComboDepi = () => {
-        const nombre = window.prompt('Nombre del combo:');
-        if (!nombre) return;
-        const detalle = window.prompt('Descripción (ej: Pierna entera + Axilas):') || '';
+    window.agregarComboDepi = async () => {
         const opcGrupos = _combosActivos().map(g => g.grupo);
-        const grupoStr = window.prompt(`Grupo (${opcGrupos.join(' / ')}):`) || opcGrupos[0];
+        const r = await pedirNuevoCombo({ grupos: opcGrupos });
+        if (!r) return;
+        const { nombre, detalle, grupo: grupoStr } = r;
         const id = 'custom_' + Date.now();
         let g = _combosDepi.find(g => g.grupo === grupoStr);
         if (!g) { g = { grupo: grupoStr, combos: [] }; _combosDepi.push(g); }
@@ -3149,10 +3149,10 @@
         renderServiciosAdmin();
     };
 
-    window.agregarComboGrupo = (gi) => {
-        const nombre = window.prompt('Nombre del nuevo combo:');
-        if (!nombre) return;
-        const detalle = window.prompt('Descripción:') || '';
+    window.agregarComboGrupo = async (gi) => {
+        const r = await pedirNuevoCombo({ grupoFijo: _combosDepi[gi]?.grupo || '' });
+        if (!r) return;
+        const { nombre, detalle } = r;
         const id = 'custom_' + Date.now();
         if (_combosDepi[gi]) _combosDepi[gi].combos.push({ id, nombre: nombre.trim(), detalle: detalle.trim() });
         _populateServicioSelect();
