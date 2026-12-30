@@ -278,7 +278,7 @@
         <div class="consent-body" style="padding-top:4px;">
     <div class="precios-section" style="border:none;background:none;padding:8px 0 0;box-shadow:none;margin-bottom:0;">
         <p class="precios-subtitle" style="margin-top:0;">Láser Diodo · Última tecnología · Precios por sesión</p>
-        <p class="precio-leyenda" data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. 💳 Con tarjeta de crédito se suma un 15 % de recargo.</p>
+        <p class="precio-leyenda" data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. 💳 Con tarjeta de crédito rige el precio de lista.</p>
 
         <div class="precios-grupo grupo-ellas">
             <p class="precios-grupo-label">Para ellas</p>
@@ -794,7 +794,7 @@ window.toggleAbrDetalles = function() {
             <h2 class="mc-title">¿Cómo abonás?</h2>
             <p class="mc-sub" id="mcSubPago">Pago en el momento de la sesión.</p>
 
-            <p class="precio-leyenda" data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. 💳 Con tarjeta de crédito se suma un 15 % de recargo.</p>
+            <p class="precio-leyenda" data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. 💳 Con tarjeta de crédito rige el precio de lista.</p>
             <div class="mc-pago-grid tres">
                 <button class="mc-pago-opt" id="pagoEfectivo" onclick="seleccionarPago('efectivo')">
                     <span class="mc-pago-icon">
@@ -845,7 +845,7 @@ window.toggleAbrDetalles = function() {
 <script type="module">
 import { auth, db, onAuthStateChanged, collection, getDocs, doc, addDoc, setDoc, getDoc, query, where, serverTimestamp, onSnapshot } from "/js/firebase-web.js";
 import "/js/mimar-sesion.js";
-import { COMBOS_DEPI, preciosEfectivos, formatPrecio, precioTarjeta, recargoDe, normalizarConfigPago, textoLeyenda, pctTxt } from "/js/precios-depi.js?v=20261230";
+import { COMBOS_DEPI, preciosEfectivos, formatPrecio, precioTarjeta, recargoDe, normalizarConfigPago, textoLeyenda, pctTxt } from "/js/precios-depi.js?v=20261231";
 
 // Horario universal — todos los días tienen los mismos slots disponibles
 // Último mes que se puede reservar desde la web (AAAA-MM). Bloqueos, días cerrados y meses bloqueados se respetan igual.
@@ -1278,7 +1278,7 @@ window.irPaso2=function(){
         if(sub)sub.textContent=`${comboSeleccionado.nombre} · Pago en el momento de la sesión.`;
         const _pe=document.getElementById('precioPagoEfectivo'),_ptr=document.getElementById('precioPagoTransferencia'),_ptj=document.getElementById('precioPagoTarjeta');
         if(_pe)_pe.textContent=comboSeleccionado.precio||'';if(_ptr)_ptr.textContent=comboSeleccionado.precio||'';
-        if(_ptj)_ptj.textContent=comboSeleccionado.precioTarjeta?`${comboSeleccionado.precioTarjeta} (+${pctTxt(_cfgPago.recargoCreditoPct)} %)`:'';
+        if(_ptj)_ptj.textContent=comboSeleccionado.precioTarjeta?`${comboSeleccionado.precioTarjeta} · precio de lista`:'';
         document.getElementById('pagoTarjeta').style.display=_cfgPago.recargoCreditoPct>=0?'':'none';
         document.getElementById('infoTarjeta').style.display='none';
         _metodoPago=null;
@@ -1307,7 +1307,7 @@ window.seleccionarPago=function(tipo){
         it.style.display=tipo==="tarjeta_credito"?"block":"none";
         if(tipo==="tarjeta_credito"&&comboSeleccionado){
             const base=_precios[comboSeleccionado.id];
-            it.innerHTML=base!=null?`💳 Pagás con tarjeta de crédito en el momento de la sesión: <b>${formatPrecio(precioTarjeta(base,_cfgPago.recargoCreditoPct))}</b> (precio ${formatPrecio(base)} + ${pctTxt(_cfgPago.recargoCreditoPct)} % de recargo = ${formatPrecio(recargoDe(base,_cfgPago.recargoCreditoPct))}). En efectivo o transferencia abonás ${formatPrecio(base)}.`:'💳 Con tarjeta de crédito se suma un '+pctTxt(_cfgPago.recargoCreditoPct)+' % de recargo.';
+            it.innerHTML=base!=null?`💳 Con tarjeta de crédito abonás el precio de lista en el momento de la sesión: <b>${formatPrecio(precioTarjeta(base,_cfgPago.recargoCreditoPct))}</b>. En efectivo o transferencia abonás ${formatPrecio(base)}.`:'💳 Con tarjeta de crédito rige el precio de lista.';
         }
     }
     document.getElementById("mcBtnConfirmar").disabled=false;

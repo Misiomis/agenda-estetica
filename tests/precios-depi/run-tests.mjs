@@ -32,7 +32,9 @@ t('validar %: "12,5" ok, "abc" error, 500 error', PD.validarPct('12,5').pct === 
 
 console.log('Configuración');
 t('default 15 % solo crédito', PD.normalizarConfigPago(null).recargoCreditoPct === 15 && !PD.normalizarConfigPago(null).recargoDebito);
-t('leyenda con {pct}', PD.textoLeyenda({ recargoCreditoPct: 18 }) === 'Precio abonando en efectivo o transferencia. Con tarjeta de crédito se suma un 18 % de recargo.');
+t('leyenda por defecto sin porcentaje', PD.textoLeyenda({ recargoCreditoPct: 18 }) === 'Precio abonando en efectivo o transferencia. Con tarjeta de crédito rige el precio de lista.');
+t('leyenda vieja con % se reemplaza', !/%/.test(PD.textoLeyenda({ recargoCreditoPct: 18, leyenda: 'Precio abonando en efectivo o transferencia. Con tarjeta de crédito se suma un {pct} % de recargo.' })));
+t('{pct} propio sigue funcionando', PD.textoLeyenda({ recargoCreditoPct: 18, leyenda: 'x {pct}' }) === 'x 18');
 t('valor raro → 15', PD.normalizarConfigPago({ recargoCreditoPct: 'x' }).recargoCreditoPct === 15);
 t('débito solo si se configura', !PD.llevaRecargo({}, 'debito') && PD.llevaRecargo({ recargoDebito: true }, 'debito') && PD.llevaRecargo({}, 'credito'));
 

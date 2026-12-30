@@ -671,12 +671,7 @@
         <div id="secPrecios" class="section">
             <h2 class="sec-title">Precios de combos</h2>
             <div class="card">
-                <p style="font-size:13px;color:var(--texto-suave);margin-bottom:18px;line-height:1.6;">Editá el precio de cada combo. Se guarda en la nube y se aplica automáticamente en la página de reservas.</p>
-                <div id="preciosAdminGrid" style="display:flex;flex-direction:column;gap:10px;"></div>
-                <div style="margin-top:18px;display:flex;justify-content:flex-end;">
-                    <button class="btn-primary" onclick="guardarPrecios()">Guardar precios</button>
-                </div>
-                <div id="preciosGuardadoMsg" style="display:none;margin-top:10px;font-size:13px;font-weight:600;color:rgba(74,222,128,0.85);text-align:right;">✓ Guardado</div>
+                <div id="preciosDepiPanel"><div style="padding:24px;text-align:center;color:var(--texto-suave);font-size:13px;">Cargando precios…</div></div>
             </div>
         </div>
 
@@ -791,6 +786,7 @@
         collection, getDocs, doc, setDoc, addDoc, updateDoc, deleteDoc, getDoc, getDocFromServer,
         serverTimestamp, query, where
     } from "/js/firebase-web.js";
+    import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261231";
 
     // Cuentas autorizadas para este panel — mismo criterio que esAdminDepi()
     // en firestore.rules: si el email no está en esta lista, Firestore va a
@@ -2212,12 +2208,21 @@
         } catch(e) { window.mimarAviso({ titulo: 'No se pudo guardar', texto: e.message, tono: 'peligro' }); }
     };
 
+    // Precios de depilación + recargo con tarjeta (mismo panel que el admin general) — js/precios-depi-ui.js
+    initPreciosDepi({
+        db, F: { getDoc, setDoc, doc, serverTimestamp },
+        aviso: (m) => window.mimarAviso({ titulo: m.startsWith('No ') ? 'Atención' : 'Listo', texto: m, tono: m.startsWith('No ') ? 'peligro' : undefined }),
+        confirmar: (o) => window.mimarConfirmar(o),
+        usuario: () => auth?.currentUser?.email || '',
+        onGuardado: () => cargarPrecios(),
+    });
+
     // Cargar datos al entrar a cada sección
     const _irAOrig = window.irA;
     window.irA = (sec) => {
         _irAOrig(sec);
         if (sec === 'combos') cargarDuraciones();
-        if (sec === 'precios') cargarPrecios();
+        if (sec === 'precios') { cargarPrecios(); window.montarPreciosDepi(document.getElementById('preciosDepiPanel'), { oscuro: true }); }
         if (sec === 'exportar') _initExp();
         if (sec === 'pacientes') cargarPacientes();
         if (sec === 'servicios') cargarCombosDepi();

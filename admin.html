@@ -1704,6 +1704,11 @@
         .susp-ocultar { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; color: var(--ink); margin-left: 6px; }
         .cs2-susp { margin-left: 10px; border: 1px solid var(--border); background: transparent; color: var(--ink-soft); border-radius: 7px; padding: 2px 8px; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity .15s; }
         .cs2-tabla tr:hover .cs2-susp, .cs2-susp:focus-visible { opacity: 1; }
+        .cs2-omit { flex-basis: 100%; width: 100%; box-sizing: border-box; margin: 10px 0 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface, #fff); }
+        .cs2-omit summary { cursor: pointer; padding: 8px 12px; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+        .cs2-omit ul { list-style: none; margin: 0; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 4px; }
+        .cs2-omit li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; border-top: 1px solid var(--border); }
+        .cs2-omit li button { border: 1px solid var(--border); background: transparent; color: var(--forest); border-radius: 7px; padding: 3px 9px; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
         @media (max-width: 640px) { .susp-agregar { grid-template-columns: 1fr; } .cs2-susp { opacity: 1; display: block; margin: 4px 0 0; } }
 
         /* Comparar sesiones (simple) */
@@ -4486,7 +4491,7 @@
         import { initContinuidad } from "/js/continuidad-ui.js";
         import { initGastos } from "/js/gastos-ui.js";
         import { initPlanMes } from "/js/plan-mes-ui.js";
-        import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261230";
+        import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261231";
         import { inconsistenciasCatalogo } from "/js/plan-mes.js";
         import { notasDeTurno, guiasDeTurno, filasNotasDelDia, TIPOS_NOTA } from "/js/notas-jornada.js";
         import { compararCantidades, textoDif } from "/js/centro-gestion.js";
@@ -8908,6 +8913,13 @@
 
         // ═══ COMPARAR SESIONES: mes 1 contra mes 2, simple ═══
         const _cs2 = { pacientes: null, iguales: false };
+        // «Omitir este mes»: solo oculta a la paciente en la comparación de ESE mes
+        // (Mes 2). El mes siguiente vuelve a aparecer sola. Se guarda solo la clave
+        // y la fecha (configuracion/omitidasMes → { meses: { 'AAAA-MM': [{ clave, en }] } }).
+        let _cs2Omit = {};
+        const _cs2OmitCargar = async () => { try { const s = await getDoc(doc(db, 'configuracion', 'omitidasMes')); _cs2Omit = s.exists() && s.data().meses && typeof s.data().meses === 'object' ? s.data().meses : {}; } catch (e) { console.warn('Omitidas del mes:', e); } };
+        const _cs2OmitSet = (ym) => new Set((_cs2Omit[ym] || []).map(x => x && x.clave).filter(Boolean));
+        const _cs2OmitGuardar = async (meses) => { await setDoc(doc(db, 'configuracion', 'omitidasMes'), { meses, actualizadoEn: serverTimestamp(), actualizadoPor: (auth.currentUser && auth.currentUser.email) || null }); _cs2Omit = meses; };
         const _cs2Ym = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
         const _cs2Nom = (ym) => { const n = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][+ym.slice(5, 7) - 1]; return n + ' ' + ym.slice(0, 4); };
         window.cs2Abrir = async () => {
@@ -8923,7 +8935,7 @@
             cont.innerHTML = '<div class="p360-cargando">Contando sesiones…</div>';
             try {
                 const todas = await _fetchReservasCompletasParaExport();
-                await _suspCargar(true);
+                await Promise.all([_suspCargar(true), _cs2OmitCargar()]);
                 const _cs2Hoy = fechaHoyISO(); const _d = new Date(); const _cs2Ahora = String(_d.getHours()).padStart(2, '0') + ':' + String(_d.getMinutes()).padStart(2, '0');
                 const mapa = new Map();
                 todas.forEach(r => {
@@ -8960,8 +8972,9 @@
         const _cs2FechaC = (f) => { const p = f.split('-'); return p[2] + '/' + p[1]; };
         const _cs2Calc = () => {
             const m1 = document.getElementById('cs2-m1').value, m2 = document.getElementById('cs2-m2').value;
-            const _ex = _suspSet();
-            const todas = (_cs2.pacientes || []).filter(p => !_ex.has(p.clave)).map(p => {
+            const _ex = _suspSet(), _om = _cs2OmitSet(m2);
+            const omitidas = (_cs2.pacientes || []).filter(p => !_ex.has(p.clave) && _om.has(p.clave));
+            const todas = (_cs2.pacientes || []).filter(p => !_ex.has(p.clave) && !_om.has(p.clave)).map(p => {
                 const c1 = p.sesiones.filter(s => s.activa && s.fecha.slice(0, 7) === m1).length;
                 const ses2 = p.sesiones.filter(s => s.activa && s.fecha.slice(0, 7) === m2);
                 const hechas = ses2.filter(s => s.realizada).length;
@@ -8984,7 +8997,7 @@
             const filas = _cs2.soloRevisar ? todas.filter(f => ['falta', 'fuera', 'mas', 'nueva'].includes(f.est)) : todas;
             const n = (e) => todas.filter(f => f.est === e).length;
             const sinAg = (f) => f.est === 'falta' ? (f.fuera ? f.fuera.sinAgendar : -f.d) : 0;
-            return { m1, m2, filas, total: todas.length, menos: n('falta'), sesFaltan: todas.reduce((t, f) => t + sinAg(f), 0), fuera: n('fuera') + todas.filter(f => f.est === 'falta' && f.fuera).length, mas: n('mas'), nuevas: n('nueva'), iguales: n('completa'), sin: n('sin') };
+            return { m1, m2, filas, omitidas, total: todas.length, menos: n('falta'), sesFaltan: todas.reduce((t, f) => t + sinAg(f), 0), fuera: n('fuera') + todas.filter(f => f.est === 'falta' && f.fuera).length, mas: n('mas'), nuevas: n('nueva'), iguales: n('completa'), sin: n('sin') };
         };
         const _cs2MesCorto = (ym) => ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+ym.slice(5, 7) - 1];
         const _cs2Txt = (f) => {
@@ -9014,12 +9027,40 @@
             cont.innerHTML =
                 '<div class="cs2-resumen"><span class="cs2-r"><b>' + c.total + '</b> pacientes registradas</span><span class="cs2-r rojo"><b>' + c.menos + '</b> con sesiones sin agendar (' + c.sesFaltan + ' en total)</span><span class="cs2-r violeta"><b>' + c.fuera + '</b> con turnos agendados fuera del mes</span><span class="cs2-r naranja"><b>' + c.mas + '</b> con sesiones de más</span><span class="cs2-r"><b>' + c.iguales + '</b> completas</span><span class="cs2-r"><b>' + c.nuevas + '</b> nuevas</span><span class="cs2-r"><b>' + c.sin + '</b> sin sesiones en los dos meses</span>' +
                 '<p class="cs2-regla">Solo cuentan sesiones de tratamiento. <b>No cuentan</b>: Jornada Doc, consulta inicial, bronceado (Radiante), depilación, maquillaje y perfilado. Pasá el mouse sobre un número para ver qué turnos se contaron.</p>' +
-                '<label class="cs2-check"><input type="checkbox" ' + (_cs2.soloRevisar ? 'checked' : '') + ' onchange="cs2SoloRevisar(this.checked)"> Mostrar solo las que hay que revisar</label></div>' +
+                '<label class="cs2-check"><input type="checkbox" ' + (_cs2.soloRevisar ? 'checked' : '') + ' onchange="cs2SoloRevisar(this.checked)"> Mostrar solo las que hay que revisar</label>' +
+                (c.omitidas.length ? '<details class="cs2-omit"><summary>⏭ ' + c.omitidas.length + (c.omitidas.length === 1 ? ' paciente omitida' : ' pacientes omitidas') + ' en ' + _cs2Nom(c.m2) + ' (vuelven a aparecer el mes siguiente)</summary><ul>' + c.omitidas.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(p => '<li><span>' + escapeHtml(p.nombre) + '</span><button type="button" onclick="cs2Reincluir(\'' + encodeURIComponent(p.clave) + '\')">↩ Volver a mostrar</button></li>').join('') + '</ul></details>' : '') + '</div>' +
                 (c.filas.length ? '<table class="cs2-tabla"><thead><tr><th>Paciente</th><th>' + _cs2Nom(c.m1) + '</th><th>' + _cs2Nom(c.m2) + '</th><th>Qué falta</th></tr></thead><tbody>' +
-                c.filas.map(f => { const cl = { falta: 'rojo', fuera: 'violeta', mas: 'naranja', nueva: 'nueva', completa: 'ok', sin: 'sin' }[f.est]; return '<tr class="' + cl + '"><td>' + escapeHtml(f.p.nombre) + '<button type="button" class="cs2-susp" title="No mostrar más en los controles" onclick="cs2Suspender(\'' + encodeURIComponent(f.p.clave) + '\')">⏸ Suspender</button></td><td>' + _cs2Celda(f.c1, f.l1, f.a1) + '</td><td>' + _cs2Celda(f.c2, f.l2, f.a2, '<span class="cs2-sub">' + _cs2Det(f.det) + '</span>') + '</td><td class="cs2-dif">' + _cs2Txt(f) + (f.fuera ? '<span class="cs2-nota">' + escapeHtml(_cs2Nota(f, c.m2)) + '</span>' : '') + '</td></tr>'; }).join('') +
+                c.filas.map(f => { const cl = { falta: 'rojo', fuera: 'violeta', mas: 'naranja', nueva: 'nueva', completa: 'ok', sin: 'sin' }[f.est]; return '<tr class="' + cl + '"><td>' + escapeHtml(f.p.nombre) + '<button type="button" class="cs2-susp" title="No mostrar en ' + _cs2Nom(c.m2) + '. El mes siguiente vuelve a aparecer." onclick="cs2Omitir(\'' + encodeURIComponent(f.p.clave) + '\')">⏭ Omitir este mes</button></td><td>' + _cs2Celda(f.c1, f.l1, f.a1) + '</td><td>' + _cs2Celda(f.c2, f.l2, f.a2, '<span class="cs2-sub">' + _cs2Det(f.det) + '</span>') + '</td><td class="cs2-dif">' + _cs2Txt(f) + (f.fuera ? '<span class="cs2-nota">' + escapeHtml(_cs2Nota(f, c.m2)) + '</span>' : '') + '</td></tr>'; }).join('') +
                 '</tbody></table>' : '<div class="cs2-ok">✓ No hay nada para revisar: no falta agendar a nadie.</div>');
         };
         window.cs2SoloRevisar = (v) => { _cs2.soloRevisar = !!v; window.cs2Render(); };
+        window.cs2Omitir = async (claveEnc) => {
+            const clave = decodeURIComponent(claveEnc);
+            const m2 = document.getElementById('cs2-m2').value;
+            const p = (_cs2.pacientes || []).find(x => x.clave === clave);
+            const sig = (() => { const [y, m] = m2.split('-').map(Number); return _cs2Nom(_cs2Ym(new Date(y, m, 1))); })();
+            if (!(await confirmarUI({ titulo: '¿Omitir en ' + _cs2Nom(m2) + '?', texto: (p ? p.nombre : 'Esta paciente') + ' no aparece en la comparación de ' + _cs2Nom(m2) + '. En ' + sig + ' vuelve a aparecer sola. Sus turnos no se tocan y la podés volver a mostrar cuando quieras.', aceptar: 'Sí, omitir este mes', cancelar: 'Volver' }))) return;
+            try {
+                await _cs2OmitCargar();
+                const lista = (_cs2Omit[m2] || []).filter(x => x && x.clave !== clave);
+                await _cs2OmitGuardar({ ..._cs2Omit, [m2]: [...lista, { clave, en: fechaHoyISO() }] });
+                mostrarAviso((p ? p.nombre : 'Paciente') + ' omitida en ' + _cs2Nom(m2));
+                window.cs2Render();
+            } catch (e) { console.error(e); mostrarAviso('No se pudo guardar. Probá de nuevo.'); }
+        };
+        window.cs2Reincluir = async (claveEnc) => {
+            const clave = decodeURIComponent(claveEnc);
+            const m2 = document.getElementById('cs2-m2').value;
+            const p = (_cs2.pacientes || []).find(x => x.clave === clave);
+            try {
+                await _cs2OmitCargar();
+                const lista = (_cs2Omit[m2] || []).filter(x => x && x.clave !== clave);
+                const meses = { ..._cs2Omit }; if (lista.length) meses[m2] = lista; else delete meses[m2];
+                await _cs2OmitGuardar(meses);
+                mostrarAviso((p ? p.nombre : 'Paciente') + ' vuelve a aparecer en ' + _cs2Nom(m2));
+                window.cs2Render();
+            } catch (e) { console.error(e); mostrarAviso('No se pudo guardar. Probá de nuevo.'); }
+        };
         window.cs2Suspender = async (claveEnc) => {
             const clave = decodeURIComponent(claveEnc);
             const p = (_cs2.pacientes || []).find(x => x.clave === clave);

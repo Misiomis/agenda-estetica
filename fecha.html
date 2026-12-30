@@ -452,7 +452,7 @@
                 <strong>100% reintegrable</strong> al elegir tu tratamiento.<br>
                 La consulta es una inversión en vos — no un gasto adicional.
             </p>
-            <p class="precio-pago"><span data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. Con tarjeta de crédito se suma un 15 % de recargo.</span><span class="precio-tarjeta" data-precio-tarjeta="25000">💳 Con tarjeta de crédito: $28.800 (+15 %)</span></p>
+            <p class="precio-pago"><span data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. Con tarjeta de crédito rige el precio de lista.</span><span class="precio-tarjeta" data-precio-tarjeta="25000">💳 Con tarjeta de crédito (precio de lista): $28.800</span></p>
         </div>
     </div>
 
@@ -549,7 +549,7 @@
             <p class="mc-eyebrow">Paso 2 de 2</p>
             <h2 class="mc-title">¿Cómo abonás?</h2>
             <p class="mc-sub">$25.000 en efectivo o transferencia · pago en el momento de la consulta.</p>
-            <p class="precio-pago" style="margin:-6px 0 14px"><span data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. Con tarjeta de crédito se suma un 15 % de recargo.</span><span class="precio-tarjeta" data-precio-tarjeta="25000">💳 Con tarjeta de crédito: $28.800 (+15 %)</span></p>
+            <p class="precio-pago" style="margin:-6px 0 14px"><span data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. Con tarjeta de crédito rige el precio de lista.</span><span class="precio-tarjeta" data-precio-tarjeta="25000">💳 Con tarjeta de crédito (precio de lista): $28.800</span></p>
             <p style="font-size:12px;font-weight:700;color:rgba(106,230,164,0.80);text-align:center;margin:-10px 0 14px;letter-spacing:.01em;">Este valor es 100% reintegrable al elegir tu tratamiento.</p>
 
             <div class="mc-pago-grid">
@@ -603,13 +603,13 @@
 import { db, doc, getDoc, setDoc, collection, query, where, getDocs, addDoc, serverTimestamp, onSnapshot, runTransaction } from "/js/firebase-web.js";
 import "/js/mimar-sesion.js";
 import { cargarTemaYAnuncio } from "/js/theme-loader.js";
-import { normalizarConfigPago, textoLeyenda, precioTarjeta, formatPrecio, pctTxt } from "/js/precios-depi.js?v=20261230";
+import { normalizarConfigPago, textoLeyenda, precioTarjeta, formatPrecio, pctTxt } from "/js/precios-depi.js?v=20261231";
 
 // Leyenda de pago y precio con tarjeta (se editan en el panel admin → «💲 Precios y tarjeta»).
 getDoc(doc(db, 'config', 'preciosPago')).then((s) => {
     const cfg = normalizarConfigPago(s.exists() ? s.data() : null);
     document.querySelectorAll('[data-leyenda-pago]').forEach((el) => { el.textContent = '💵 ' + textoLeyenda(cfg); });
-    document.querySelectorAll('[data-precio-tarjeta]').forEach((el) => { const b = Number(el.dataset.precioTarjeta); el.textContent = cfg.recargoCreditoPct > 0 ? `💳 Con tarjeta de crédito: ${formatPrecio(precioTarjeta(b, cfg.recargoCreditoPct))} (+${pctTxt(cfg.recargoCreditoPct)} %)` : ''; });
+    document.querySelectorAll('[data-precio-tarjeta]').forEach((el) => { const b = Number(el.dataset.precioTarjeta); el.textContent = cfg.recargoCreditoPct > 0 ? `💳 Con tarjeta de crédito (precio de lista): ${formatPrecio(precioTarjeta(b, cfg.recargoCreditoPct))}` : ''; });
 }).catch(() => {});
 
 // ── Slots de 30 minutos: 07:30 → 20:30 corridos ──

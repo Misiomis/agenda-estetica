@@ -54,8 +54,8 @@ export const PRECIOS_DEFAULT = Object.fromEntries(COMBOS_DEPI.flatMap((g) => g.c
 export const CONFIG_PAGO_DEFAULT = {
   recargoCreditoPct: 15,
   recargoDebito: false,
-  // {pct} se reemplaza por el porcentaje vigente.
-  leyenda: 'Precio abonando en efectivo o transferencia. Con tarjeta de crédito se suma un {pct} % de recargo.',
+  // El porcentaje NO se muestra al público ({pct} sigue funcionando si se escribe).
+  leyenda: 'Precio abonando en efectivo o transferencia. Con tarjeta de crédito rige el precio de lista.',
 };
 
 // "$20.000", "20000", "$ 20.000,00", 20000 → 20000 | null
@@ -100,13 +100,16 @@ export function validarPct(v, { min = -90, max = 300 } = {}) {
   return { ok: true, pct: n };
 }
 
+// Leyenda vieja que mostraba el porcentaje: se reemplaza por la nueva.
+const LEYENDA_VIEJA = 'Precio abonando en efectivo o transferencia. Con tarjeta de crédito se suma un {pct} % de recargo.';
 export function normalizarConfigPago(d) {
   const x = d || {};
+  const ley = typeof x.leyenda === 'string' ? x.leyenda.trim() : '';
   const pct = Number(x.recargoCreditoPct);
   return {
     recargoCreditoPct: Number.isFinite(pct) && pct >= 0 && pct <= 100 ? pct : CONFIG_PAGO_DEFAULT.recargoCreditoPct,
     recargoDebito: !!x.recargoDebito,
-    leyenda: typeof x.leyenda === 'string' && x.leyenda.trim() ? x.leyenda.trim().slice(0, 240) : CONFIG_PAGO_DEFAULT.leyenda,
+    leyenda: ley && ley !== LEYENDA_VIEJA ? ley.slice(0, 240) : CONFIG_PAGO_DEFAULT.leyenda,
   };
 }
 export const pctTxt = (n) => String(Number(n) || 0).replace('.', ',');
