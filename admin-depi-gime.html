@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <script src="/js/dialogo-mimar.js"></script>
+    <script src="/js/dialogo-mimar.js?v=20261231"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin — Depilación · Espacio Mimar T</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -489,6 +489,12 @@
         .cierre-cerrar-btn { width: 100%; padding: 13px; border-radius: 11px; border: none; background: var(--acento); color: #fff; font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer; transition: all 0.18s; margin-top: 14px; }
         .cierre-cerrar-btn:hover { background: var(--acento-hover); }
         .cierre-cerrado-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(74,222,128,0.10); border: 1px solid rgba(74,222,128,0.25); border-radius: 20px; padding: 5px 14px; font-size: 11px; font-weight: 700; color: rgba(74,222,128,0.85); margin-bottom: 16px; }
+
+        /* Gestión de disponibilidad: se ve lo del sistema vigente */
+        body:not(.dispo-nueva) .solo-nueva { display: none !important; }
+        body.dispo-nueva .solo-anterior { display: none !important; }
+        .dispo-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; padding: 10px 14px; margin-bottom: 10px; border-radius: 12px; border: 1px solid rgba(134,239,172,0.28); background: rgba(30,122,78,0.10); font-size: 12.5px; color: var(--texto); line-height: 1.45; }
+        .dispo-banner b { color: rgba(187,247,208,0.96); }
     </style>
 </head>
 <body>
@@ -520,6 +526,7 @@
         <div class="sidebar-sub">Panel Gimena · Depi</div>
         <button class="nav-btn active" id="navAgenda" onclick="irA('agenda')">📅 Agenda</button>
         <button class="nav-btn" id="navRegistrar" onclick="irA('registrar')">➕ Nuevo turno</button>
+        <button class="nav-btn" id="navDispo" onclick="irA('disponibilidad')">📆 Disponibilidad</button>
         <button class="nav-btn" id="navBuscar" onclick="irA('buscar')">🔍 Buscar</button>
         <button class="nav-btn" id="navPacientes" onclick="irA('pacientes')">👥 Pacientes</button>
         <button class="nav-btn" id="navServicios" onclick="irA('servicios')">✦ Servicios</button>
@@ -552,7 +559,8 @@
                         <h4 style="margin-bottom:0;" id="diaDetalleTitle">Turnos del día</h4>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
                             <button class="btn-outline" onclick="irARegistrarDia()">+ Agregar turno</button>
-                            <button class="btn-outline" style="border-color:rgba(248,113,113,0.35);color:rgba(248,113,113,0.75);background:rgba(248,113,113,0.06);" onclick="bloquearDiaDepi()">🔒 Bloquear día</button>
+                            <button class="btn-outline solo-nueva" onclick="window._dispoIrDia()">📆 Disponibilidad del día</button>
+                            <button class="btn-outline solo-anterior" style="border-color:rgba(248,113,113,0.35);color:rgba(248,113,113,0.75);background:rgba(248,113,113,0.06);" onclick="bloquearDiaDepi()">🔒 Bloquear día</button>
                             <button class="btn-outline" style="border-color:rgba(234,179,8,0.35);color:rgba(234,179,8,0.75);background:rgba(234,179,8,0.05);font-size:11px;" onclick="limpiarReservasDia()">🗑 Limpiar reservas</button>
                         </div>
                     </div>
@@ -623,6 +631,11 @@
         </div>
 
         <!-- ══ SERVICIOS ══ -->
+        <!-- ══ DISPONIBILIDAD — jornadas y bloqueos (Box 5) ══ -->
+        <div id="secDispo" class="section">
+            <div id="dispoDepiPanel"></div>
+        </div>
+
         <div id="secServicios" class="section" style="display:none;">
             <h2 class="sec-title">Servicios de Depilación</h2>
             <div class="card">
@@ -784,9 +797,12 @@
         auth, db,
         onAuthStateChanged, signOut, signInWithEmailAndPassword,
         collection, getDocs, doc, setDoc, addDoc, updateDoc, deleteDoc, getDoc, getDocFromServer,
-        serverTimestamp, query, where
+        serverTimestamp, query, where, onSnapshot, runTransaction, writeBatch
     } from "/js/firebase-web.js";
     import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261231";
+    import { montarDisponibilidadDepi } from "/js/disponibilidad-depi-ui.js?v=20261231";
+    import { crearDatosDepi } from "/js/disponibilidad-depi-datos.js?v=20261231";
+    import * as DISP from "/js/disponibilidad-depi.js?v=20261231";
 
     // Cuentas autorizadas para este panel — mismo criterio que esAdminDepi()
     // en firestore.rules: si el email no está en esta lista, Firestore va a
@@ -798,6 +814,47 @@
 
     const COLECCION    = "reservasDepi";
     const COLECCION_EX = "calendarExceptionsDepi";
+
+    // ── Gestión de disponibilidad (js/disponibilidad-depi-ui.js) ──
+    // Desde que se activa, cada día tiene su jornada (disponibilidadDepi) y
+    // los botones del sistema anterior se reemplazan por el panel nuevo.
+    const _FDISPO = { doc, getDoc, getDocs, setDoc, collection, query, where, onSnapshot, runTransaction, writeBatch, serverTimestamp };
+    const _datosDispo = crearDatosDepi({ db, F: _FDISPO, usuario: () => auth?.currentUser?.email || '' });
+    let _dispoCfg = null;
+    const _dispoNuevo = (f) => !!(_dispoCfg && DISP.esFecha(_dispoCfg.modeloDesde) && f >= _dispoCfg.modeloDesde);
+    onSnapshot(doc(db, 'disponibilidadDepi', '_config'), (s) => {
+        _dispoCfg = (s && typeof s.exists === 'function' && s.exists()) ? s.data() : null;
+        document.body.classList.toggle('dispo-nueva', !!(_dispoCfg && DISP.esFecha(_dispoCfg.modeloDesde)));
+    }, () => {});
+    const _montarDispo = (fecha) => montarDisponibilidadDepi(document.getElementById('dispoDepiPanel'), { db, F: _FDISPO, usuario: () => auth?.currentUser?.email || '', abajoCel: 0, fecha });
+    window._dispoIr = (fecha) => { irA('disponibilidad'); _montarDispo(fecha || ''); };
+    window._dispoIrDia = () => window._dispoIr(_diaSeleccionado || '');
+    // Bloqueo rápido de un horario desde la vista del día (sistema nuevo).
+    window._dispoBloquearSlot = async (hora, fecha) => {
+        const fin = DISP.aHora(DISP.aMin(hora) + 30);
+        const ok = await window.mimarConfirmar({ titulo: 'Bloquear horario', texto: `¿Bloquear de ${hora} a ${fin} del ${DISP.fechaLarga(fecha)}? Nadie podrá reservarlo desde la web y el Box 5 sigue reservado para depilación.`, si: 'Bloquear', no: 'Cancelar' });
+        if (!ok) return;
+        try {
+            const planes = await _datosDispo.planificarOperacion({ tipo: 'bloquear', items: [{ fecha, franjas: [{ desde: hora, hasta: fin }] }], motivo: 'otro' });
+            const p = planes[0];
+            if (!p || p.excluida || !p.cambia) { window.mimarAviso({ titulo: 'No se bloqueó', texto: p && p.conflictos.length ? 'Ese horario tiene un turno.' : 'Ese horario no está dentro de la jornada de depilación.' }); return; }
+            await _datosDispo.confirmarPlanes(planes, { tipo: 'bloquear', motivo: 'otro', etiqueta: 'Bloquear horario (desde la agenda)' });
+            mostrarAvisoDepi(`${hora} bloqueado`);
+            await verDia(fecha);
+        } catch (e) { window.mimarAviso({ titulo: 'No se pudo bloquear', texto: e?.message || 'Error de conexión', tono: 'peligro' }); }
+    };
+    // Lectura del día en el sistema nuevo (null si rige el anterior).
+    const _dispoDia = async (fecha) => {
+        let d = null; try { const s = await getDoc(doc(db, 'disponibilidadDepi', fecha)); d = s.exists() ? s.data() : null; } catch (_) {}
+        return (d || _dispoNuevo(fecha)) ? DISP.estadoDia(d) : null;
+    };
+    const _dispoMarcar = (exInfo, est, horas) => {
+        exInfo.nuevo = est;
+        const libres = new Set(DISP.slotsReservables(est.libres));
+        horas.forEach((h) => { if (libres.has(h)) return; const m = DISP.aMin(h); const b = est.bloqueos.find((x) => m >= x.ini && m < x.fin);
+            exInfo.slots[h] = { id: null, tipo: 'nuevo', label: b ? 'Bloqueado' + (b.motivo ? ' · ' + (DISP.MOTIVO_TXT[b.motivo] || b.motivo) : '') : 'Fuera de la jornada' }; });
+    };
+    const _dispoBanner = (fecha, est) => `<div class="dispo-banner"><span>📆 <b>${est.franjas.length ? 'Jornada ' + DISP.textoFranjas(est.franjas) : 'Sin jornada de depilación (cerrado)'}</b>${est.bloqueos.length ? ' · Bloqueado ' + est.bloqueos.map(DISP.rangoTxt).join(', ') : ''}${est.libres.length ? ' · Libre ' + DISP.horasTxt(DISP.totalMin(est.libres)) : ''}</span><button class="mini-btn" onclick="window._dispoIr('${fecha}')">Gestionar</button></div>`;
     const COLECCION_COBROS  = 'cobrosSesionDepi';
     const COLECCION_CIERRES = 'cierresJornadaDepi';
     const GIMENA_WA = '5493764291807';
@@ -912,8 +969,8 @@
     // ════════════════════════════════
     // NAVEGACIÓN
     // ════════════════════════════════
-    const SECCIONES = { agenda: 'secAgenda', registrar: 'secRegistrar', pacientes: 'secPacientes', servicios: 'secServicios', buscar: 'secBuscar', combos: 'secCombos', precios: 'secPrecios', exportar: 'secExportar', cierre: 'secCierre' };
-    const NAV_BTNS  = { agenda: 'navAgenda', registrar: 'navRegistrar', pacientes: 'navPacientes', servicios: 'navServicios', buscar: 'navBuscar', combos: 'navCombos', precios: 'navPrecios', exportar: 'navExportar', cierre: 'navCierre' };
+    const SECCIONES = { disponibilidad: 'secDispo', agenda: 'secAgenda', registrar: 'secRegistrar', pacientes: 'secPacientes', servicios: 'secServicios', buscar: 'secBuscar', combos: 'secCombos', precios: 'secPrecios', exportar: 'secExportar', cierre: 'secCierre' };
+    const NAV_BTNS  = { disponibilidad: 'navDispo', agenda: 'navAgenda', registrar: 'navRegistrar', pacientes: 'navPacientes', servicios: 'navServicios', buscar: 'navBuscar', combos: 'navCombos', precios: 'navPrecios', exportar: 'navExportar', cierre: 'navCierre' };
 
     window.irA = (sec) => {
         Object.values(SECCIONES).forEach(id => document.getElementById(id).classList.remove('active'));
@@ -1063,8 +1120,12 @@
             // Build exceptions map for this day
             // tipo:'slot' = admin manual block; tipo:'reserva'/'extension' = auto-blocked by patient booking
             const exInfo = { diaBloqueado: false, slots: {}, tardiosHabilitados: {} };
+            const _estDispo = await _dispoDia(fecha);
+            if (_estDispo) _dispoMarcar(exInfo, _estDispo, [...new Set([..._slotsAdminDia(), ...DISP.slotsReservables(_estDispo.libres)])]);
             snapEx.forEach(d => {
                 const dat = d.data();
+                // Sistema nuevo: del anterior solo cuentan los candados de los turnos.
+                if (_estDispo) { if ((dat.tipo === 'reserva' || dat.tipo === 'extension') && dat.hora) exInfo.slots[dat.hora] = { id: d.id, tipo: dat.tipo, reservaId: dat.reservaId || null }; return; }
                 if (dat.tipo === 'dia') exInfo.diaBloqueado = true;
                 if ((dat.tipo === 'slot' || dat.tipo === 'reserva' || dat.tipo === 'extension') && dat.hora)
                     exInfo.slots[dat.hora] = { id: d.id, tipo: dat.tipo, reservaId: dat.reservaId || null };
@@ -1123,7 +1184,7 @@
 
     const renderDiaDetalle = (fecha, reservas, exInfo) => {
         const cont = document.getElementById('diaDetalleContenido');
-        const slots = _slotsAdminDia(); // admin ve el día completo 07:00-19:30
+        const slots = exInfo.nuevo ? [...new Set([..._slotsAdminDia(), ...DISP.slotsReservables(exInfo.nuevo.libres)])].sort() : _slotsAdminDia(); // admin ve el día completo
 
         // Detectar fecha inválida (antes de 2024) — protege contra agendar en fechas de cumpleaños
         const esFechaInvalida = fecha < '2024-01-01';
@@ -1135,6 +1196,7 @@
             // Mostrar igual los turnos para permitir borrarlos, pero sin botón Agendar
         }
 
+        if (exInfo.nuevo) cont.innerHTML = (esFechaInvalida ? cont.innerHTML : '') + _dispoBanner(fecha, exInfo.nuevo);
         if (exInfo.diaBloqueado) {
             cont.innerHTML = `<div style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.25);border-radius:10px;padding:13px 16px;color:rgba(248,113,113,0.80);font-size:13px;font-weight:600;margin-bottom:12px;">
                 🔒 Día bloqueado
@@ -1156,7 +1218,7 @@
         const rows = slots.map(hora => {
             const r = reservasPorHora[hora];
             const isBloqSlot = !!exInfo.slots[hora];
-            const esSlotTardio = _esDepiDay && HORARIOS_NORMALES_DOW[_dow] && !HORARIOS_NORMALES_DOW[_dow].has(hora);
+            const esSlotTardio = !exInfo.nuevo && _esDepiDay && HORARIOS_NORMALES_DOW[_dow] && !HORARIOS_NORMALES_DOW[_dow].has(hora);
 
             if (r) {
                 const estadoCls = `estado-${r.estado || 'pendiente'}`;
@@ -1234,6 +1296,11 @@
                         <button class="btn-icono" style="font-size:11px;opacity:0.5;" onclick="desbloquearSlotDepi('${slotInfo.id}','${fecha}')">Desbloquear</button>
                     </div>`;
                 }
+                if (slotInfo.tipo === 'nuevo') return `<div class="slot-row" style="border-color:rgba(248,113,113,0.16);background:rgba(248,113,113,0.03);">
+                    <div class="slot-hora">${hora}</div>
+                    <div class="slot-bloqueado-label">${slotInfo.label.startsWith('Bloq') ? '🔒' : '⊘'} ${escHtml(slotInfo.label)}</div>
+                    <button class="btn-icono" style="font-size:11px;" onclick="window._dispoIr('${fecha}')">Gestionar</button>
+                </div>`;
                 return `<div class="slot-row" style="border-color:rgba(248,113,113,0.20);background:rgba(248,113,113,0.04);">
                     <div class="slot-hora">${hora}</div>
                     <div class="slot-bloqueado-label">🔒 Bloqueado</div>
@@ -1272,7 +1339,7 @@
             }
         });
 
-        const existingBloq = exInfo.diaBloqueado ? cont.innerHTML : '';
+        const existingBloq = (exInfo.nuevo || exInfo.diaBloqueado) ? cont.innerHTML : '';
         cont.innerHTML = existingBloq + (rows.join('') || '<div style="color:var(--texto-suave);font-size:13px;padding:8px 0;">Sin turnos registrados.</div>');
         if (reservas && reservas.length) { _reservasCargadas = reservas; _cargarCierreYCobros(fecha, reservas); }
     };
@@ -1304,6 +1371,7 @@
     };
 
     window.bloquearSlotDepi = async (hora, fecha) => {
+        if (_excepcionesDia[fecha]?.nuevo) return window._dispoBloquearSlot(hora, fecha);
         try {
             const docId = `depi_${fecha}_${hora.replace(':','')}`;
             await setDoc(doc(db, COLECCION_EX, docId), { fecha, hora, tipo: 'slot', blocked: true, bloqueado: true, updatedAt: serverTimestamp() });
@@ -1549,7 +1617,28 @@
                 setDoc(doc(db, 'clients', dni), { edad }, { merge: true }).catch(() => {});
             }
 
+            // Duración del combo (también la usa la disponibilidad nueva).
+            const _nb0 = servicio.replace(/\s*\(ell[ao]s?\)\s*$/,'').trim();
+            let _cid0 = null;
+            for (const g of TODOS_COMBOS) { for (const c of g.combos) { if (c.nombre === _nb0) { _cid0 = c.id; break; } } if (_cid0) break; }
+            const _durTurno = (_duracionesActuales[_cid0] ?? 60);
+            const _estT = await _dispoDia(fecha);
+            const _horasT = [];
+            if (_estT) {
+                const _ini = DISP.aMin(hora);
+                for (let m = Math.floor(_ini / 30) * 30; m < _ini + _durTurno; m += 30) _horasT.push(DISP.aHora(m));
+                const _fuera = !DISP.contiene(_estT.libres, { ini: _ini, fin: _ini + _durTurno });
+                const _tomados = (await Promise.all(_horasT.map(h => getDoc(doc(db, COLECCION_EX, `dlock_${fecha}_${h.replace(':','')}`)).then(s => s.exists()).catch(() => false)))).some(Boolean);
+                if (_fuera || _tomados) {
+                    const _ok = await window.mimarConfirmar({
+                        titulo: _tomados ? 'Ese horario ya tiene un turno' : 'Fuera de la disponibilidad',
+                        texto: _tomados ? `El ${DISP.fechaLarga(fecha)} a las ${hora} ya hay un turno tomado. ¿Agendar igual?` : `El ${DISP.fechaLarga(fecha)} de ${hora} a ${DISP.aHora(_ini + _durTurno)} está fuera de la jornada o bloqueado: la web no lo ofrece. ¿Agendar igual?`,
+                        si: 'Agendar igual', no: 'Cancelar' });
+                    if (!_ok) return;
+                }
+            }
             const reservaRef = await addDoc(collection(db, COLECCION), {
+                duracionMinutos: _durTurno,
                 nombre, dni, telefono: tel, fecha, hora,
                 servicio, estado, notas,
                 ...extraCliente,
@@ -1557,6 +1646,13 @@
                 origen: 'admin',
                 createdAt: serverTimestamp()
             });
+            if (_estT) {
+                // Sistema nuevo: un candado por horario (si ya existe, no se pisa).
+                for (let _i = 0; _i < _horasT.length; _i++) {
+                    const _lr = doc(db, COLECCION_EX, `dlock_${fecha}_${_horasT[_i].replace(':','')}`);
+                    getDoc(_lr).then(s => { if (!s.exists()) return setDoc(_lr, { fecha, hora: _horasT[_i], blocked: true, tipo: _i === 0 ? 'reserva' : 'extension', reservaId: reservaRef.id, updatedAt: serverTimestamp() }); }).catch(() => {});
+                }
+            } else {
             // Bloquear slot base
             const blockId = `depi_admin_${fecha}_${hora.replace(':','-')}`;
             setDoc(doc(db, COLECCION_EX, blockId), {
@@ -1578,6 +1674,7 @@
                     fecha, hora: _horaExt, blocked: true, tipo: 'extension',
                     reservaId: reservaRef.id, updatedAt: serverTimestamp()
                 }).catch(() => {});
+            }
             }
             // La notificación automática a Gimena por WhatsApp se eliminó:
             // este turno ya se cargó desde Admin, no requiere aviso aparte.
@@ -2223,6 +2320,7 @@
         _irAOrig(sec);
         if (sec === 'combos') cargarDuraciones();
         if (sec === 'precios') { cargarPrecios(); window.montarPreciosDepi(document.getElementById('preciosDepiPanel'), { oscuro: true }); }
+        if (sec === 'disponibilidad') _montarDispo('');
         if (sec === 'exportar') _initExp();
         if (sec === 'pacientes') cargarPacientes();
         if (sec === 'servicios') cargarCombosDepi();

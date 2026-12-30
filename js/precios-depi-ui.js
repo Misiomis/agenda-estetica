@@ -103,7 +103,7 @@ export function initPreciosDepi(ctx) {
 
   // Config de pago disponible para los cobros (interés de tarjeta sugerido).
   let CFG = PD.normalizarConfigPago(null);
-  const publicar = () => { window.__mimarPreciosPago = CFG; document.dispatchEvent(new CustomEvent('mimar-precios-pago', { detail: CFG })); };
+  const publicar = () => { window.__mimarPreciosPago = CFG; document.dispatchEvent(new window.CustomEvent('mimar-precios-pago', { detail: CFG })); };
   publicar();
   F.getDoc(F.doc(db, 'config', 'preciosPago')).then((s) => { if (s.exists()) { CFG = PD.normalizarConfigPago(s.data()); publicar(); } }).catch(() => {});
 

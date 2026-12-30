@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <script src="/js/dialogo-mimar.js"></script>
+    <script src="/js/dialogo-mimar.js?v=20261231"></script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -3065,6 +3065,19 @@
         .gbr-si.verde{background:var(--forest);border-color:var(--forest)}
         .gbr-si:disabled{opacity:.5;cursor:not-allowed}
         @media (max-width:480px){.gbr-ops{grid-template-columns:1fr 1fr}.gbr-pie{flex-direction:column-reverse}}
+
+        /* Box de depilación en la Grilla: jornada reservada y turnos (solo lectura) */
+        table#grilla-table td.grilla-td-box.gr-depi { padding: 0 !important; }
+        .grilla-celda-depi { height: 100%; min-height: 100%; border-radius: 7px; display: flex; align-items: flex-start; gap: 5px; flex-wrap: wrap; padding: 3px 7px; cursor: not-allowed; color: #5b3f74; background: repeating-linear-gradient(135deg, rgba(167,139,250,.16) 0 7px, rgba(167,139,250,.07) 7px 14px); border: 1px dashed rgba(124,58,237,.35); font-size: 11px; font-weight: 700; line-height: 1.25; overflow: hidden; }
+        .grilla-celda-depi .gcd-ico { font-size: 11px; }
+        .grilla-celda-depi .gcd-h { font-weight: 600; opacity: .8; font-variant-numeric: tabular-nums; }
+        table#grilla-table td.grilla-td-box > .grilla-celda-ocupada.gr-depi-turno { background: linear-gradient(180deg, #f3edff, #ece4ff) !important; border: 1px solid rgba(124,58,237,.38) !important; border-left: 4px solid #7c3aed !important; color: #4c1d95 !important; cursor: default !important; display: flex !important; flex-direction: column; justify-content: flex-start !important; gap: 1px; box-shadow: none !important; }
+        .gr-depi-turno .gdt-t { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; }
+        .gr-depi-turno .gdt-h { font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .gr-depi-turno .gdt-s { font-size: 10.5px; font-weight: 600; opacity: .8; }
+        .gr-depi-turno.gr-det-1 .gdt-s, .gr-depi-turno.gr-det-1 .gdt-h { display: none; }
+        .gr-depi-turno:focus-visible { outline: 2px solid #7c3aed; outline-offset: 1px; }
+        .gc-depi-conf { display: inline-block; margin-top: 2px; font-size: 10.5px; font-weight: 800; color: #9a3412; background: #ffedd5; border: 1px solid #fdba74; border-radius: 6px; padding: 0 6px; }
     </style>
 </head>
 <body>
@@ -4482,6 +4495,7 @@
         import { initGastos } from "/js/gastos-ui.js";
         import { initPlanMes } from "/js/plan-mes-ui.js";
         import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261231";
+        import * as DISP from "/js/disponibilidad-depi.js?v=20261231";
         import { inconsistenciasCatalogo } from "/js/plan-mes.js";
         import { notasDeTurno, guiasDeTurno, filasNotasDelDia, TIPOS_NOTA } from "/js/notas-jornada.js";
         import { compararCantidades, textoDif } from "/js/centro-gestion.js";
@@ -7711,6 +7725,55 @@
             if (preseleccion) document.getElementById(hiddenId).value = preseleccion;
         };
 
+        // ── Box de depilación (disponibilidadDepi + reservasDepi) ──
+        // Durante la jornada de depilación el box queda reservado: sus turnos se
+        // ven en la Grilla solo como «Horario ocupado» (sin datos de la paciente)
+        // y ningún tratamiento puede pisarlos. Se gestionan desde admin-depi.
+        let _depiCfg = null;
+        const _depiExiste = (s) => !!(s && typeof s.exists === 'function' && s.exists());
+        onSnapshot(doc(db, 'disponibilidadDepi', '_config'), (s) => { _depiCfg = _depiExiste(s) ? s.data() : null; window.renderGrilla?.(); }, () => {});
+        const _depiBoxId = () => (_depiCfg && typeof _depiCfg.boxId === 'string' && _depiCfg.boxId) || DISP.BOX_DEPI_DEFECTO;
+        const _depiActivo = (fecha, existeDoc) => !!existeDoc || !!(_depiCfg && DISP.esFecha(_depiCfg.modeloDesde) && fecha >= _depiCfg.modeloDesde);
+        const _depiTurnoActivo = (r) => { if (!r || r.eliminado) return false; const e = [r.estado, r.status].map(v => String(v || '').trim().toLowerCase()); return !e.some(x => x.startsWith('cancelad')); };
+        const _depiTurnosDe = (snap) => { const out = []; snap.forEach(d => { const r = d.data(); if (!_depiTurnoActivo(r)) return; const iv = DISP.intervaloTurno(r, 60); if (iv) out.push({ ...iv, id: d.id }); }); return out.sort((a, b) => a.ini - b.ini); };
+        // Grilla: escucha en tiempo real el día que se está mostrando.
+        const _depiGrilla = { fecha: null, doc: null, existe: false, turnos: [], unsub: [] };
+        const _depiAsegurarDia = (fecha) => {
+            if (!fecha || _depiGrilla.fecha === fecha) return;
+            _depiGrilla.unsub.forEach(u => { try { u(); } catch (_) {} });
+            Object.assign(_depiGrilla, { fecha, doc: null, existe: false, turnos: [], unsub: [] });
+            let t = null;
+            const repintar = () => { clearTimeout(t); t = setTimeout(() => { if (_depiGrilla.fecha === fecha && _grilla_fecha === fecha) window.renderGrilla?.(); }, 60); };
+            _depiGrilla.unsub.push(onSnapshot(doc(db, 'disponibilidadDepi', fecha), (s) => { _depiGrilla.existe = _depiExiste(s); _depiGrilla.doc = _depiGrilla.existe ? s.data() : null; repintar(); }, () => {}));
+            _depiGrilla.unsub.push(onSnapshot(query(collection(db, 'reservasDepi'), where('fecha', '==', fecha)), (snap) => { try { _depiGrilla.turnos = _depiTurnosDe(snap); } catch (_) { _depiGrilla.turnos = []; } repintar(); }, () => {}));
+        };
+        const _depiActivoGrilla = () => _depiActivo(_depiGrilla.fecha, _depiGrilla.existe);
+        const _depiOcupacionGrilla = () => DISP.ocupacionBox(_depiActivoGrilla() ? _depiGrilla.doc : null, _depiGrilla.turnos);
+        // Validación con datos frescos (alta, mover, reprogramar).
+        async function _depiConflicto({ fecha, boxId, ini, fin }) {
+            if (!fecha || boxId !== _depiBoxId() || !Number.isFinite(ini) || !Number.isFinite(fin)) return null;
+            let d = null, existe = false, turnos = [];
+            try { const s = await getDoc(doc(db, 'disponibilidadDepi', fecha)); existe = _depiExiste(s); d = existe ? s.data() : null; } catch (_) {}
+            try { turnos = _depiTurnosDe(await getDocs(query(collection(db, 'reservasDepi'), where('fecha', '==', fecha)))); } catch (_) {}
+            const activo = _depiActivo(fecha, existe);
+            const c = DISP.conflictoTratamiento(DISP.ocupacionBox(activo ? d : null, turnos), ini, fin);
+            return c ? { ...c, activo } : null;
+        }
+        // true = no se agenda. Con la gestión de disponibilidad activa el
+        // rechazo es firme; antes de activarla solo se avisa si pisa un turno.
+        async function _depiRechaza({ fecha, boxId, ini, fin }) {
+            const c = await _depiConflicto({ fecha, boxId, ini, fin });
+            if (!c) return false;
+            const bx = GRILLA_BOXES.find(b => b.id === boxId);
+            const nom = bx ? bx.title : 'El box';
+            if (c.activo) {
+                await window.mimarAviso({ titulo: `${nom} reservado para depilación`, texto: `${c.texto} De ${etiquetaHora(ini)} a ${etiquetaHora(fin)} no se pueden agendar otros tratamientos en ese box. Elegí otro box u horario, o liberá el horario desde la agenda de depilación.`, tono: 'peligro' });
+                return true;
+            }
+            const seguir = await window.mimarConfirmar({ titulo: `${nom}: turno de depilación`, texto: `${c.texto} ¿Agendar igual?`, si: 'Agendar igual', no: 'Cancelar' });
+            return !seguir;
+        }
+
         // ── Superposiciones: se AVISAN, nunca bloquean (la administradora decide) ──
         const _durDe = (r) => Number(r && r.duracionMinutos) > 0 ? Number(r.duracionMinutos) : DURACION_BLOQUEO_LEGADO;
         // Turnos activos de ese box que se pisan con [ini, fin) y bloqueos del box
@@ -7842,6 +7905,8 @@
             const dur = _mregDuracion() || 30;
             if (!_mreg_boxPresel || !_mreg_hora) { el.style.display = 'none'; return; }
             const ini = aMin(_mreg_hora);
+            const _cd = _mreg_fecha === _depiGrilla.fecha && _mreg_boxPresel.id === _depiBoxId() ? DISP.conflictoTratamiento(_depiOcupacionGrilla(), ini, ini + dur) : null;
+            if (_cd) { el.innerHTML = _depiActivoGrilla() ? `⛔ ${escapeHtml(_cd.texto)} No se puede registrar en ese horario: elegí otro box u horario.` : `⚠️ ${escapeHtml(_cd.texto)}`; el.style.display = 'block'; return; }
             const sup = _superposicionesEnBox({ fecha: _mreg_fecha, boxId: _mreg_boxPresel.id, ini, fin: ini + dur });
             if (!sup.hay) { el.style.display = 'none'; el.innerHTML = ''; return; }
             el.innerHTML = `⚠️ En ${escapeHtml(_mreg_boxPresel.title)} se superpone con: ${_textoSuperposicion(sup).join(' · ')}. Podés registrarlo igual.`;
@@ -8122,6 +8187,7 @@
                     const _snapDia = await getDocs(query(collection(db, 'reservas'), where('fecha', '==', fechaSnap)));
                     _remotas = _snapDia.docs.map(d => ({ id: d.id, ...d.data() }));
                 } catch (_e) { /* sin conexión: alcanza con lo ya cargado */ }
+                if (await _depiRechaza({ fecha: fechaSnap, boxId: _mreg_boxPresel.id, ini: _iniN, fin: _finN })) return;
                 const _sup = _superposicionesEnBox({ fecha: fechaSnap, boxId: _mreg_boxPresel.id, ini: _iniN, fin: _finN, extra: _remotas });
                 if (_sup.hay) {
                     const seguir = await _confirmarSuperposicion({
@@ -8612,6 +8678,8 @@
         // Libera los bloqueos de horario del día viejo (los de este turno) y crea
         // los del nuevo, igual que el alta manual. Queda en Movimientos.
         async function _reprogramarReserva(reserva, dest) {
+            { const _i = aMin(normalizarHora(dest.hora)); const _d = Number(reserva.duracionMinutos) > 0 ? Number(reserva.duracionMinutos) : 30;
+              if (await _depiRechaza({ fecha: dest.fecha, boxId: dest.boxId, ini: _i, fin: _i + _d })) return false; }
             try {
                 mostrarLoader(true);
                 const antes = { fecha: reserva.fecha, hora: normalizarHora(reserva.hora), box: _grilla_boxDeReserva(reserva) || null };
@@ -19014,6 +19082,10 @@ li.letra:first-child { padding-top: 0; }
         };
 
         window.grillaAbrirRegistro = (hora, boxId) => {
+            if (boxId === _depiBoxId() && _depiGrilla.fecha === _grilla_fecha && _depiActivoGrilla()) {
+                const _m = aMin(normalizarHora(hora)); const _c = DISP.conflictoTratamiento(_depiOcupacionGrilla(), _m, _m + PASO_GRILLA);
+                if (_c) { window.mimarAviso({ titulo: 'Horario reservado para depilación', texto: _c.texto + ' Su gestión se realiza desde la agenda de depilación.' }); return; }
+            }
             const box = GRILLA_BOXES.find(b => b.id === boxId);
             _mreg_boxPresel = box || null;
             registrarReservaManual(_grilla_fecha, hora);
@@ -19566,6 +19638,8 @@ li.letra:first-child { padding-top: 0; }
                 .filter(x => esReservaActiva(x) && x.fecha === r.fecha && _grilla_boxDeReserva(x) === nuevoBoxId && x.id !== reservaId)
                 .map(x => { const i = aMin(normalizarHora(x.hora)); return { id: x.id, ini: i, fin: i + _durMov(x), x }; })
                 .filter(t => Number.isFinite(t.ini));
+            // Box de depilación: nunca se pisa su jornada ni sus turnos.
+            if (await _depiRechaza({ fecha: r.fecha, boxId: nuevoBoxId, ini: _iniMov, fin: _iniMov + _durMov(r) })) return false;
             // Si se pisa con otro turno (o un bloqueo) del box destino, se avisa y
             // decide la administradora; quien ya mostró el aviso pasa { forzar: true }.
             if (!opciones.forzar) {
@@ -19716,6 +19790,11 @@ li.letra:first-child { padding-top: 0; }
 
             // Reservas del día
             const del_dia = todasLasReservas.filter(r => esReservaActiva(r) && r.fecha === _grilla_fecha);
+            // Depilación en su box (jornada reservada + turnos, sin datos personales).
+            _depiAsegurarDia(_grilla_fecha);
+            const _depiBox = _depiBoxId();
+            const _depiOc = _depiGrilla.fecha === _grilla_fecha ? _depiOcupacionGrilla() : DISP.ocupacionBox(null, []);
+            const _depiRotulo = new Set();
 
             // Helper: minutos desde medianoche
             const _toMin = h => { const [hh,mm]=(h||'00:00').split(':').map(Number); return hh*60+mm; };
@@ -19764,6 +19843,7 @@ li.letra:first-child { padding-top: 0; }
                 if (!Number.isFinite(ini)) return;
                 _turnosPorBox.get(b).push({ id: r.id, ini, fin: ini + _durGrilla(r), res: r });
             });
+            if (_turnosPorBox.has(_depiBox)) _depiOc.turnos.forEach(t => _turnosPorBox.get(_depiBox).push({ id: 'depi_' + t.id, ini: t.ini, fin: t.fin, depi: true }));
             const _porBox = (mapa) => {
                 const m = new Map(GRILLA_BOXES.map(b => [b.id, []]));
                 mapa.forEach(v => { if (m.has(v.boxId)) m.get(v.boxId).push(v); });
@@ -19773,7 +19853,8 @@ li.letra:first-child { padding-top: 0; }
             const _desbloqueos = _porBox(_grilla_adminUnblocks);
             const _franjas = franjasDelDia(_grillaHorarioConfig, dayOfWeek);
             const _eventos = [..._turnosPorBox.values()].flat().map(t => ({ ini: t.ini, fin: t.fin }))
-                .concat([..._desbloqueos.values()].flat().map(intervaloBloqueo));
+                .concat([..._desbloqueos.values()].flat().map(intervaloBloqueo))
+                .concat(_turnosPorBox.has(_depiBox) ? _depiOc.jornada.map(x => ({ ini: x.ini, fin: x.fin })) : []);
             const _grFilas = generarFilas({ franjas: _franjas, eventos: _eventos, extra: _grilla_extraSlots });
             _grillaFilasActuales = _grFilas;
             const _grupoQueEmpieza = new Map(); // `${boxId}|${índice de fila}` → grupo
@@ -19782,6 +19863,12 @@ li.letra:first-child { padding-top: 0; }
 
             // Tarjeta de un turno dentro de su celda (posición proporcional).
             const _tarjetaTurnoHtml = (it) => {
+                if (it.depi) {
+                    const pos = `--t:${(it.top * 100).toFixed(3)}%;--b:${(it.bottom * 100).toFixed(3)}%;--l:${(it.carril / it.carriles * 100).toFixed(3)}%;--w:${(100 / it.carriles).toFixed(3)}%`;
+                    const dur = it.fin - it.ini; const hI = etiquetaHora(it.ini), hF = etiquetaHora(it.fin);
+                    return `<div class="grilla-celda-ocupada grilla-tarjeta-turno gr-depi-turno gr-det-${dur <= 15 ? 1 : dur <= 25 ? 3 : 6}" style="${pos}" role="note" tabindex="0" title="Horario reservado para depilación. Su gestión se realiza desde la agenda de depilación." aria-label="Depilación de ${hI} a ${hF}: horario ocupado. Su gestión se realiza desde la agenda de depilación.">
+                        <span class="gdt-t">DEPILACIÓN 🔒</span><span class="gdt-h">${hI} — ${hF}</span><span class="gdt-s">Horario ocupado</span></div>`;
+                }
                 const res = it.res;
                 const dur = it.fin - it.ini;
                 // Nivel de detalle según la duración (la tarjeta no estira la fila).
@@ -19796,6 +19883,7 @@ li.letra:first-child { padding-top: 0; }
                 // La nota GENERAL de la paciente (clients/{dni}.notas) NO se
                 // muestra acá: es por paciente, no por turno (ver Pacientes).
                 const notaCls = notaRapida ? ' gc-con-nota' : '';
+                const _confDepi = _grilla_boxDeReserva(res) === _depiBox ? DISP.conflictoTratamiento(_depiOc, it.ini, it.fin) : null;
                 let circHtml = '';
                 if (circ?.isTarget) circHtml += `<span class="gc-ya-sede">↪ ya en sede</span>`;
                 if (circ?.nextBox) {
@@ -19819,6 +19907,7 @@ li.letra:first-child { padding-top: 0; }
                             ${res.esperaConfirmacion ? `<span class="gc-espera-tag">🔴 Espera confirmación</span>` : ''}
                             ${notaRapida ? `<span class="gc-nota-tag">📝 ${escapeHtml(notaRapida)}</span>` : ''}
                             ${circHtml}
+                            ${_confDepi ? `<span class="gc-depi-conf" title="${escapeHtml(_confDepi.texto)} Reprogramalo o movelo a otro box.">⚠ Choca con depilación</span>` : ''}
                         </div>
                         <div class="card-bottom-footer">
                             ${_grillaQuickActionsHtml(res)}
@@ -19863,6 +19952,11 @@ li.letra:first-child { padding-top: 0; }
                         filaConInicio = true;
                         inner = grupo.items.map(_tarjetaTurnoHtml).join('');
                         estadoCls = ' gr-ocupada';
+                    } else if (box.id === _depiBox && _depiOc.jornada.some(x => x.ini < min + PASO_GRILLA && min < x.fin)) {
+                        const _fr = _depiOc.jornada.find(x => x.ini < min + PASO_GRILLA && min < x.fin);
+                        const _k = _fr.ini + '-' + _fr.fin; const _prim = !_depiRotulo.has(_k); _depiRotulo.add(_k);
+                        inner = `<div class="grilla-celda-depi" title="Horario reservado para depilación. Su gestión se realiza desde la agenda de depilación.">${_prim ? `<span class="gcd-ico" aria-hidden="true">🔒</span><span class="gcd-txt">Reservado para depilación</span><span class="gcd-h">${etiquetaHora(_fr.ini)} — ${etiquetaHora(_fr.fin)}</span>` : ''}</div>`;
+                        estadoCls = ' gr-depi';
                     } else if (bloqueosDeFila(_bloqueos.get(box.id), min).length) {
                         inner = `<div class="grilla-celda-bloq" onclick="grillaSlotBloqueadoClick('${hora}','${box.id}')" title="Bloqueado · tocá para desbloquear o agendar">
                             <span class="gcb-ico">🔒</span><span class="gcb-txt">Bloqueado</span>

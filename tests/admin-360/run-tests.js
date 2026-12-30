@@ -31,7 +31,7 @@ globalThis.confirm = w.confirm; globalThis.alert = w.alert;
 
 let src = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
 src = src.replace('from "/js/firebase-web.js"', `from "${pathToFileURL(path.join(__dirname, 'fake-firebase-admin.js')).href}"`)
-         .replace(/from "\/js\/([\w-]+\.js)"/g, (_, f) => `from "${pathToFileURL(path.join(ESPEJO, 'js', f)).href}"`);
+         .replace(/from "\/js\/([\w-]+\.js)(?:\?[^"]*)?"/g, (_, f) => `from "${pathToFileURL(path.join(ESPEJO, 'js', f)).href}"`);
 const gen = path.join(__dirname, '_admin.generated.mjs');
 fs.writeFileSync(gen, src);
 const fb = await import('./fake-firebase-admin.js');

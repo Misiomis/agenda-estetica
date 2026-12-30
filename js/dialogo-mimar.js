@@ -94,7 +94,7 @@
       if (inp) inp.addEventListener('input', () => { err.textContent = ''; });
       document.addEventListener('keydown', tecla, true);
       document.body.appendChild(fondo);
-      (inp || fondo.querySelector(tono === 'peligro' ? '.mdlg-no' : '.mdlg-si')).focus();
+      (inp || fondo.querySelector(tono === 'peligro' ? '.mdlg-no' : '.mdlg-si') || fondo.querySelector('.mdlg-si')).focus();
       if (inp && inp.select) inp.select();
     });
   }

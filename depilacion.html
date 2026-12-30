@@ -843,7 +843,8 @@ window.toggleAbrDetalles = function() {
 </div>
 
 <script type="module">
-import { auth, db, onAuthStateChanged, collection, getDocs, doc, addDoc, setDoc, getDoc, query, where, serverTimestamp, onSnapshot } from "/js/firebase-web.js";
+import { auth, db, onAuthStateChanged, collection, getDocs, doc, addDoc, setDoc, getDoc, query, where, serverTimestamp, onSnapshot, runTransaction } from "/js/firebase-web.js";
+import * as DISP from "/js/disponibilidad-depi.js?v=20261231";
 import "/js/mimar-sesion.js";
 import { COMBOS_DEPI, preciosEfectivos, formatPrecio, precioTarjeta, recargoDe, normalizarConfigPago, textoLeyenda, pctTxt } from "/js/precios-depi.js?v=20261231";
 
@@ -855,7 +856,16 @@ const TODOS_HORARIOS = ['07:30','08:00','08:30','09:00','09:30','10:00','10:30',
                         '15:30','16:00','16:30','17:00','17:30','18:00','18:30','19:00',
                         '19:30','20:00','20:30','21:00','21:30','22:00'];
 const DEPI_DIAS = new Set([0,1,2,3,4,5,6]);
-const _slotsParaDia = () => TODOS_HORARIOS;
+// Gestión de disponibilidad (disponibilidadDepi): desde que rige, cada día
+// ofrece solo los horarios de su jornada que no están bloqueados. Antes de
+// esa fecha (o si todavía no se puede leer) rige el sistema anterior.
+let _cfgDispo=null, _diasDispo=new Map(), _resIntervalos=new Map(), _candados=new Map();
+const _nuevo=(f)=>_diasDispo.has(f)||!!(_cfgDispo&&DISP.esFecha(_cfgDispo.modeloDesde)&&f>=_cfgDispo.modeloDesde);
+const _slotsParaDia = (f) => (f&&_nuevo(f)) ? DISP.slotsReservables(DISP.estadoDia(_diasDispo.get(f)||null).libres) : TODOS_HORARIOS;
+// Horarios de 30 min que ocupa un turno [hora, hora + duración).
+const _slotsDeTurno=(hora,dur)=>{const ini=DISP.aMin(hora);if(!Number.isFinite(ini))return[];const out=[];for(let m=Math.floor(ini/30)*30;m<ini+(Number(dur)>0?Number(dur):60);m+=30)out.push(DISP.aHora(m));return out;};
+const _ocupadasNuevo=(f)=>{const s=new Set();(_resIntervalos.get(f)||[]).forEach(r=>_slotsDeTurno(r.hora,r.dur).forEach(h=>s.add(h)));(_candados.get(f)||new Set()).forEach(h=>s.add(h));return s;};
+const _bloq=(f,h)=>_nuevo(f)?_ocupadasNuevo(f).has(h):bloqueosHorarios.has(keyBloqueo(f,h));
 const SLOTS_DIA = TODOS_HORARIOS;
 const normalizarHora = (hora) => {
     const txt = (hora||"").toString().replace(/\s*hs$/i,"").trim();
@@ -1017,30 +1027,35 @@ async function cargarReservasMes(){
     const mesStr=`${y}-${String(m+1).padStart(2,"0")}`;
     try{
         const snap=await getDocs(query(collection(db,"reservasDepi"),where("fecha",">=",mesStr+"-01"),where("fecha","<=",mesStr+"-31")));
-        reservasPorFecha=new Map();
+        reservasPorFecha=new Map();_resIntervalos=new Map();
         snap.forEach(d=>{
             const dat=d.data();if(!dat.fecha||!dat.hora)return;
             if(!esReservaActiva(dat))return;
             const h=normalizarHora(dat.hora);if(!h)return;
             if(!reservasPorFecha.has(dat.fecha))reservasPorFecha.set(dat.fecha,new Set());
             reservasPorFecha.get(dat.fecha).add(h);
+            if(!_resIntervalos.has(dat.fecha))_resIntervalos.set(dat.fecha,[]);
+            _resIntervalos.get(dat.fecha).push({hora:h,dur:dat.duracionMinutos});
         });
     }catch(e){console.warn("cargarReservasMes:",e?.code||e?.message);}
 }
 const obtenerHorasOcupadas=async(fStr)=>{
     const horas=new Set();
     const snap=await getDocs(query(collection(db,"reservasDepi"),where("fecha","==",fStr)));
-    snap.forEach(d=>{const dat=d.data()||{};if(!esReservaActiva(dat))return;const h=normalizarHora(dat.hora||"");if(h)horas.add(h);});
+    const nuevo=_nuevo(fStr);
+    snap.forEach(d=>{const dat=d.data()||{};if(!esReservaActiva(dat))return;const h=normalizarHora(dat.hora||"");if(!h)return;if(nuevo)_slotsDeTurno(h,dat.duracionMinutos).forEach(x=>horas.add(x));else horas.add(h);});
+    if(nuevo){(_candados.get(fStr)||new Set()).forEach(h=>horas.add(h));return [...horas].sort((a,b)=>a.localeCompare(b));}
     bloqueosHorarios.forEach((blq)=>{if((blq?.fecha||"")!==fStr)return;const h=normalizarHora(blq.hora||"");if(h)horas.add(h);});
     return [...horas].sort((a,b)=>a.localeCompare(b));
 };
 function procesarExcepciones(snapshot){
-    excepciones={};bloqueosHorarios=new Map();desbloqueosTardios=new Set();
+    excepciones={};bloqueosHorarios=new Map();desbloqueosTardios=new Set();_candados=new Map();
     snapshot.forEach(docSnap=>{
         const data=docSnap.data()||{};
         const idEsFecha=/^\d{4}-\d{2}-\d{2}$/.test(docSnap.id);
         const fechaEx=((data.fecha||"")||(idEsFecha?docSnap.id:"")).toString();
         const horaEx=normalizarHora(data.hora||data.hour||"");
+        if((data.tipo==='reserva'||data.tipo==='extension')&&fechaEx&&horaEx&&data.active!==false){if(!_candados.has(fechaEx))_candados.set(fechaEx,new Set());_candados.get(fechaEx).add(horaEx);}
         if(data.tipo==='desbloq_tardio'&&fechaEx&&horaEx){desbloqueosTardios.add(keyBloqueo(fechaEx,horaEx));return;}
         const activo=data.active!==false;
         const esBloqueo=data.type==="blocked"||data.blocked===true||data.bloqueado===true||data.tipo==='slot';
@@ -1055,6 +1070,10 @@ async function cargarDatos(){
         procesarExcepciones(snapshot);renderCalendario();
         if(fechaSeleccionada)await cargarHorarios(fechaAString(fechaSeleccionada));
     });
+    const _refrescarDispo=async()=>{renderCalendario();if(fechaSeleccionada)await cargarHorarios(fechaAString(fechaSeleccionada));};
+    onSnapshot(doc(db,"disponibilidadDepi","_config"),(s)=>{_cfgDispo=s.exists()?s.data():null;_refrescarDispo();},()=>{_cfgDispo=null;});
+    const _hoyDispo=(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;})();
+    onSnapshot(query(collection(db,"disponibilidadDepi"),where("fecha",">=",_hoyDispo)),(snap)=>{const m=new Map();snap.forEach(d=>{const x=d.data();if(x&&x.fecha)m.set(x.fecha,x);});_diasDispo=m;_refrescarDispo();},()=>{_diasDispo=new Map();});
     onSnapshot(doc(db,"configuracion","bloqueos"),async(snap)=>{
         if(snap.exists()){const bd=snap.data();mesesBloqueados=new Set(Array.isArray(bd.meses)?bd.meses:[]);rangosDiasBloqueados=Array.isArray(bd.rangos)?bd.rangos.filter(r=>r.desde&&r.hasta):[];}
         else{mesesBloqueados=new Set();rangosDiasBloqueados=[];}
@@ -1063,9 +1082,10 @@ async function cargarDatos(){
     await cargarReservasMes();renderCalendario();
 }
 const esDiaBloqueadoPorAdmin=(fStr)=>rangosDiasBloqueados.some(r=>fStr>=r.desde&&fStr<=r.hasta);
-const slotsTomadosDia=(fStr)=>{const res=reservasPorFecha.get(fStr)||new Set();let blocks=0;bloqueosHorarios.forEach((_,k)=>{if(k.startsWith(fStr+"|"))blocks++;});return res.size+blocks;};
+const slotsTomadosDia=(fStr)=>{if(_nuevo(fStr)){const sl=_slotsParaDia(fStr),oc=_ocupadasNuevo(fStr);return sl.filter(h=>oc.has(h)).length;}const res=reservasPorFecha.get(fStr)||new Set();let blocks=0;bloqueosHorarios.forEach((_,k)=>{if(k.startsWith(fStr+"|"))blocks++;});return res.size+blocks;};
 const esDiaLleno=(fStr)=>{
     const res=reservasPorFecha.get(fStr)||new Set();
+    if(_nuevo(fStr))return _slotsParaDia(fStr).every(hora=>_bloq(fStr,hora));
     return TODOS_HORARIOS.every(hora=>res.has(hora)||bloqueosHorarios.has(keyBloqueo(fStr,hora)));
 };
 
@@ -1091,7 +1111,8 @@ function renderCalendario(){
         const f=new Date(y,m,d);f.setHours(0,0,0,0);
         const div=document.createElement("div");div.className="dia";div.innerText=d;
         if(f<hoy)div.classList.add("pasado");
-        else if(excepciones[fStr]){div.classList.add("bloqueado");div.onclick=()=>mostrarAviso("Cerrado",excepciones[fStr]);}
+        else if(_nuevo(fStr)&&!_slotsParaDia(fStr).length){div.classList.add("bloqueado");div.onclick=()=>mostrarAviso("Sin turnos","No hay turnos de depilación disponibles este día. Probá con otro día 🌿");}
+        else if(!_nuevo(fStr)&&excepciones[fStr]){div.classList.add("bloqueado");div.onclick=()=>mostrarAviso("Cerrado",excepciones[fStr]);}
         else if(esDiaLleno(fStr)){div.classList.add("lleno");div.onclick=()=>mostrarAviso("Sin cupos","No hay turnos disponibles para este día. Probá con otro día 🌿");}
         else{const tomados=slotsTomadosDia(fStr);div.classList.add(tomados>0?"dia-parcial":"dia-libre");div.onclick=()=>seleccionarDia(f,fStr,div);}
         cont.appendChild(div);
@@ -1106,11 +1127,11 @@ async function cargarHorarios(fStr){
     const cont=document.getElementById("horarios");
     horaSeleccionada=null;document.getElementById("reservarBtn").disabled=true;actualizarResumen();
     cont.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:16px;color:rgba(165,205,188,0.45);font-size:13px;">Buscando turnos...</div>`;
-    if(excepciones[fStr]){cont.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:16px;color:rgba(255,120,120,0.70);font-size:13px;">Día cerrado: ${excepciones[fStr]}</div>`;return;}
+    if(!_nuevo(fStr)&&excepciones[fStr]){cont.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:16px;color:rgba(255,120,120,0.70);font-size:13px;">Día cerrado: ${excepciones[fStr]}</div>`;return;}
     const ocupados=await obtenerHorasOcupadas(fStr);cont.innerHTML="";
     let addedCount=0;
-    TODOS_HORARIOS.forEach((hora)=>{
-        const bloqueado=bloqueosHorarios.has(keyBloqueo(fStr,hora));const ocupado=ocupados.includes(hora);
+    _slotsParaDia(fStr).forEach((hora)=>{
+        const bloqueado=_bloq(fStr,hora);const ocupado=ocupados.includes(hora);
         if(bloqueado||ocupado) return; // solo mostrar slots libres
         const div=document.createElement("div");div.className="hora";div.innerText=hora;div.style.animationDelay=`${Math.min(addedCount*40,400)}ms`;
         div.onclick=()=>{horaSeleccionada=hora;document.querySelectorAll(".hora").forEach(e=>e.classList.remove("selected"));div.classList.add("selected");actualizarResumen();document.getElementById("reservarBtn").disabled=false;};
@@ -1262,7 +1283,7 @@ window.irPaso2=function(){
         const _reservasHoy2=reservasPorFecha.get(_fStr2)||new Set();
         for(let _i=1;_i<_slotsNecCombo;_i++){
             const _horaExt2=_slotsHoy2[_idxCombo+_i];
-            if(!_horaExt2||_reservasHoy2.has(_horaExt2)||bloqueosHorarios.has(keyBloqueo(_fStr2,_horaExt2))){
+            if(!_horaExt2||DISP.aMin(_horaExt2)!==DISP.aMin(normalizarHora(horaSeleccionada))+30*_i||_reservasHoy2.has(_horaExt2)||_bloq(_fStr2,_horaExt2)){
                 alertCampo("comboSelectGrid",`Este horario no tiene espacio para el tratamiento elegido (${_durMinCombo} min). Por favor elegí un horario más temprano para que entre la sesión completa 💜`);
                 return;
             }
@@ -1341,19 +1362,19 @@ window.confirmarDepi=async function(){
         if(idxBase===-1){mostrarAviso("Error","Horario inválido. Por favor elegí otro turno.");btn.disabled=false;btn.textContent="Confirmar turno";return;}
         // Anti double-booking: lee Firestore fresco
         const ocupadosAhora=await obtenerHorasOcupadas(fStr);
-        if(ocupadosAhora.includes(horaNorm)||bloqueosHorarios.has(keyBloqueo(fStr,horaNorm))){
+        if(ocupadosAhora.includes(horaNorm)||_bloq(fStr,horaNorm)){
             mostrarAviso("Horario no disponible","Este turno acaba de ser tomado. Por favor elegí otro horario.");
             btn.disabled=false;btn.textContent="Confirmar turno";return;
         }
         // Verificar que todos los slots consecutivos necesarios estén libres
         for(let i=1;i<slotsNecesarios;i++){
             const horaExt=slotsHoy[idxBase+i];
-            if(!horaExt||ocupadosAhora.includes(horaExt)||bloqueosHorarios.has(keyBloqueo(fStr,horaExt))){
+            if(!horaExt||DISP.aMin(horaExt)!==DISP.aMin(horaNorm)+30*i||ocupadosAhora.includes(horaExt)||_bloq(fStr,horaExt)){
                 mostrarAviso("Sin espacio disponible",`El tratamiento "${comboSeleccionado.nombre}" dura ${durMin} minutos y necesita que el horario siguiente también esté libre.\n\nTe sugerimos elegir un horario más temprano, o escribinos por WhatsApp y buscamos juntas el momento ideal para tu sesión 💜`);
                 btn.disabled=false;btn.textContent="Confirmar turno";return;
             }
         }
-        const reservaRef=await addDoc(collection(db,"reservasDepi"),{
+        const _datosReserva={
             cliente:nombre,clienteNombre:nombre,nombre,title:nombre,displayName:nombre,
             phone:telefono,telefono,dni:dniRaw,
             servicio:comboSeleccionado.nombre,
@@ -1370,7 +1391,33 @@ window.confirmarDepi=async function(){
             duracionMinutos:durMin,reminderSent:false,
             creadoPor:"paciente_web",
             timestamp:serverTimestamp(),createdAt:serverTimestamp()
-        });
+        };
+        let reservaRef;
+        if(_nuevo(fStr)){
+            // Sistema nuevo: la reserva y el candado de cada horario se guardan
+            // juntos (todo o nada). Si otra persona tomó el horario un instante
+            // antes, la transacción falla y no queda nada a medias.
+            const horasTurno=[];for(let i=0;i<slotsNecesarios;i++)horasTurno.push(slotsHoy[idxBase+i]);
+            reservaRef=doc(collection(db,"reservasDepi"));
+            try{
+                await runTransaction(db,async(tx)=>{
+                    const dSnap=await tx.get(doc(db,"disponibilidadDepi",fStr));
+                    const libres=DISP.slotsReservables(DISP.estadoDia(dSnap.exists()?dSnap.data():null).libres);
+                    if(horasTurno.some(h=>!libres.includes(h)))throw Object.assign(new Error("no disponible"),{code:"no-disponible"});
+                    const lockRefs=horasTurno.map(h=>doc(db,"calendarExceptionsDepi",`dlock_${fStr}_${h.replace(':','')}`));
+                    for(const r of lockRefs){const ls=await tx.get(r);if(ls.exists())throw Object.assign(new Error("tomado"),{code:"tomado"});}
+                    tx.set(reservaRef,_datosReserva);
+                    lockRefs.forEach((r,i)=>tx.set(r,{fecha:fStr,hora:horasTurno[i],blocked:true,tipo:i===0?'reserva':'extension',reservaId:reservaRef.id,updatedAt:serverTimestamp()}));
+                });
+            }catch(eTx){
+                console.warn("reserva depi:",eTx?.code||eTx?.message);
+                mostrarAviso("Horario no disponible",eTx?.code==="no-disponible"?"Este horario ya no está disponible. Por favor elegí otro 💜":"Este turno acaba de ser tomado. Por favor elegí otro horario.");
+                btn.disabled=false;btn.textContent="Confirmar turno";
+                await cargarReservasMes();renderCalendario();await cargarHorarios(fStr);
+                return;
+            }
+        }else{
+        reservaRef=await addDoc(collection(db,"reservasDepi"),_datosReserva);
         // Bloquear TODOS los slots que ocupa el turno (mismo ID que usa el admin para coherencia)
         for(let i=0;i<slotsNecesarios;i++){
             const horaSlot=slotsHoy[idxBase+i];
@@ -1378,6 +1425,7 @@ window.confirmarDepi=async function(){
             const docId=`depi_${fStr}_${horaSlot.replace(':','')}`;
             const tipoBlq=i===0?'reserva':'extension';
             setDoc(doc(db,"calendarExceptionsDepi",docId),{fecha:fStr,hora:horaSlot,blocked:true,tipo:tipoBlq,reservaId:reservaRef.id,updatedAt:serverTimestamp()}).catch(()=>{});
+        }
         }
         // Actualizar perfil cliente
         setDoc(doc(db,"clients",dniRaw),{dni:dniRaw,nombre,fullName:nombre,domicilio,telefono,email:email||null,fechaNacimiento:fechaNac,edad,updatedAt:serverTimestamp()},{merge:true}).catch(()=>{});

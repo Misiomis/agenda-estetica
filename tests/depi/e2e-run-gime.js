@@ -24,7 +24,8 @@ window.confirm = () => true;
 
 const scriptMatch = html.match(/<script type="module">([\s\S]*?)<\/script>/);
 if (!scriptMatch) throw new Error("No se encontró el <script type=\"module\"> en admin-depi-gime.html");
-let scriptSrc = scriptMatch[1].replace('from "/js/firebase-web.js"', 'from "./fake-firebase-web.js"');
+let scriptSrc = scriptMatch[1].replace('from "/js/firebase-web.js"', 'from "./fake-firebase-web.js"')
+    .replace(/from "\/js\/([\w-]+\.js)(\?[^"]*)?"/g, (_, f) => 'from "' + new URL('../../js/' + f, import.meta.url).href + '"');
 const scriptPath = path.join(__dirname, "_admin-depi-gime-page.generated.mjs");
 fs.writeFileSync(scriptPath, scriptSrc);
 

@@ -135,3 +135,18 @@ export async function signInWithEmailAndPassword(_auth, email, password) {
 export async function signOut(_auth) {
   calls.signOutCalls++;
 }
+
+// Tiempo real / transacciones (mínimo): no consumen la cola de errores forzados.
+export function onSnapshot(ref, cb, onErr) {
+  setTimeout(() => {
+    try {
+      if (ref.__type === 'doc') { const data = calls.store.get(clave(ref)); cb(fakeDocSnap(!!data, ref.id, data || null)); return; }
+      const docs = [];
+      for (const [k, data] of calls.store.entries()) { const p = k.slice(0, k.lastIndexOf('/')); if (p !== ref.path) continue; const id = k.slice(k.lastIndexOf('/') + 1); docs.push({ id, data: () => data, ref: { __type: 'doc', path: p, id } }); }
+      cb({ forEach(fn) { docs.forEach(fn); }, docs, size: docs.length, docChanges: () => [] });
+    } catch (e) { if (onErr) onErr(e); }
+  }, 0);
+  return () => {};
+}
+export async function runTransaction(_db, fn) { return fn({ get: getDoc, set: setDoc, update: updateDoc, delete: deleteDoc }); }
+export function writeBatch() { const ops = []; return { set: (r, d, o) => ops.push(() => setDoc(r, d, o)), update: (r, d) => ops.push(() => updateDoc(r, d)), delete: (r) => ops.push(() => deleteDoc(r)), commit: async () => { for (const op of ops) await op(); } }; }

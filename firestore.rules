@@ -15,6 +15,47 @@ service cloud.firestore {
          || request.auth.token.email == "gimenadepi@gmail.com");
     }
 
+    // ── Disponibilidad de depilación (ver match /disponibilidadDepi) ──
+    function _rutaDispo(id) { return /databases/$(database)/documents/disponibilidadDepi/$(id); }
+    function _fechaOk(f) { return f is string && f.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function _horaOk(h) { return h is string && h.matches('^[0-9]{2}:[0-9]{2}$'); }
+    function _modeloDepiActivo(f) {
+      return exists(_rutaDispo(f))
+        || (exists(_rutaDispo('_config'))
+            && get(_rutaDispo('_config')).data.get('modeloDesde', '') is string
+            && get(_rutaDispo('_config')).data.get('modeloDesde', '') != ''
+            && f >= get(_rutaDispo('_config')).data.get('modeloDesde', ''));
+    }
+    function _slotDepiLibre(f, h) {
+      return exists(_rutaDispo(f)) && get(_rutaDispo(f)).data.get('slots', {}).get(h, false) == true;
+    }
+    function _idCandado(f, h) { return 'dlock_' + f + '_' + h.replace(':', ''); }
+    function _reservaDepiPublicaValida(reservaId) {
+      let d = request.resource.data;
+      return _fechaOk(d.get('fecha', null)) && _horaOk(d.get('hora', null))
+        && (!_modeloDepiActivo(d.fecha) || (
+              _slotDepiLibre(d.fecha, d.hora)
+              && existsAfter(/databases/$(database)/documents/calendarExceptionsDepi/$(_idCandado(d.fecha, d.hora)))
+              && getAfter(/databases/$(database)/documents/calendarExceptionsDepi/$(_idCandado(d.fecha, d.hora))).data.reservaId == reservaId));
+    }
+    function _candadoDepiPublicoValido(excId) {
+      let d = request.resource.data;
+      return d.get('tipo', '') in ['reserva', 'extension']
+        && d.get('reservaId', null) is string
+        && _fechaOk(d.get('fecha', null)) && _horaOk(d.get('hora', null))
+        && existsAfter(/databases/$(database)/documents/reservasDepi/$(d.reservaId))
+        && getAfter(/databases/$(database)/documents/reservasDepi/$(d.reservaId)).data.fecha == d.fecha
+        && (!_modeloDepiActivo(d.fecha) || (excId == _idCandado(d.fecha, d.hora) && _slotDepiLibre(d.fecha, d.hora)));
+    }
+    function _diaDepiValido(fecha, versionEsperada) {
+      let d = request.resource.data;
+      return fecha == '_config'
+        || (_fechaOk(fecha) && d.fecha == fecha
+            && d.franjas is list && d.bloqueos is list && d.slots is map
+            && d.version == versionEsperada
+            && d.actualizadoPor == request.auth.token.email);
+    }
+
     function noCambiaCamposAdmin() {
       return !(request.resource.data.diff(resource.data).affectedKeys()
                .hasAny(['membershipActive', 'membresia', 'hoursBalance', 'role', 'planificacion']));
@@ -161,7 +202,13 @@ service cloud.firestore {
     // cualquiera en internet podía borrar o alterar cualquier turno).
     match /reservasDepi/{reservaId} {
       allow read:   if true;
-      allow create: if true;
+      // La paciente reserva sin login. Desde que rige la Gestión de
+      // disponibilidad (disponibilidadDepi), el horario tiene que estar
+      // habilitado y no bloqueado, y la reserva se crea en la MISMA
+      // transacción que el candado del horario (dlock_…): dos personas no
+      // pueden quedarse con el mismo turno. Antes de esa fecha rige el
+      // sistema anterior sin cambios.
+      allow create: if esAdminDepi() || _reservaDepiPublicaValida(reservaId);
       allow update, delete: if esAdminDepi();
     }
 
@@ -170,8 +217,32 @@ service cloud.firestore {
     // (liberar un bloqueo, desbloquear un día) requiere esAdminDepi().
     match /calendarExceptionsDepi/{excId} {
       allow read:   if true;
-      allow create: if true;
+      // Público: solo el candado del horario de SU reserva (tipo reserva /
+      // extension, ligado a una reserva que existe con la misma fecha). Ya no
+      // se pueden crear bloqueos, desbloqueos ni días desde afuera.
+      allow create: if esAdminDepi() || _candadoDepiPublicoValido(excId);
       allow update, delete: if esAdminDepi();
+    }
+
+    // ── Gestión de disponibilidad de depilación ──
+    // disponibilidadDepi/{AAAA-MM-DD}: jornada (franjas, reserva el Box 5),
+    // bloqueos internos y slots reservables derivados. _config: desde qué
+    // fecha rige y qué box usa depilación. Solo el equipo de depilación
+    // escribe; cada escritura sube la versión en 1 (control de concurrencia
+    // en el servidor) y nunca se borra un día.
+    match /disponibilidadDepi/{fecha} {
+      allow read: if true;
+      allow create: if esAdminDepi() && _diaDepiValido(fecha, 1);
+      allow update: if esAdminDepi() && _diaDepiValido(fecha, resource.data.get('version', 0) + 1);
+      allow delete: if false;
+    }
+    // Historial de cambios de disponibilidad: solo se agrega; lo único que se
+    // puede marcar después es que una operación se deshizo.
+    match /historialDisponibilidadDepi/{histId} {
+      allow read:   if esAdminDepi();
+      allow create: if esAdminDepi() && request.resource.data.por == request.auth.token.email;
+      allow update: if esAdminDepi() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deshecha', 'deshechaEn', 'deshechaPor']);
+      allow delete: if false;
     }
 
     // Configuración de combos (duraciones, precios)
