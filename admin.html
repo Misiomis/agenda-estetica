@@ -798,9 +798,8 @@
         .cc-kpi-revisar .cc-kpi-n { color: var(--warning); }
         .cc-kpi-pago .cc-kpi-n { color: var(--success); }
         .cc-kpi-sininfo .cc-kpi-n { color: var(--ink-soft); }
-        .cc-kpi-membresia .cc-kpi-n { color: #6B5AA8; }
-        .cc-kpi-ocasional .cc-kpi-n { color: var(--gold); }
-        .cc-kpi-entrando .cc-kpi-n { color: var(--info); }
+        .cc-kpi-activo .cc-kpi-n { color: var(--forest); }
+        .cc-kpi-inactivo .cc-kpi-n { color: var(--ink-soft); }
         .cc-kpi-pagotrat .cc-kpi-n { color: var(--success); }
         .cc-filtros { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
         .cc-select { padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 13px; font-family: inherit; outline: none; cursor: pointer; }
@@ -833,9 +832,8 @@
         .cc-tc-group { display: flex; gap: 5px; flex-wrap: wrap; }
         .cc-tc-btn { padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.15s; white-space: nowrap; }
         .cc-tc-btn:hover { border-color: var(--sage); color: var(--ink); }
-        .cc-tc-membresia { background: #EAE4F5; border-color: #CBB9E8; color: #6B5AA8; }
-        .cc-tc-ocasional { background: var(--gold-soft); border-color: #E0C989; color: var(--gold); }
-        .cc-tc-entrando { background: var(--info-soft); border-color: #C3D2E5; color: var(--info); }
+        .cc-tc-activo { background: var(--sage-soft, #EEF3EE); border-color: #B9CDBE; color: var(--forest); }
+        .cc-tc-inactivo { background: #F1F1EF; border-color: #D5D7D3; color: var(--ink-soft); }
         .cc-pago-group { display: flex; gap: 5px; }
         .cc-pago-btn { padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.15s; }
         .cc-pago-btn:hover { border-color: var(--sage); color: var(--ink); }
@@ -3816,15 +3814,10 @@
                     <div id="sugerenciasPaciente" style="display:none; position:absolute; top:calc(100% + 2px); left:0; right:0; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-lg); z-index:200; max-height:220px; overflow-y:auto;"></div>
                 </div>
                 <div class="filtros-advanced dir-filtros" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom:12px;">
-                    <select id="filtroTipoCliente" class="select-input" onchange="filtrarListadoClientes()">
-                        <option value="todos">Todos los pacientes</option>
-                        <option value="membresia">Solo membresía</option>
-                        <option value="ocasional">Solo ocasionales</option>
-                    </select>
                     <select id="filtroActividadCliente" class="select-input" onchange="filtrarListadoClientes()">
-                        <option value="todos">Cualquier actividad</option>
-                        <option value="activo">Consultar pacientes activos</option>
-                        <option value="inactivo">Consultar pacientes inactivos</option>
+                        <option value="todos">Todos los pacientes</option>
+                        <option value="activo">Activos</option>
+                        <option value="inactivo">Inactivos</option>
                         <option value="cursos">Consultar pacientes de cursos</option>
                     </select>
                     <select id="filtroPlanCliente" class="select-input" onchange="filtrarListadoClientes()" aria-label="Filtrar por disponibilidad y planificación">
@@ -3895,7 +3888,7 @@
                         </div>
                         <div class="cliente-checks">
                             <label><input id="cliActivo" type="checkbox" checked> Activo</label>
-                            <label><input id="cliMembership" type="checkbox"> Membresía activa</label>
+                            <input id="cliMembership" type="checkbox" hidden aria-hidden="true" tabindex="-1">
                             <label><input id="cliConsent" type="checkbox" checked> Consentimiento aceptado</label>
                             <label><input id="cliPolitica" type="checkbox" checked> Política aceptada</label>
                         </div>
@@ -3921,8 +3914,6 @@
                                 </div>
                                 <div class="quick-actions" style="margin-top:8px;">
                                     <button class="btn-mini" onclick="cambiarIdCliente()">Cambiar ID</button>
-                                    <button class="btn-mini" onclick="normalizarMembresiaClientes()">Normalizar membresías</button>
-                                    <button class="btn-mini" onclick="marcarTodasMembresiaTrue()">Todo membresía = true</button>
                                 </div>
                             </div>
                         </details>
@@ -4059,7 +4050,7 @@
                 </div>
                 <div class="detalle-dia-card">
                     <h3 style="margin-top:0">Reporte de Pacientes</h3>
-                    <p style="font-size:14px;">Exporta todos los pacientes en PDF con datos de contacto y estado de membresía.</p>
+                    <p style="font-size:14px;">Exporta todos los pacientes en PDF con datos de contacto y si están activos o inactivos.</p>
                     <button class="btn-export-main" onclick="exportarPacientesPDF()">Descargar pacientes (.pdf)</button>
                     <button class="btn-export-main" id="btnInformeActividad" onclick="exportarInformeActividadPDF()" style="margin-top:10px;">Informe de actividad desde septiembre (.pdf)</button>
                     <p style="font-size:12px;opacity:.65;margin:6px 0 0;">Nuevos por mes, activos del mes actual, en suspensión (sin turnos este mes) e inactivos desde septiembre.</p>
@@ -4386,9 +4377,8 @@
                         </select>
                         <select id="cc-filtro-cliente" class="cc-select" onchange="window.renderControlConsultas()">
                             <option value="todos">Tipo: todos</option>
-                            <option value="membresia">Membresía</option>
-                            <option value="ocasional">Ocasional</option>
-                            <option value="entrando">Entrando</option>
+                            <option value="activo">Activos</option>
+                            <option value="inactivo">Inactivos</option>
                             <option value="sin_asignar">Sin asignar</option>
                         </select>
                         <input type="search" id="cc-busqueda" class="cc-search" placeholder="Buscar nombre..." oninput="window.renderControlConsultas()">
@@ -5944,8 +5934,8 @@
                 if (!membresiaNormalizadaSesion) {
                     membresiaNormalizadaSesion = true;
                     asegurarCampoMembresiaEnFirestore(snapC.docs || [])
-                        .then(n => { if (n > 0) mostrarAviso(`Membresía normalizada en ${n} paciente(s)`); })
-                        .catch(e => console.warn("Normalización membresía:", e));
+                        .then(n => { if (n > 0) console.info('Campos de ficha completados en', n, 'paciente(s)'); })
+                        .catch(e => console.warn("Completar campos de ficha:", e));
                 }
 
                 // ── Actualizar secciones que dependen de datos secundarios ────────
@@ -6849,7 +6839,7 @@
             }
             const pudoRenderizar = runAutoTable(docPdf, {
                 startY: 32,
-                head: [["DNI", "Paciente", "Teléfono", "Email", "Usuario", "Activo", "Tipo", "Horas"]],
+                head: [["DNI", "Paciente", "Teléfono", "Email", "Usuario", "Activo", "Horas"]],
                 body: clientesOrdenados.map((c) => [
                     c.dni || '',
                     c.fullName || '',
@@ -6857,7 +6847,6 @@
                     c.email || '',
                     c.username || '',
                     c.active === false ? 'No' : 'Si',
-                    c.membershipActive ? 'Membresía' : 'Ocasional',
                     String(c.hoursBalance ?? 0)
                 ]),
                 margin: { top: 32, right: 14, bottom: 12, left: 14 },
@@ -9762,7 +9751,7 @@
             // criterio ya usado en la búsqueda de "Cursos".
             cont.innerHTML = coincidencias.map(p =>
                 `<div onmousedown="cargarPacienteDesdeBusqueda('${escapeHtml(p.dni)}')" style="padding:10px 14px; cursor:pointer; border-bottom:1px solid #f0f7f3; font-size:13px">
-                    <strong>${escapeHtml(p.fullName)}</strong> &nbsp;·&nbsp; DNI ${escapeHtml(p.dni)} &nbsp;·&nbsp; Tel. ${escapeHtml(p.phone || 'Sin tel')} &nbsp;·&nbsp; ${p.membershipActive ? 'Membresía' : 'Ocasional'}
+                    <strong>${escapeHtml(p.fullName)}</strong> &nbsp;·&nbsp; DNI ${escapeHtml(p.dni)} &nbsp;·&nbsp; Tel. ${escapeHtml(p.phone || 'Sin tel')}
                 </div>`
             ).join("");
             cont.style.display = "block";
@@ -9865,7 +9854,7 @@
             window._dirFiltrados = filtrados;
 
             if (resumen) {
-                let resumenTxt = `${filtrados.length} paciente(s) · ${filtrados.filter(c => c.membershipActive).length} con membresía activa`;
+                let resumenTxt = `${filtrados.length} paciente(s)`;
                 if (_clasifIndices) {
                     const todos = todasLosPacientes.map(p => _clasificarPaciente(p.dni, _clasifIndices, hoyISO));
                     const nActivos = todos.filter(c => c.estado === 'activo').length;
@@ -9908,9 +9897,6 @@
                         <button onclick="abrirFicha360Dni('${escapeHtml(p.dni || '')}','resumen')" class="p360-btn pri" style="font-size:11px;padding:5px 12px;">📇 Ficha 360°</button>
                         <button onclick="cargarPacienteDesdeBusqueda('${escapeHtml(p.dni || '')}')" class="btn-secondary btn-sm">
                             ✏️ Editar
-                        </button>
-                        <button onclick="toggleMembresiaCliente('${escapeHtml(p.dni || '')}', ${!p.membershipActive})" class="btn-ghost btn-sm">
-                            ${p.membershipActive ? 'Cambiar a Ocasional' : 'Cambiar a Membresía'}
                         </button>
                     </div>
                     ${window.pmTarjetaPaciente ? window.pmTarjetaPaciente(p, { siempre: document.getElementById('filtroActividadCliente')?.value === 'activo' }) : ''}
@@ -10113,16 +10099,13 @@ li.letra:first-child { padding-top: 0; }
         // Estado principal (un solo badge) + datos como grilla de metadatos.
         function _dirMetaHtml(p, clasif, idx) {
             const est = clasif ? clasif.estado : null;
-            const badge = p.membershipActive
-                ? '<span class="dir-badge ok">● Membresía activa</span>'
-                : clasif ? `<span class="dir-badge ${est === 'activo' ? 'ok' : est === 'cursos' ? 'info' : 'neutro'}" title="${escapeHtml(ETIQUETA_MOTIVO_CLASIFICACION[clasif.motivo] || '')}">● ${ETIQUETA_ESTADO_CLASIFICACION[est]}</span>`
-                : (_clasifError ? '<span class="dir-badge warn">● Datos insuficientes</span>' : '<span class="dir-badge neutro">● Ocasional</span>');
+            const badge = clasif ? `<span class="dir-badge ${est === 'activo' ? 'ok' : est === 'cursos' ? 'info' : 'neutro'}" title="${escapeHtml(ETIQUETA_MOTIVO_CLASIFICACION[clasif.motivo] || '')}">● ${ETIQUETA_ESTADO_CLASIFICACION[est]}</span>`
+                : (_clasifError ? '<span class="dir-badge warn">● Datos insuficientes</span>' : '<span class="dir-badge neutro">● Sin datos de actividad</span>');
             const e = idx.get(_p360ClaveDePaciente(p));
             const prox = e && e.proximas.length ? _ghFormatoFecha(e.proximas[0].fecha) : 'Sin turno futuro';
             const estTxt = clasif ? ETIQUETA_ESTADO_CLASIFICACION[est] + (clasif.tambienCursos && est !== 'cursos' ? ' · también cursos' : '') : '—';
             return `<div class="dir-meta-wrap">${badge}
                 <dl class="dir-meta">
-                    <div><dt>💳 Modalidad</dt><dd>${p.membershipActive ? 'Membresía' : 'Ocasional'}</dd></div>
                     <div><dt>⏱ Horas</dt><dd>${escapeHtml((p.hoursBalance ?? 0).toString())}</dd></div>
                     <div><dt>📊 Estado</dt><dd>${escapeHtml(estTxt)}</dd></div>
                     <div><dt>📅 Próximo turno</dt><dd>${escapeHtml(prox)}</dd></div>
@@ -10800,10 +10783,10 @@ li.letra:first-child { padding-top: 0; }
                     todasLosPacientes[idx].membresia = nuevoEstado;
                 }
                 filtrarListadoClientes();
-                mostrarAviso(`Membresía ${nuevoEstado ? 'activada' : 'desactivada'} · DNI ${dni}`);
+                mostrarAviso(`Ficha actualizada · DNI ${dni}`);
             } catch (error) {
                 console.error(error);
-                mostrarAviso("No se pudo cambiar la membresía");
+                mostrarAviso("No se pudo actualizar la ficha");
             } finally {
                 mostrarLoader(false);
             }
@@ -10819,7 +10802,7 @@ li.letra:first-child { padding-top: 0; }
 
         window.limpiarFiltrosClientes = () => {
             document.getElementById("inpBusPaciente").value = "";
-            document.getElementById("filtroTipoCliente").value = "todos";
+            { const _ft = document.getElementById("filtroTipoCliente"); if (_ft) _ft.value = "todos"; }
             if (document.getElementById("filtroActividadCliente")) document.getElementById("filtroActividadCliente").value = "todos";
             if (document.getElementById("filtroPlanCliente")) document.getElementById("filtroPlanCliente").value = "todos";
             document.getElementById("sugerenciasPaciente").style.display = "none";
@@ -10841,7 +10824,7 @@ li.letra:first-child { padding-top: 0; }
             // inpBusPaciente / Cursos).
             cont.innerHTML = coincidencias.map(p =>
                 `<div onmousedown="cargarPacienteDesdeBusqueda('${escapeHtml(p.dni)}')" style="padding:10px 14px; cursor:pointer; border-bottom:1px solid var(--border); font-size:13px; color:rgba(76,103,89,0.90);" onmouseover="this.style.background='rgba(53,122,92,0.14)'" onmouseout="this.style.background=''">
-                    <strong>${escapeHtml(p.fullName)}</strong>&nbsp;·&nbsp;DNI ${escapeHtml(p.dni)}&nbsp;·&nbsp;Tel. ${escapeHtml(p.phone || 'Sin tel')}&nbsp;·&nbsp;${p.membershipActive ? 'Membresía' : 'Ocasional'}
+                    <strong>${escapeHtml(p.fullName)}</strong>&nbsp;·&nbsp;DNI ${escapeHtml(p.dni)}&nbsp;·&nbsp;Tel. ${escapeHtml(p.phone || 'Sin tel')}
                 </div>`
             ).join("");
             cont.style.display = "block";
@@ -11004,10 +10987,10 @@ li.letra:first-child { padding-top: 0; }
                 const docsReales = (snap.docs || []).filter(d => !(d.data() || {}).redirigidoA);
                 const actualizados = await asegurarCampoMembresiaEnFirestore(docsReales);
                 await cargarTodo();
-                mostrarAviso(actualizados ? `Membresía normalizada en ${actualizados} paciente(s)` : "Todos los pacientes ya tenían membresía definida");
+                mostrarAviso(actualizados ? `Fichas completadas: ${actualizados}` : "Todas las fichas ya estaban completas");
             } catch (error) {
                 console.error(error);
-                mostrarAviso("No se pudo normalizar membresía");
+                mostrarAviso("No se pudieron completar las fichas");
             } finally {
                 mostrarLoader(false);
             }
@@ -11032,10 +11015,10 @@ li.letra:first-child { padding-top: 0; }
                 );
                 await Promise.all(tareas);
                 await cargarTodo();
-                mostrarAviso(`${total} paciente(s) marcados con membresía activa`);
+                mostrarAviso(`${total} ficha(s) actualizadas`);
             } catch (error) {
                 console.error(error);
-                mostrarAviso("No se pudo aplicar membresía masiva");
+                mostrarAviso("No se pudo aplicar el cambio masivo");
             } finally {
                 mostrarLoader(false);
             }
@@ -16166,14 +16149,16 @@ li.letra:first-child { padding-top: 0; }
             return { tipoPaciente: 'nueva', fuente: 'sin_registro', esManual: false };
         }
 
+        // Tipo de cliente: solo Activo / Inactivo. Valores guardados antes
+        // (membresia / entrando → activo, ocasional → inactivo) se leen así sin reescribirlos.
+        function _ccTipo2(t) { return t === 'activo' || t === 'membresia' || t === 'entrando' ? 'activo' : t === 'inactivo' || t === 'ocasional' ? 'inactivo' : null; }
         function _ccRenderKpis() {
             const total = _ccData.length;
             const nuevas = _ccData.filter(x => x.clasificacion.tipoPaciente === 'nueva').length;
             const registradas = _ccData.filter(x => x.clasificacion.tipoPaciente === 'registrada').length;
             const porRevisar = _ccData.filter(x => x.clasificacion.tipoPaciente === 'por_revisar').length;
-            const membresia = _ccData.filter(x => x.tipoCliente === 'membresia').length;
-            const ocasional = _ccData.filter(x => x.tipoCliente === 'ocasional').length;
-            const entrando = _ccData.filter(x => x.tipoCliente === 'entrando').length;
+            const activos = _ccData.filter(x => x.tipoCliente === 'activo').length;
+            const inactivos = _ccData.filter(x => x.tipoCliente === 'inactivo').length;
             const pagaron = _ccData.filter(x => x.pagoTratamiento === true).length;
             const kpisEl = document.getElementById('cc-kpis');
             if (!kpisEl) return;
@@ -16185,9 +16170,8 @@ li.letra:first-child { padding-top: 0; }
                     <div class="cc-kpi cc-kpi-revisar" onclick="window._ccFiltrar('por_revisar','todos')"><span class="cc-kpi-n">${porRevisar}</span><span class="cc-kpi-l">Por revisar</span></div>
                 </div>
                 <div class="cc-kpi-grid" style="margin-bottom:0;">
-                    <div class="cc-kpi cc-kpi-membresia" onclick="window._ccFiltrar('todas','membresia')"><span class="cc-kpi-n">${membresia}</span><span class="cc-kpi-l">Membresía</span></div>
-                    <div class="cc-kpi cc-kpi-ocasional" onclick="window._ccFiltrar('todas','ocasional')"><span class="cc-kpi-n">${ocasional}</span><span class="cc-kpi-l">Ocasional</span></div>
-                    <div class="cc-kpi cc-kpi-entrando" onclick="window._ccFiltrar('todas','entrando')"><span class="cc-kpi-n">${entrando}</span><span class="cc-kpi-l">Entrando</span></div>
+                    <div class="cc-kpi cc-kpi-activo" onclick="window._ccFiltrar('todas','activo')"><span class="cc-kpi-n">${activos}</span><span class="cc-kpi-l">Activos</span></div>
+                    <div class="cc-kpi cc-kpi-inactivo" onclick="window._ccFiltrar('todas','inactivo')"><span class="cc-kpi-n">${inactivos}</span><span class="cc-kpi-l">Inactivos</span></div>
                     <div class="cc-kpi cc-kpi-pagotrat"><span class="cc-kpi-n">${pagaron}</span><span class="cc-kpi-l">Pag. trat.</span></div>
                 </div>`;
         }
@@ -16213,7 +16197,7 @@ li.letra:first-child { padding-top: 0; }
                 const auto = _ccClasificar(c, cliPorDni, resPorTelNorm);
                 const clasificacion = manual.clasificacionManual
                     ? { ...auto, tipoPaciente: manual.tipoPaciente, esManual: true } : auto;
-                return { c, clasificacion, tipoCliente: manual.tipoCliente || null, pagoTratamiento: manual.pagoTratamiento ?? null };
+                return { c, clasificacion, tipoCliente: _ccTipo2(manual.tipoCliente), pagoTratamiento: manual.pagoTratamiento ?? null };
             });
             window.renderControlConsultas();
         };
@@ -16239,7 +16223,7 @@ li.letra:first-child { padding-top: 0; }
                 const telDisplay = c.telefono || c.phone || '';
                 const dniDisplay = c.dni ? `DNI ${c.dni}` : '';
                 const metaPartes = [c.fecha, c.hora, dniDisplay, telDisplay ? '📞 ' + telDisplay : ''].filter(Boolean);
-                const tcBtns = [['membresia','Membresía'],['ocasional','Ocasional'],['entrando','Entrando']].map(([t,lbl]) =>
+                const tcBtns = [['activo','Activo'],['inactivo','Inactivo']].map(([t,lbl]) =>
                     `<button class="cc-tc-btn${tipoCliente===t?' cc-tc-'+t:''}" data-cc-tipo="${t}" onclick="window._ccSetTipoCliente('${c.id}','${t}')">${lbl}</button>`
                 ).join('');
                 const pagoBtns =
@@ -20520,7 +20504,7 @@ li.letra:first-child { padding-top: 0; }
             document.getElementById('f360-datos').innerHTML = [
                 d.dni ? `DNI <b>${escapeHtml(d.dni)}</b>` : '<span class="p360-badge warn">Sin DNI</span>',
                 d.phone ? `Tel. <b>${escapeHtml(d.phone)}</b>` : '<span class="p360-badge warn">Sin teléfono</span>',
-                d.pac ? (d.pac.membershipActive ? `<span class="p360-badge memb">⭐ Membresía · ${_fmtHoras(d.pac.hoursBalance)}</span>` : '<span class="p360-badge neutro">Ocasional</span>') : '<span class="p360-badge neutro">Sin ficha en Pacientes</span>',
+                ...(d.pac ? (d.pac.membershipActive && Number(d.pac.hoursBalance) > 0 ? [`<span class="p360-badge memb">Saldo · ${_fmtHoras(d.pac.hoursBalance)}</span>`] : []) : ['<span class="p360-badge neutro">Sin ficha en Pacientes</span>']),
                 ...(d.dni && _montoCuenta.get(d.dni) ? [`💳 Monto acordado <b>${escapeHtml(_montoCuenta.get(d.dni))}</b> <a href="#" onclick="abrirPagos('${escapeHtml(d.dni)}');return false" title="Ver o editar en Pagos">editar</a>`] : []),
             ].join(' · ');
             if (d.dni && !_montoCuenta.has(d.dni)) _montoCuentaCargar(d.dni);
@@ -20560,7 +20544,7 @@ li.letra:first-child { padding-top: 0; }
             if (d.pac?.membershipActive) {
                 const s = resumenSaldoHoras(d.pac.hoursBalance, minutosAgendados(d.entrada, _duracionDe));
                 memb = `<div class="f360-card">
-                    <div class="f360-card-t">⭐ Membresía activa — saldo de horas</div>
+                    <div class="f360-card-t">Saldo de horas</div>
                     <div class="f360-saldo">
                         <div class="f360-saldo-bar" role="img" aria-label="${s.agendadas} de ${s.saldo} horas ya agendadas"><span style="width:${s.pctAgendado}%"></span></div>
                         <div class="f360-saldo-num">
@@ -20573,7 +20557,7 @@ li.letra:first-child { padding-top: 0; }
                     <p class="p360-ayuda">Saldo = horas cargadas en la ficha (hoursBalance). Las horas agendadas son los turnos futuros ya reservados; no se descuentan solas del saldo.</p>
                 </div>`;
             } else if (d.pac) {
-                memb = `<div class="f360-card"><div class="f360-card-t">Atención ocasional</div><p class="p360-ayuda">Sin membresía activa. El estado de pago de cada sesión está en «Historial» → 💳 Precio y pagos.</p></div>`;
+                memb = '';
             }
             const plan = d.pac ? (() => {
                 const est = estadoPlanificacion(d.pac.planificacion);
@@ -21075,7 +21059,7 @@ li.letra:first-child { padding-top: 0; }
             if (!num) { mostrarAviso('Sin teléfono registrado'); return; }
             const dias = diasEntre(u.fecha, hoy);
             const pila = nombre.split(' ')[0];
-            const saldo = pac?.membershipActive && Number(pac.hoursBalance) > 0 ? ` Además, todavía tenés ${_fmtHoras(pac.hoursBalance)} disponibles en tu membresía.` : '';
+            const saldo = pac?.membershipActive && Number(pac.hoursBalance) > 0 ? ` Además, todavía tenés ${_fmtHoras(pac.hoursBalance)} disponibles en tu saldo de horas.` : '';
             const texto = `Hola ${pila} 💚 ¿Cómo estás? Te escribimos de Espacio MimarT. Ya pasaron ${dias} días desde tu última sesión de ${u.servicio || 'tratamiento'}, y es un buen momento para continuar y sostener los resultados.${saldo}\n\n¿Te reservamos un turno? Respondé este mensaje y coordinamos el día y horario que mejor te queden 🌿\nEspacio MimarT`;
             const docId = pac?.dni ? normalizarDNI(pac.dni) : clave;
             const operador = auth.currentUser ? { uid: auth.currentUser.uid, email: auth.currentUser.email } : null;
@@ -21911,7 +21895,7 @@ li.letra:first-child { padding-top: 0; }
                         return `<div class="dup-ficha">
                             <b>${escapeHtml(p.fullName || 'Sin nombre')}</b>
                             <div class="p360-muted">DNI ${escapeHtml(p.dni)} · Tel. ${escapeHtml(p.phone || '—')}</div>
-                            <div class="dup-cifras"><span>Turnos: <b>${e.todas.filter(esReservaActiva).length}</b></span><span>Realizadas: <b>${e.realizadas.length}</b></span>${p.membershipActive ? '<span class="p360-badge memb">Membresía</span>' : ''}</div>
+                            <div class="dup-cifras"><span>Turnos: <b>${e.todas.filter(esReservaActiva).length}</b></span><span>Realizadas: <b>${e.realizadas.length}</b></span></div>
                             <div class="dup-svcs">${Object.entries(svcs).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([s, n]) => `<span class="ba-chip">${escapeHtml(s)}: <b>${n}</b></span>`).join('') || '<span class="p360-muted">Sin turnos</span>'}</div>
                             ${ult ? `<div class="p360-muted">Última: ${escapeHtml(formatoFechaVisible(ult.fecha))}</div>` : ''}
                             <div class="p360-acc" style="margin-top:8px;">
@@ -21934,7 +21918,7 @@ li.letra:first-child { padding-top: 0; }
                 <p class="p360-modal-s">Ficha principal: <b>${escapeHtml(principal.fullName)}</b> · DNI ${escapeHtml(principal.dni)}</p>
                 <p class="f360-texto">Se pasan a la principal todos los turnos, consultas y pedidos de kit de:</p>
                 ${otros.map(p => `<div class="f360-texto">• <b>${escapeHtml(p.fullName)}</b> · DNI ${escapeHtml(p.dni)}</div>`).join('')}
-                <p class="p360-ayuda">Los datos que le falten a la principal (teléfono, email, nacimiento, disponibilidad) se completan con los de la duplicada; las notas se suman. La ficha duplicada queda como redirección: no aparece más en Pacientes y no se pierde historial. La membresía y el saldo de horas de la principal no se tocan.</p>
+                <p class="p360-ayuda">Los datos que le falten a la principal (teléfono, email, nacimiento, disponibilidad) se completan con los de la duplicada; las notas se suman. La ficha duplicada queda como redirección: no aparece más en Pacientes y no se pierde historial. El saldo de horas de la principal no se toca.</p>
                 <div class="p360-modal-acc">
                     <button type="button" class="btn-mini" id="_dup_cancel">Cancelar</button>
                     <button type="button" class="p360-btn-pri" id="_dup_ok">Unificar ${otros.length} ficha${otros.length !== 1 ? 's' : ''}</button>
