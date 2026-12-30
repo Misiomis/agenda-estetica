@@ -667,7 +667,8 @@ function leerTarjeta(pref, basePesos) {
   if (!(basePesos > 0)) return { ok: true, tarjeta: null };
   const q = (n) => (document.querySelector(`input[name="${pref}-${n}"]:checked`) || {}).value;
   const i = $(pref + '-tint');
-  return T.normalizarTarjeta({ tipo: q('ttipo'), marca: q('tmarca'), interes: i ? i.value : '', basePesos });
+  // Redondeo a $100: igual que la agenda y la lista de precios con tarjeta.
+  return T.normalizarTarjeta({ tipo: q('ttipo'), marca: q('tmarca'), interes: i ? i.value : '', basePesos, redondeo: 100 });
 }
 function infoTarjeta(pref, basePesos, tc) {
   const el = $(pref + '-tinfo'); if (!el) return;
@@ -676,6 +677,18 @@ function infoTarjeta(pref, basePesos, tc) {
     ? `Monto fijado ${P.formatearPesos(basePesos)} + interés ${E(String(t.recargoPct).replace('.', ','))} % (<b>${P.formatearPesos(t.recargo)}</b>) = <b>${P.formatearPesos(basePesos + t.recargo)}</b> a cobrar con tarjeta`
     : 'Sin interés: se cobra el monto fijado.';
 }
+// Interés sugerido con tarjeta: el recargo configurado en el panel admin («💲 Precios y tarjeta»).
+let CFG_PAGO = { recargoCreditoPct: 15, recargoDebito: false };
+getDoc(doc(db, 'config', 'preciosPago')).then((s) => { if (s.exists()) { const d = s.data(); const p = Number(d.recargoCreditoPct); CFG_PAGO = { recargoCreditoPct: Number.isFinite(p) && p >= 0 && p <= 100 ? p : 15, recargoDebito: !!d.recargoDebito }; } }).catch(() => {});
+document.addEventListener('change', (e) => {
+  const el = e.target; if (!el || !/-ttipo$/.test(el.name || '')) return;
+  const pref = el.name.slice(0, -6); const i = $(pref + '-tint'); if (!i) return;
+  const lleva = el.value === 'credito' || (el.value === 'debito' && CFG_PAGO.recargoDebito);
+  if (lleva && (!i.value.trim() || i.dataset.auto === '1')) { i.value = String(CFG_PAGO.recargoCreditoPct).replace('.', ','); i.dataset.auto = '1'; }
+  else if (!lleva && i.dataset.auto === '1') { i.value = ''; i.dataset.auto = ''; }
+  i.dispatchEvent(new Event('input', { bubbles: true }));
+}, true);
+document.addEventListener('input', (e) => { if (e.isTrusted && e.target && /-tint$/.test(e.target.id || '')) e.target.dataset.auto = ''; }, true);
 // Entregas de vouchers: el campo «Tarjeta» muestra los datos de la tarjeta al completarse.
 document.addEventListener('input', (e) => { const id = e.target && e.target.id; if (id === 'vn-tj' || id === 've-tj') mostrarTarjeta(id.slice(0, 2), (leerPesos(e.target).pesos || 0) > 0); });
 

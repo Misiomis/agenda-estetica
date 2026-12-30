@@ -126,6 +126,10 @@
             font-size:12px;color:rgba(165,205,188,0.58);line-height:1.5;font-weight:500;
         }
         .precio-nota strong{color:rgba(165,205,188,0.82);font-weight:700;}
+        .precio-pago{flex-basis:100%;margin:2px 0 0;font-size:12.5px;line-height:1.5;color:rgba(220,242,232,0.88);background:rgba(74,222,128,0.07);border:1px solid rgba(74,222,128,0.22);border-radius:12px;padding:9px 12px;}
+        .precio-pago b{color:#6ae6a4;}
+        .precio-tarjeta{display:block;font-weight:700;color:rgba(165,205,188,0.85);margin-top:2px;}
+        .precio-tarjeta:empty{display:none;}
 
         /* ── Instrucción ── */
         .instruccion{
@@ -448,6 +452,7 @@
                 <strong>100% reintegrable</strong> al elegir tu tratamiento.<br>
                 La consulta es una inversión en vos — no un gasto adicional.
             </p>
+            <p class="precio-pago"><span data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. Con tarjeta de crédito se suma un 15 % de recargo.</span><span class="precio-tarjeta" data-precio-tarjeta="25000">💳 Con tarjeta de crédito: $28.800 (+15 %)</span></p>
         </div>
     </div>
 
@@ -543,7 +548,8 @@
             <button class="mc-btn-back" onclick="irPaso1()">← Volver</button>
             <p class="mc-eyebrow">Paso 2 de 2</p>
             <h2 class="mc-title">¿Cómo abonás?</h2>
-            <p class="mc-sub">$25.000 · pago en el momento de la consulta.</p>
+            <p class="mc-sub">$25.000 en efectivo o transferencia · pago en el momento de la consulta.</p>
+            <p class="precio-pago" style="margin:-6px 0 14px"><span data-leyenda-pago>💵 Precio abonando en efectivo o transferencia. Con tarjeta de crédito se suma un 15 % de recargo.</span><span class="precio-tarjeta" data-precio-tarjeta="25000">💳 Con tarjeta de crédito: $28.800 (+15 %)</span></p>
             <p style="font-size:12px;font-weight:700;color:rgba(106,230,164,0.80);text-align:center;margin:-10px 0 14px;letter-spacing:.01em;">Este valor es 100% reintegrable al elegir tu tratamiento.</p>
 
             <div class="mc-pago-grid">
@@ -597,6 +603,14 @@
 import { db, doc, getDoc, setDoc, collection, query, where, getDocs, addDoc, serverTimestamp, onSnapshot, runTransaction } from "/js/firebase-web.js";
 import "/js/mimar-sesion.js";
 import { cargarTemaYAnuncio } from "/js/theme-loader.js";
+import { normalizarConfigPago, textoLeyenda, precioTarjeta, formatPrecio, pctTxt } from "/js/precios-depi.js?v=20261230";
+
+// Leyenda de pago y precio con tarjeta (se editan en el panel admin → «💲 Precios y tarjeta»).
+getDoc(doc(db, 'config', 'preciosPago')).then((s) => {
+    const cfg = normalizarConfigPago(s.exists() ? s.data() : null);
+    document.querySelectorAll('[data-leyenda-pago]').forEach((el) => { el.textContent = '💵 ' + textoLeyenda(cfg); });
+    document.querySelectorAll('[data-precio-tarjeta]').forEach((el) => { const b = Number(el.dataset.precioTarjeta); el.textContent = cfg.recargoCreditoPct > 0 ? `💳 Con tarjeta de crédito: ${formatPrecio(precioTarjeta(b, cfg.recargoCreditoPct))} (+${pctTxt(cfg.recargoCreditoPct)} %)` : ''; });
+}).catch(() => {});
 
 // ── Slots de 30 minutos: 07:30 → 20:30 corridos ──
 const SLOTS_DIA = Array.from({length: 27}, (_, i) => {

@@ -3329,6 +3329,10 @@
                         <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 5.6 9 2.3l6.5 3.3-6.5 3.3-6.5-3.3Z"/><path d="M2.5 5.6v6.6L9 15.7l6.5-3.5V5.6M9 8.9v6.8"/></svg>
                         Pedidos de kit
                     </button>
+                    <button class="btn-nav nav-sub" id="btn-precios-depi" onclick="abrirPreciosDepi()">
+                        <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9.6 2.2H15a.8.8 0 0 1 .8.8v5.4L8.4 15.8a1 1 0 0 1-1.4 0L2.2 11a1 1 0 0 1 0-1.4L9.6 2.2Z" stroke-linejoin="round"/><circle cx="12.4" cy="5.6" r="1.2"/></svg>
+                        Precios y tarjeta
+                    </button>
                     <button class="btn-nav nav-sub" id="btn-cursos" onclick="navegar('cursos')" style="position:relative">
                         <svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 6.2 9 2.5l7.5 3.7L9 9.9 1.5 6.2Z"/><path d="M4.6 7.7v3.4c0 1.2 1.9 2.2 4.4 2.2s4.4-1 4.4-2.2V7.7M16.5 6.2v4.6" stroke-linecap="round"/></svg>
                         Mis cursos
@@ -3427,6 +3431,7 @@
                 <span class="bsh-label">Recursos</span>
                 <button class="bsh-item" onclick="navegar('servicios');cerrarBottomSheet()"><svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.8 4.5h12.4M2.8 9h12.4M2.8 13.5h7.4" stroke-linecap="round"/></svg> Servicios</button>
                 <button class="bsh-item" onclick="navegar('pedidos-kit');cerrarBottomSheet()"><svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 5.6 9 2.3l6.5 3.3-6.5 3.3-6.5-3.3Z"/><path d="M2.5 5.6v6.6L9 15.7l6.5-3.5V5.6M9 8.9v6.8"/></svg> Kit</button>
+                <button class="bsh-item" onclick="cerrarBottomSheet();abrirPreciosDepi()"><svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9.6 2.2H15a.8.8 0 0 1 .8.8v5.4L8.4 15.8a1 1 0 0 1-1.4 0L2.2 11a1 1 0 0 1 0-1.4L9.6 2.2Z" stroke-linejoin="round"/><circle cx="12.4" cy="5.6" r="1.2"/></svg> Precios y tarjeta</button>
                 <button class="bsh-item" onclick="navegar('cursos');cerrarBottomSheet()"><svg class="nav-ico" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 6.2 9 2.5l7.5 3.7L9 9.9 1.5 6.2Z"/><path d="M4.6 7.7v3.4c0 1.2 1.9 2.2 4.4 2.2s4.4-1 4.4-2.2V7.7M16.5 6.2v4.6" stroke-linecap="round"/></svg> Mis Cursos</button>
             </div>
             <div class="bsh-divider"></div>
@@ -4481,6 +4486,7 @@
         import { initContinuidad } from "/js/continuidad-ui.js";
         import { initGastos } from "/js/gastos-ui.js";
         import { initPlanMes } from "/js/plan-mes-ui.js";
+        import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261230";
         import { inconsistenciasCatalogo } from "/js/plan-mes.js";
         import { notasDeTurno, guiasDeTurno, filasNotasDelDia, TIPOS_NOTA } from "/js/notas-jornada.js";
         import { compararCantidades, textoDif } from "/js/centro-gestion.js";
@@ -13777,10 +13783,20 @@ li.letra:first-child { padding-top: 0; }
             }
             window._crSetTarj = function(campo, v, btn) {
                 _crTarj[campo] = v;
+                // Interés sugerido: el recargo configurado en «💲 Precios y tarjeta» (se puede cambiar).
+                if (campo === 'tipo') {
+                    var cfgP = window.__mimarPreciosPago || { recargoCreditoPct: 15, recargoDebito: false };
+                    var lleva = v === 'credito' || (v === 'debito' && cfgP.recargoDebito);
+                    var inpI = document.getElementById('cr-tint');
+                    if (lleva && (!_crTarj.interes || _crTarj.autoInteres)) { _crTarj.interes = String(cfgP.recargoCreditoPct).replace('.', ','); _crTarj.autoInteres = true; }
+                    else if (!lleva && _crTarj.autoInteres) { _crTarj.interes = ''; _crTarj.autoInteres = false; }
+                    if (inpI) inpI.value = _crTarj.interes;
+                    _crInfoTarjeta();
+                }
                 var g = btn && btn.parentNode;
                 if (g) g.querySelectorAll('.cr-chip').forEach(function(b){ var s = b === btn; b.classList.toggle('sel', s); b.setAttribute('aria-checked', String(s)); });
             };
-            window._crOnInteres = function(inp) { _crTarj.interes = inp.value; _crInfoTarjeta(); };
+            window._crOnInteres = function(inp) { _crTarj.interes = inp.value; _crTarj.autoInteres = false; _crInfoTarjeta(); };
             // Datos de tarjeta para cada pago con tarjeta del plan. → null si está todo bien, o el error.
             function _crAplicarTarjeta(plan) {
                 for (var i = 0; i < plan.pagos.length; i++) {
@@ -16271,7 +16287,7 @@ li.letra:first-child { padding-top: 0; }
             { id: 'jornada', label: 'Grilla y Jornada', items: [['grilla', '📅 Grilla de boxes'], ['agenda', '🗓 Agenda mensual'], ['preparar-jornada', '📋 Preparar jornada'], ['radiante', '☀️ Mimar Radiante']] },
             { id: 'pacientes', label: 'Pacientes y Fichas', items: [['clientes', '👥 Pacientes'], ['buscador-sesiones', '🔎 Sesiones'], ['continuidad', '💚 Continuidad mensual'], ['|', 'Más herramientas'], ['centro-gestion', '🧭 Centro de gestión'], ['control-sesiones', '⏱️ Control de sesiones'], ['buscador-servicios', '✨ Buscador de servicios'], ['buscar', '🔍 Buscar turnos']] },
             { id: 'seguimiento', label: 'Seguimiento y Consultas', items: [['recordatorios', '🔔 Recordatorios y retorno'], ['recomendaciones', '✨ Recomendaciones'], ['consultas', '💬 Consultas web'], ['control-consultas', '✅ Control de consultas']] },
-            { id: 'recursos', label: 'Recursos del Espacio', items: [['servicios', '🧩 Servicios y boxes'], ['pedidos-kit', '🧴 Pedidos de kit'], ['cursos', '🎓 Mis cursos']] },
+            { id: 'recursos', label: 'Recursos del Espacio', items: [['servicios', '🧩 Servicios y boxes'], ['pedidos-kit', '🧴 Pedidos de kit'], ['@precios', '💲 Precios y tarjeta'], ['cursos', '🎓 Mis cursos']] },
             { id: 'gestion', label: 'Gestión y Cierre', items: [['export', '⬇ Exportar / Jornadas'], ['@movimientos', '🕘 Movimientos'], ['@pagos', '💳 Pagos'], ['gastos', '🧾 Gastos y balance']] },
         ];
         const _navUltima = {};
@@ -16293,7 +16309,7 @@ li.letra:first-child { padding-top: 0; }
             bar.innerHTML = `<span class="subtabs-titulo">${escapeHtml(g.label)}</span>` + g.items.map(([id, label]) =>
                 id === '|' ? `<span class="subtabs-mas" aria-hidden="true">${escapeHtml(label)}</span>`
                 : id.startsWith('@')
-                    ? `<button type="button" class="subtab" onclick="${id === '@pagos' ? 'abrirPagos()' : 'mostrarUltimosMovimientos()'}">${label}</button>`
+                    ? `<button type="button" class="subtab" onclick="${id === '@pagos' ? 'abrirPagos()' : id === '@precios' ? 'abrirPreciosDepi()' : 'mostrarUltimosMovimientos()'}">${label}</button>`
                     : `<button type="button" class="subtab${id === s ? ' activo' : ''}" ${id === s ? 'aria-current="page"' : ''} onclick="navegar('${id}')">${label}</button>`
             ).join('');
         }
@@ -21273,6 +21289,8 @@ li.letra:first-child { padding-top: 0; }
         });
 
         // Continuidad mensual (js/continuidad-ui.js): mismos criterios que el resto del panel.
+        // Precios de depilación + recargo con tarjeta (js/precios-depi-ui.js).
+        initPreciosDepi({ db, F: { getDoc, setDoc, doc, serverTimestamp }, escapeHtml, aviso: (m) => window.mostrarAviso(m), confirmar: (o) => window.mimarConfirmar(o), usuario: () => auth?.currentUser?.email || '' });
         // Planificación inteligente de sesiones (Plan del mes) — js/plan-mes-ui.js
         initPlanMes({
             db, F: { collection, getDocs, getDoc, doc, setDoc, addDoc, updateDoc, query, where, runTransaction, writeBatch, serverTimestamp },

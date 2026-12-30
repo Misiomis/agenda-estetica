@@ -1098,7 +1098,7 @@
         const cuando = fStr === manISO ? `mañana, ${_fmtFechaLarga(fStr)},` : fStr === hoyISO ? `hoy (${_fmtFechaLarga(fStr)})` : `el ${_fmtFechaLarga(fStr)}`;
         const _nombre = (r.nombre||'').split(' ')[0];
         const _servicio = (r.servicio || (r.combo||'').split(' — ')[0] || '').trim();
-        const _precio = (r.comboPrecio || '').trim();
+        const _precio = r.metodoPago === 'tarjeta_credito' && r.comboPrecioTarjeta ? `${String(r.comboPrecioTarjeta).trim()} con tarjeta de crédito` : (r.comboPrecio || '').trim();
         return `Hola ${_nombre} 💚 Te recordamos tu sesión de depilación láser en Espacio Mimar T ${cuando} a las ${r.hora} hs.${_servicio?`\n\n✨ Combo: ${_servicio}`:''}${_precio?`\n💲 Precio: ${_precio}`:''}\n\nTe pedimos que llegues puntual y con la zona bien rasurada (afeitada, no con cera ni pinzas).\n\n¡Te esperamos! 🌿\nEspacio Mimar T`;
     };
 
@@ -2155,14 +2155,15 @@
     // ════════════════════════════════
     let _preciosActuales = {};
 
+    // Precios de lista vigentes (+10 % dic. 2026). Se editan en el panel admin → «💲 Precios y tarjeta».
     const PRECIOS_DEFAULT = {
-        'mini-e':'$20.000','esenc-e':'$20.000','braz-e':'$20.000','mediapierna-e':'$15.000','piernac-e':'$25.000','glut-e':'$15.000',
-        'fav-e':'$30.000','plus-e':'$30.000','fullm-e':'$35.000','full-e':'$40.000','fullbody-e':'$60.000',
-        'intant-e':'$20.000','intpos-e':'$15.000','intcmp-e':'$30.000',
-        'mini-o':'$20.000','rost-o':'$25.000','torso-o':'$25.000','torsoplus-o':'$30.000','espal-o':'$30.000',
-        'mediapierna-o':'$15.000','piernac-o':'$25.000','piernaax-o':'$30.000','glut-o':'$15.000',
-        'fullsup-o':'$40.000','fulltorso-o':'$40.000','fullbody-o':'$65.000',
-        'intant-o':'$20.000','intpos-o':'$15.000','intcmp-o':'$30.000'
+        'mini-e':'$22.000','esenc-e':'$22.000','braz-e':'$22.000','mediapierna-e':'$16.500','piernac-e':'$27.500','glut-e':'$16.500',
+        'fav-e':'$33.000','plus-e':'$33.000','fullm-e':'$38.500','full-e':'$44.000','fullbody-e':'$66.000',
+        'intant-e':'$22.000','intpos-e':'$16.500','intcmp-e':'$33.000',
+        'mini-o':'$22.000','rost-o':'$27.500','torso-o':'$27.500','torsoplus-o':'$33.000','espal-o':'$33.000',
+        'mediapierna-o':'$16.500','piernac-o':'$27.500','piernaax-o':'$33.000','glut-o':'$16.500',
+        'fullsup-o':'$44.000','fulltorso-o':'$44.000','fullbody-o':'$71.500',
+        'intant-o':'$22.000','intpos-o':'$16.500','intcmp-o':'$33.000'
     };
 
     const cargarPrecios = async () => {
