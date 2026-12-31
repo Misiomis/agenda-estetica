@@ -31,7 +31,7 @@ export function pedirNuevoCombo({ grupos = [], grupoFijo = null } = {}) {
     const fondo = document.createElement('div'); fondo.className = 'nc-fondo';
     const opciones = grupos.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('') + '<option value="__nuevo">＋ Grupo nuevo…</option>';
     fondo.innerHTML = `<div class="nc" role="dialog" aria-modal="true" aria-labelledby="nc-t">
-      <h3 id="nc-t">Nuevo combo</h3><p>${grupoFijo ? `Se agrega en <b>${esc(grupoFijo)}</b>. ` : ''}Después podés ajustar duración y precio. Se publica al tocar «Guardar todo».</p>
+      <h3 id="nc-t">Nuevo combo</h3><p>${grupoFijo ? `Se agrega en <b>${esc(grupoFijo)}</b>. ` : ''}Después le ponés la duración y el precio en la lista y lo guardás.</p>
       <label for="nc-nombre">Nombre del combo</label><input id="nc-nombre" maxlength="60" autocomplete="off" placeholder="Ej: Pierna completa + Axilas">
       <label for="nc-detalle">Descripción (opcional)</label><input id="nc-detalle" maxlength="120" autocomplete="off" placeholder="Ej: Pierna entera + Axilas">
       ${grupoFijo ? '' : `<label for="nc-grupo">Grupo</label><select id="nc-grupo">${opciones}</select>

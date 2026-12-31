@@ -1175,7 +1175,8 @@
                                     <summary class="mini-btn">⋯ Bloqueos</summary>
                                     <div class="mas-acciones-menu">
                                         <button class="mini-btn solo-nueva" onclick="window._dispoIrDia()">📆 Disponibilidad del día</button>
-                                        <button class="mini-btn err solo-anterior" onclick="bloquearDiaDepi()">🔒 Bloquear día</button>
+                                        <button class="mini-btn err solo-anterior" onclick="bloquearHorariosDepi()">⏱ Bloquear horarios…</button>
+                                        <button class="mini-btn err solo-anterior" id="btnMenuBloqDia" onclick="bloquearDiaDepi()">🔒 Bloquear día</button>
                                         <button class="mini-btn err solo-anterior" onclick="bloquearSemanaDepi()">🗓 Bloquear semana</button>
                                         <button class="mini-btn" style="color:var(--warn);border-color:rgba(251,191,36,0.35);" onclick="limpiarReservasDia()">🗑 Limpiar reservas</button>
                                     </div>
@@ -1432,7 +1433,8 @@
         serverTimestamp, query, where, onSnapshot, runTransaction, writeBatch
     } from "/js/firebase-web.js";
     import { initPreciosDepi } from "/js/precios-depi-ui.js?v=20261232";
-    import { pedirNuevoCombo } from "/js/nuevo-combo-dialogo.js?v=20261231";
+    import { pedirNuevoCombo } from "/js/nuevo-combo-dialogo.js?v=20261232";
+    import { pedirBloqueoHorarios } from "/js/bloqueo-horarios-dialogo.js?v=20261232";
     import { montarDisponibilidadDepi } from "/js/disponibilidad-depi-ui.js?v=20261231";
     import { crearDatosDepi } from "/js/disponibilidad-depi-datos.js?v=20261231";
     import * as DISP from "/js/disponibilidad-depi.js?v=20261231";
@@ -1843,6 +1845,9 @@
                     exInfo.tardiosHabilitados[dat.hora] = d.id;
             });
             _excepcionesDia[fecha] = exInfo;
+            // El menú ofrece lo que corresponde: si el día ya está bloqueado, desbloquearlo.
+            const _bd = document.getElementById('btnMenuBloqDia');
+            if (_bd) { _bd.textContent = exInfo.diaBloqueado ? '🔓 Desbloquear día' : '🔒 Bloquear día'; _bd.onclick = () => { _bd.closest('details')?.removeAttribute('open'); exInfo.diaBloqueado ? window.desbloquearDiaDepi(fecha) : window.bloquearDiaDepi(); }; _bd.classList.toggle('err', !exInfo.diaBloqueado); }
 
             renderDiaDetalle(fecha, reservas, exInfo);
         } catch(e) {
@@ -2093,10 +2098,10 @@
                 if (esFechaInvalida) return '';
                 return `<div class="slot-row">
                     <div class="slot-hora">${hora}</div>
-                    <div class="slot-libre">Libre</div>
+                    <div class="slot-libre">${exInfo.diaBloqueado ? 'Sin turno <span style="opacity:.55;">· cerrado para la web (día bloqueado)</span>' : 'Libre'}</div>
                     <div style="display:flex;gap:6px;flex-shrink:0;">
                         <button class="btn-icono" style="font-size:11px;color:rgba(100,200,150,0.85);border-color:rgba(30,122,78,0.30);background:rgba(30,122,78,0.07);" onclick="agendarSlot('${hora}','${fecha}')">➕ Agendar</button>
-                        <button class="btn-icono" style="font-size:11px;color:rgba(248,113,113,0.65);border-color:rgba(248,113,113,0.20);" onclick="bloquearSlotDepi('${hora}','${fecha}')">🔒 Bloquear</button>
+                        ${exInfo.diaBloqueado ? '' : `<button class="btn-icono" style="font-size:11px;color:rgba(248,113,113,0.65);border-color:rgba(248,113,113,0.20);" onclick="bloquearSlotDepi('${hora}','${fecha}')">🔒 Bloquear</button>`}
                     </div>
                 </div>`;
             }
@@ -2178,6 +2183,45 @@
                 } catch(e) { console.error(e); mostrarAvisoDepi('Error al bloquear'); }
             }
         });
+    };
+
+    // Bloquear / desbloquear un rango de horarios (mañana, tarde u otro) en uno o varios días.
+    // Sistema anterior: un documento «slot» por horario en calendarExceptionsDepi (lo lee la página de reservas).
+    window.bloquearHorariosDepi = async () => {
+        const fecha = _diaSeleccionado;
+        document.querySelectorAll('details.mas-acciones[open]').forEach(d => d.removeAttribute('open'));
+        if (!fecha) { mostrarAvisoDepi('Seleccioná un día primero'); return; }
+        if (_excepcionesDia[fecha]?.nuevo) return window._dispoIr(fecha);
+        const r = await pedirBloqueoHorarios({ fecha, horarios: TODOS_HORARIOS });
+        if (!r) return;
+        try {
+            let hechos = 0, yaEstaban = 0, diasAbiertos = 0;
+            for (const f of r.fechas) {
+                const snap = await getDocs(query(collection(db, COLECCION_EX), where('fecha', '==', f)));
+                const ex = {}; let diaDoc = null;
+                snap.forEach(d => { const x = d.data(); if (x.tipo === 'dia') diaDoc = d.id; ex[d.id] = x; });
+                const idDe = h => `depi_${f}_${h.replace(':','')}`;
+                const ops = [];
+                if (r.modo === 'bloquear') {
+                    r.horas.forEach(h => { if (ex[idDe(h)]) { yaEstaban++; return; } hechos++; ops.push(setDoc(doc(db, COLECCION_EX, idDe(h)), { fecha: f, hora: h, tipo: 'slot', blocked: true, bloqueado: true, updatedAt: serverTimestamp() })); });
+                } else {
+                    // Si el día entero estaba bloqueado: se reemplaza por bloqueos de los horarios que quedan cerrados.
+                    if (diaDoc) {
+                        TODOS_HORARIOS.filter(h => !r.horas.includes(h) && !ex[idDe(h)]).forEach(h => ops.push(setDoc(doc(db, COLECCION_EX, idDe(h)), { fecha: f, hora: h, tipo: 'slot', blocked: true, bloqueado: true, updatedAt: serverTimestamp() })));
+                        diasAbiertos++;
+                    }
+                    r.horas.forEach(h => { const x = ex[idDe(h)]; if (x && x.tipo === 'slot') { hechos++; ops.push(deleteDoc(doc(db, COLECCION_EX, idDe(h)))); } else if (diaDoc && !x) hechos++; else yaEstaban++; });
+                }
+                for (let i = 0; i < ops.length; i += 50) await Promise.all(ops.slice(i, i + 50));
+                if (r.modo === 'desbloquear' && diaDoc) await deleteDoc(doc(db, COLECCION_EX, diaDoc));
+            }
+            const nd = r.fechas.length;
+            const rango = `de ${r.desde} a ${r.hasta}`;
+            mostrarAvisoDepi(r.modo === 'bloquear'
+                ? `🔒 Bloqueado ${rango} · ${nd} día${nd > 1 ? 's' : ''}${yaEstaban ? ` (${yaEstaban} ya estaba${yaEstaban > 1 ? 'n' : ''} bloqueado${yaEstaban > 1 ? 's' : ''})` : ''}`
+                : `🔓 Desbloqueado ${rango} · ${nd} día${nd > 1 ? 's' : ''}${diasAbiertos ? ' · el resto del día sigue cerrado' : ''}`);
+            await Promise.all([verDia(fecha), cargarCalendario()]);
+        } catch (e) { console.error(e); mostrarAvisoDepi('No se pudo guardar: ' + (e?.code || e?.message || 'sin conexión')); await verDia(fecha); }
     };
 
     window.desbloquearDiaDepi = async (fecha) => {
